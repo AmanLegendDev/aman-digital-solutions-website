@@ -1,3 +1,4 @@
+
 "use client";
 
 import Image from "next/image";
@@ -7,6 +8,9 @@ import { Menu } from "lucide-react";
 
 import DesktopNav from "./DesktopNav";
 import MobileNav from "./MobileNav";
+import OfferAnnouncementBar from "./OfferAnnouncementBar";
+
+import type { ActiveOffer } from "@/lib/offers/getActiveOffer";
 
 type NavbarClientProps = {
   siteName: string;
@@ -14,6 +18,7 @@ type NavbarClientProps = {
   logoUrl: string;
   logoAlt: string;
   whatsappUrl?: string;
+  offer: ActiveOffer;
 };
 
 export default function NavbarClient({
@@ -22,13 +27,11 @@ export default function NavbarClient({
   logoUrl,
   logoAlt,
   whatsappUrl,
+  offer,
 }: NavbarClientProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  /* =========================================================
-     SCROLL STATE
-  ========================================================= */
+  const [offerVisible, setOfferVisible] = useState(Boolean(offer));
 
   useEffect(() => {
     let ticking = false;
@@ -55,10 +58,6 @@ export default function NavbarClient({
     };
   }, []);
 
-  /* =========================================================
-     LOCK BODY WHEN MOBILE MENU IS OPEN
-  ========================================================= */
-
   useEffect(() => {
     if (!menuOpen) {
       document.body.style.overflow = "";
@@ -71,10 +70,6 @@ export default function NavbarClient({
       document.body.style.overflow = "";
     };
   }, [menuOpen]);
-
-  /* =========================================================
-     ESCAPE TO CLOSE
-  ========================================================= */
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -94,26 +89,28 @@ export default function NavbarClient({
 
   return (
     <>
-      {/* =====================================================
-          HEADER / NAVIGATION
-      ===================================================== */}
+      {/* ACTIVE OFFER ANNOUNCEMENT */}
+      {offer && offerVisible && (
+        <OfferAnnouncementBar
+          offer={offer}
+          onDismiss={() => setOfferVisible(false)}
+        />
+      )}
 
+      {/* HEADER / NAVIGATION */}
       <header
-        className="
-          fixed
-          left-1/2
-          top-3
-          z-50
-          w-[calc(100%-1.5rem)]
-          -translate-x-1/2
-          sm:top-4
-          sm:w-[calc(100%-2rem)]
-        "
-      >
-        {/* ===================================================
-            DESKTOP NAVIGATION
-        =================================================== */}
+        className={[
+          "fixed left-1/2 z-50",
+          "w-[calc(100%-1.5rem)] -translate-x-1/2",
+          "sm:w-[calc(100%-2rem)]",
+          "transition-[top] duration-300",
 
+          offerVisible && offer
+  ? "top-16 md:top-12"
+  : "top-3 sm:top-4",,
+        ].join(" ")}
+      >
+        {/* DESKTOP NAVIGATION */}
         <DesktopNav
           scrolled={scrolled}
           siteName={siteName}
@@ -123,41 +120,26 @@ export default function NavbarClient({
           whatsappUrl={whatsappUrl}
         />
 
-        {/* ===================================================
-            MOBILE HEADER
-        =================================================== */}
-
+        {/* MOBILE HEADER */}
         <div
           className={[
             "flex h-[62px] items-center",
-            "justify-between",
-            "rounded-full border px-3",
-            "bg-[#0A0A0A]/90",
-            "backdrop-blur-2xl",
-            "transition-all duration-300",
-            "md:hidden",
+            "justify-between rounded-full border px-3",
+            "bg-[#0A0A0A]/90 backdrop-blur-2xl",
+            "transition-all duration-300 md:hidden",
 
             scrolled
               ? "border-[#FFC400]/20 shadow-[0_14px_45px_rgba(0,0,0,0.45)]"
               : "border-[#252525]",
           ].join(" ")}
         >
-          {/* =================================================
-              MOBILE BRAND
-          ================================================= */}
-
           <Link
             href="/"
             onClick={() => setMenuOpen(false)}
             aria-label={`${siteName} home`}
             className="
-              group
-              flex
-              min-w-0
-              items-center
-              rounded-2xl
-              outline-none
-              focus-visible:ring-2
+              group flex min-w-0 items-center rounded-2xl
+              outline-none focus-visible:ring-2
               focus-visible:ring-[#FFC400]
             "
           >
@@ -169,59 +151,28 @@ export default function NavbarClient({
               priority
               sizes="36px"
               className="
-                h-9
-                w-auto
-                shrink-0
-                object-contain
-                transition-transform
-                duration-200
+                h-9 w-auto shrink-0 object-contain
+                transition-transform duration-200
                 group-hover:scale-[1.02]
               "
             />
 
-            {/* BRAND TEXT */}
-
-            <div
-              className="
-                ml-3
-                flex
-                min-w-0
-                flex-col
-                justify-center
-              "
-            >
-              <span
-                className="
-                  truncate
-                  text-[13px]
-                  font-semibold
-                  leading-[1.1]
-                  tracking-[-0.015em]
-                  text-white
-                "
-              >
+            <div className="ml-3 flex min-w-0 flex-col justify-center">
+              <span className="
+                truncate text-[13px] font-semibold
+                leading-[1.1] tracking-[-0.015em] text-white
+              ">
                 {siteName}
               </span>
 
-              <span
-                className="
-                  mt-1
-                  truncate
-                  text-[8px]
-                  font-medium
-                  leading-none
-                  tracking-[0.03em]
-                  text-neutral-500
-                "
-              >
+              <span className="
+                mt-1 truncate text-[8px] font-medium
+                leading-none tracking-[0.03em] text-neutral-500
+              ">
                 {tagline}
               </span>
             </div>
           </Link>
-
-          {/* =================================================
-              MOBILE MENU BUTTON
-          ================================================= */}
 
           <button
             type="button"
@@ -230,40 +181,22 @@ export default function NavbarClient({
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             className="
-              flex
-              h-10
-              w-10
-              shrink-0
-              items-center
-              justify-center
-              rounded-full
-              border
-              border-[#292929]
-              bg-[#111111]
-              text-[#F5F5F5]
-              transition-all
-              duration-200
-              hover:border-[#FFC400]/40
-              hover:bg-[#151515]
+              flex h-10 w-10 shrink-0 items-center
+              justify-center rounded-full border
+              border-[#292929] bg-[#111111] text-[#F5F5F5]
+              transition-all duration-200
+              hover:border-[#FFC400]/40 hover:bg-[#151515]
               hover:text-[#FFC400]
               focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-[#FFC400]
+              focus-visible:ring-2 focus-visible:ring-[#FFC400]
             "
           >
-            <Menu
-              aria-hidden="true"
-              size={20}
-              strokeWidth={2}
-            />
+            <Menu aria-hidden="true" size={20} strokeWidth={2} />
           </button>
         </div>
       </header>
 
-      {/* =====================================================
-          MOBILE DRAWER
-      ===================================================== */}
-
+      {/* MOBILE DRAWER */}
       <MobileNav
         open={menuOpen}
         onClose={() => setMenuOpen(false)}

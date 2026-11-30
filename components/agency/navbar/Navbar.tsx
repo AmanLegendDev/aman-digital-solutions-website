@@ -1,9 +1,14 @@
+
 import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
+import { getActiveOffer } from "@/lib/offers/getActiveOffer";
 
 import NavbarClient from "./NavbarClient";
 
 export default async function Navbar() {
-  const settings = await getSiteSettings();
+  const [settings, offer] = await Promise.all([
+    getSiteSettings(),
+    getActiveOffer(),
+  ]);
 
   const siteName =
     settings?.siteName?.trim() ||
@@ -36,6 +41,7 @@ export default async function Navbar() {
       logoUrl={logoUrl}
       logoAlt={logoAlt}
       whatsappUrl={whatsappUrl}
+      offer={offer!}
     />
   );
 }
