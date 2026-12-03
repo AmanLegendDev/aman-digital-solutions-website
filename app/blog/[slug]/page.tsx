@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,14 +25,8 @@ const SITE_URL = (
   "https://www.amandigitalsolutions.com"
 ).replace(/\/$/, "");
 
-const SITE_NAME =
-  "Aman Digital Solutions";
+const SITE_NAME = "Aman Digital Solutions";
 
-/*
- * Blog content is managed through the CMS.
- * Hourly revalidation is sufficient and avoids
- * force-dynamic rendering on every request.
- */
 export const revalidate = 3600;
 
 /* =========================================================
@@ -58,6 +53,142 @@ async function getBlogBySlug(slug: string) {
 }
 
 /* =========================================================
+   FAQ EXTRACTION FROM BLOG HTML
+========================================================= */
+
+type ExtractedFAQ = {
+  question: string;
+  answer: string;
+};
+
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|div|li|ul|ol|blockquote|pre)>/gi, " ")
+    .replace(/<[^>]*>/g, " ")
+    .replace(/&nbsp;|&#160;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#(\d+);/g, (_, code) => {
+      const value = Number(code);
+
+      return Number.isFinite(value) && value <= 0x10ffff
+        ? String.fromCodePoint(value)
+        : "";
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, code) => {
+      const value = parseInt(code, 16);
+
+      return Number.isFinite(value) && value <= 0x10ffff
+        ? String.fromCodePoint(value)
+        : "";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractBlogFAQs(content: string): ExtractedFAQ[] {
+  if (!content?.trim()) return [];
+
+  const headingRegex =
+    /<(h[1-6])\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+
+  const headings: {
+    level: number;
+    text: string;
+    start: number;
+    end: number;
+  }[] = [];
+
+  let match: RegExpExecArray | null;
+
+  while ((match = headingRegex.exec(content)) !== null) {
+    headings.push({
+      level: Number(match[1].substring(1)),
+      text: htmlToPlainText(match[2]),
+      start: match.index,
+      end: headingRegex.lastIndex,
+    });
+  }
+
+  /* Find FAQ section heading */
+
+  const faqHeadingIndex = headings.findIndex((heading) =>
+    /^(frequently\s+asked\s+questions?(?:\s*\(faqs?\))?|faqs?)\s*:?\s*$/i.test(
+      heading.text
+    )
+  );
+
+  if (faqHeadingIndex === -1) return [];
+
+  const faqHeading = headings[faqHeadingIndex];
+
+  const questionLevel = faqHeading.level + 1;
+
+  /* Stop at the next heading of the same or higher level */
+
+  const followingHeadings = headings.slice(faqHeadingIndex + 1);
+
+  const sectionEndIndex = followingHeadings.findIndex(
+    (heading) => heading.level <= faqHeading.level
+  );
+
+  const sectionHeadings =
+    sectionEndIndex === -1
+      ? followingHeadings
+      : followingHeadings.slice(0, sectionEndIndex);
+
+  /* Extract questions */
+
+  const questions = sectionHeadings.filter(
+    (heading) => heading.level === questionLevel
+  );
+
+  const uniqueFAQs: ExtractedFAQ[] = [];
+
+  const seenQuestions = new Set<string>();
+
+  for (const questionHeading of questions) {
+    const question = questionHeading.text.trim();
+
+    if (!question) continue;
+
+    const normalizedQuestion = question.toLowerCase();
+
+    if (seenQuestions.has(normalizedQuestion)) continue;
+
+    const questionIndex = headings.indexOf(questionHeading);
+
+    const nextHeading = headings
+      .slice(questionIndex + 1)
+      .find((heading) => heading.level <= questionLevel);
+
+    const answerHtml = content.slice(
+      questionHeading.end,
+      nextHeading?.start ?? content.length
+    );
+
+    const answer = htmlToPlainText(answerHtml);
+
+    if (!answer) continue;
+
+    seenQuestions.add(normalizedQuestion);
+
+    uniqueFAQs.push({
+      question,
+      answer,
+    });
+  }
+
+  return uniqueFAQs;
+}
+
+/* =========================================================
    METADATA
 ========================================================= */
 
@@ -66,20 +197,15 @@ export async function generateMetadata({
 }: BlogPageProps): Promise<Metadata> {
   const { slug } = await params;
 
-  const blog =
-    await getBlogBySlug(slug);
+  const blog = await getBlogBySlug(slug);
 
-  /* -------------------------------------------------------
-     NOT FOUND
-  ------------------------------------------------------- */
+  /* NOT FOUND */
 
   if (!blog) {
     return {
-      title:
-        "Article Not Found | Aman Digital Solutions",
+      title: "Article Not Found | Aman Digital Solutions",
 
-      description:
-        "The requested article could not be found.",
+      description: "The requested article could not be found.",
 
       robots: {
         index: false,
@@ -88,45 +214,31 @@ export async function generateMetadata({
     };
   }
 
-  /* -------------------------------------------------------
-     SEO VALUES
-  ------------------------------------------------------- */
+  /* SEO VALUES */
 
-  const title =
-    blog.seoTitle?.trim() ||
-    blog.title;
+  const title = blog.seoTitle?.trim() || blog.title;
 
   const description =
-    blog.seoDescription?.trim() ||
-    blog.excerpt;
+    blog.seoDescription?.trim() || blog.excerpt;
 
-  const canonical =
-    `${SITE_URL}/blog/${blog.slug}`;
+  const canonical = `${SITE_URL}/blog/${blog.slug}`;
 
-  /* -------------------------------------------------------
-     OPEN GRAPH
-  ------------------------------------------------------- */
+  /* OPEN GRAPH */
 
-  const ogTitle =
-    blog.ogTitle?.trim() ||
-    title;
+  const ogTitle = blog.ogTitle?.trim() || title;
 
   const ogDescription =
-    blog.ogDescription?.trim() ||
-    description;
+    blog.ogDescription?.trim() || description;
 
   const ogImage =
-    blog.ogImage?.url ||
-    blog.coverImage?.url;
+    blog.ogImage?.url || blog.coverImage?.url;
 
   const ogImageAlt =
     blog.ogImage?.alt ||
     blog.coverImage?.alt ||
     blog.title;
 
-  /* -------------------------------------------------------
-     FINAL METADATA
-  ------------------------------------------------------- */
+  /* FINAL METADATA */
 
   return {
     title,
@@ -139,52 +251,39 @@ export async function generateMetadata({
 
     openGraph: {
       type: "article",
-
       locale: "en_IN",
-
-      siteName:
-        SITE_NAME,
-
+      siteName: SITE_NAME,
       url: canonical,
-
       title: ogTitle,
-
       description: ogDescription,
 
       ...(blog.publishedAt
         ? {
-            publishedTime:
-              blog.publishedAt.toISOString(),
+            publishedTime: blog.publishedAt.toISOString(),
           }
         : {}),
 
       ...(blog.updatedAt
         ? {
-            modifiedTime:
-              blog.updatedAt.toISOString(),
+            modifiedTime: blog.updatedAt.toISOString(),
           }
         : {}),
 
       ...(blog.author
         ? {
-            authors: [
-              blog.author,
-            ],
+            authors: [blog.author],
           }
         : {}),
 
       ...(blog.category
         ? {
-            section:
-              blog.category,
+            section: blog.category,
           }
         : {}),
 
-      ...(Array.isArray(blog.tags) &&
-      blog.tags.length
+      ...(Array.isArray(blog.tags) && blog.tags.length
         ? {
-            tags:
-              blog.tags,
+            tags: blog.tags,
           }
         : {}),
 
@@ -192,11 +291,8 @@ export async function generateMetadata({
         ? {
             images: [
               {
-                url:
-                  ogImage,
-
-                alt:
-                  ogImageAlt,
+                url: ogImage,
+                alt: ogImageAlt,
               },
             ],
           }
@@ -204,20 +300,13 @@ export async function generateMetadata({
     },
 
     twitter: {
-      card:
-        "summary_large_image",
-
-      title:
-        ogTitle,
-
-      description:
-        ogDescription,
+      card: "summary_large_image",
+      title: ogTitle,
+      description: ogDescription,
 
       ...(ogImage
         ? {
-            images: [
-              ogImage,
-            ],
+            images: [ogImage],
           }
         : {}),
     },
@@ -229,8 +318,7 @@ export async function generateMetadata({
       googleBot: {
         index: true,
         follow: true,
-        "max-image-preview":
-          "large",
+        "max-image-preview": "large",
         "max-snippet": -1,
         "max-video-preview": -1,
       },
@@ -247,12 +335,9 @@ export default async function BlogPage({
 }: BlogPageProps) {
   const { slug } = await params;
 
-  const blog =
-    await getBlogBySlug(slug);
+  const blog = await getBlogBySlug(slug);
 
-  /* =======================================================
-     NOT FOUND
-  ======================================================== */
+  /* NOT FOUND */
 
   if (!blog) {
     notFound();
@@ -262,28 +347,23 @@ export default async function BlogPage({
      URL
   ======================================================== */
 
-  const blogUrl =
-    `${SITE_URL}/blog/${blog.slug}`;
+  const blogUrl = `${SITE_URL}/blog/${blog.slug}`;
 
   /* =======================================================
      SEO VALUES
   ======================================================== */
 
-  const seoTitle =
-    blog.seoTitle?.trim() ||
-    blog.title;
+  const seoTitle = blog.seoTitle?.trim() || blog.title;
 
   const seoDescription =
-    blog.seoDescription?.trim() ||
-    blog.excerpt;
+    blog.seoDescription?.trim() || blog.excerpt;
 
   /* =======================================================
      PRIMARY IMAGE
   ======================================================== */
 
   const primaryImage =
-    blog.ogImage?.url ||
-    blog.coverImage?.url;
+    blog.ogImage?.url || blog.coverImage?.url;
 
   const primaryImageAlt =
     blog.ogImage?.alt ||
@@ -295,43 +375,31 @@ export default async function BlogPage({
   ======================================================== */
 
   const articleSchema = {
-    "@type":
-      "BlogPosting",
+    "@type": "BlogPosting",
 
-    "@id":
-      `${blogUrl}#article`,
+    "@id": `${blogUrl}#article`,
 
-    headline:
-      blog.title,
+    headline: blog.title,
 
-    description:
-      seoDescription,
+    description: seoDescription,
 
-    url:
-      blogUrl,
+    url: blogUrl,
 
     mainEntityOfPage: {
-      "@type":
-        "WebPage",
-
-      "@id":
-        `${blogUrl}#webpage`,
+      "@type": "WebPage",
+      "@id": `${blogUrl}#webpage`,
     },
 
     ...(blog.author
       ? {
           author: {
-            "@type":
-              "Organization",
+            "@type": "Organization",
 
-            name:
-              blog.author,
+            name: blog.author,
 
-            ...(blog.author ===
-            SITE_NAME
+            ...(blog.author === SITE_NAME
               ? {
-                  url:
-                    SITE_URL,
+                  url: SITE_URL,
                 }
               : {}),
           },
@@ -339,73 +407,55 @@ export default async function BlogPage({
       : {}),
 
     publisher: {
-      "@type":
-        "Organization",
+      "@type": "Organization",
 
-      "@id":
-        `${SITE_URL}/#organization`,
+      "@id": `${SITE_URL}/#organization`,
 
-      name:
-        SITE_NAME,
+      name: SITE_NAME,
 
-      url:
-        SITE_URL,
+      url: SITE_URL,
 
       logo: {
-        "@type":
-          "ImageObject",
-
-        url:
-          `${SITE_URL}/icon.png`,
+        "@type": "ImageObject",
+        url: `${SITE_URL}/icon.png`,
       },
     },
 
     ...(blog.publishedAt
       ? {
-          datePublished:
-            blog.publishedAt.toISOString(),
+          datePublished: blog.publishedAt.toISOString(),
         }
       : {}),
 
     ...(blog.updatedAt
       ? {
-          dateModified:
-            blog.updatedAt.toISOString(),
+          dateModified: blog.updatedAt.toISOString(),
         }
       : blog.publishedAt
-      ? {
-          dateModified:
-            blog.publishedAt.toISOString(),
-        }
-      : {}),
+        ? {
+            dateModified: blog.publishedAt.toISOString(),
+          }
+        : {}),
 
     ...(primaryImage
       ? {
           image: {
-            "@type":
-              "ImageObject",
-
-            url:
-              primaryImage,
-
-            caption:
-              primaryImageAlt,
+            "@type": "ImageObject",
+            url: primaryImage,
+            caption: primaryImageAlt,
           },
         }
       : {}),
 
     ...(blog.category
       ? {
-          articleSection:
-            blog.category,
+          articleSection: blog.category,
         }
       : {}),
 
-    ...(Array.isArray(blog.tags) &&
-    blog.tags.length
+    ...(Array.isArray(blog.tags) && blog.tags.length
       ? {
-          keywords:
-            blog.tags.join(", "),
+          keywords: blog.tags.join(", "),
         }
       : {}),
   };
@@ -414,17 +464,86 @@ export default async function BlogPage({
      WEBPAGE SCHEMA
   ======================================================== */
 
-  const webPageSchema =
-    getWebPageSchema({
-      url:
-        blogUrl,
+  const webPageSchema = getWebPageSchema({
+    url: blogUrl,
+    name: seoTitle,
+    description: seoDescription,
+  });
 
-      name:
-        seoTitle,
+  /* =======================================================
+     FAQ PAGE SCHEMA
+  ======================================================== */
 
-      description:
-        seoDescription,
-    });
+  const faqItems: ExtractedFAQ[] = extractBlogFAQs(
+    typeof blog.content === "string"
+      ? blog.content
+      : ""
+  );
+
+  const faqSchema =
+    faqItems.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          "@id": `${blogUrl}#faq`,
+
+          mainEntity: faqItems.map(
+            (faq: ExtractedFAQ) => ({
+              "@type": "Question",
+
+              name: faq.question,
+
+              acceptedAnswer: {
+                "@type": "Answer",
+                text: faq.answer,
+              },
+            })
+          ),
+        }
+      : null;
+
+  /* =======================================================
+     BLOG DETAIL DATA
+  ======================================================== */
+
+  const blogDetailData = {
+    title: blog.title,
+
+    slug: blog.slug,
+
+    excerpt: blog.excerpt,
+
+    content: blog.content,
+
+    coverImage: blog.coverImage
+      ? {
+          url: blog.coverImage.url,
+
+          publicId:
+            blog.coverImage.publicId || undefined,
+
+          alt:
+            blog.coverImage.alt || blog.title,
+        }
+      : undefined,
+
+    author: blog.author,
+
+    category: blog.category,
+
+    tags: Array.isArray(blog.tags)
+      ? blog.tags
+      : [],
+
+    readingTime:
+      blog.readingTime !== undefined
+        ? blog.readingTime
+        : undefined,
+
+    publishedAt: blog.publishedAt
+      ? blog.publishedAt.toISOString()
+      : undefined,
+  } satisfies BlogDetailData;
 
   /* =======================================================
      RENDER
@@ -441,27 +560,18 @@ export default async function BlogPage({
       <BreadcrumbSchema
         items={[
           {
-            name:
-              "Home",
-
-            url:
-              "/",
+            name: "Home",
+            url: "/",
           },
 
           {
-            name:
-              "Blog",
-
-            url:
-              "/blog",
+            name: "Blog",
+            url: "/blog",
           },
 
           {
-            name:
-              blog.title,
-
-            url:
-              `/blog/${blog.slug}`,
+            name: blog.title,
+            url: `/blog/${blog.slug}`,
           },
         ]}
       />
@@ -473,13 +583,10 @@ export default async function BlogPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html:
-            JSON.stringify({
-              "@context":
-                "https://schema.org",
-
-              ...articleSchema,
-            }),
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            ...articleSchema,
+          }).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -490,12 +597,28 @@ export default async function BlogPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html:
-            JSON.stringify(
-              webPageSchema
-            ),
+          __html: JSON.stringify(webPageSchema).replace(
+            /</g,
+            "\\u003c"
+          ),
         }}
       />
+
+      {/* ===================================================
+          FAQ PAGE SCHEMA
+      =================================================== */}
+
+      {faqSchema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(faqSchema).replace(
+              /</g,
+              "\\u003c"
+            ),
+          }}
+        />
+      )}
 
       {/* ===================================================
           SEMANTIC BREADCRUMB
@@ -507,20 +630,14 @@ export default async function BlogPage({
       >
         <ol>
           <li>
-            <Link href="/">
-              Home
-            </Link>
+            <Link href="/">Home</Link>
           </li>
 
           <li>
-            <Link href="/blog">
-              Blog
-            </Link>
+            <Link href="/blog">Blog</Link>
           </li>
 
-          <li
-            aria-current="page"
-          >
+          <li aria-current="page">
             {blog.title}
           </li>
         </ol>
@@ -531,65 +648,7 @@ export default async function BlogPage({
       =================================================== */}
 
       <main>
-        <BlogDetailPage
-          blog={
-            {
-              title:
-                blog.title,
-
-              slug:
-                blog.slug,
-
-              excerpt:
-                blog.excerpt,
-
-              content:
-                blog.content,
-
-              coverImage:
-                blog.coverImage
-                  ? {
-                      url:
-                        blog.coverImage.url,
-
-                      publicId:
-                        blog.coverImage
-                          .publicId ||
-                        undefined,
-
-                      alt:
-                        blog.coverImage
-                          .alt ||
-                        blog.title,
-                    }
-                  : undefined,
-
-              author:
-                blog.author,
-
-              category:
-                blog.category,
-
-              tags:
-                Array.isArray(
-                  blog.tags
-                )
-                  ? blog.tags
-                  : [],
-
-              readingTime:
-                blog.readingTime !==
-                undefined
-                  ? blog.readingTime
-                  : undefined,
-
-              publishedAt:
-                blog.publishedAt
-                  ? blog.publishedAt.toISOString()
-                  : undefined,
-            } satisfies BlogDetailData
-          }
-        />
+        <BlogDetailPage blog={blogDetailData} />
       </main>
 
       <Footer />
