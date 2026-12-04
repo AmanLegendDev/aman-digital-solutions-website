@@ -9,9 +9,17 @@ import Gallery from "@/models/Gallery";
 import Blog from "@/models/Blog";
 import Offer from "@/models/Offer";
 
-const SITE_URL =
+// Always use the preferred HTTPS + www domain.
+const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+  "https://www.amandigitalsolutions.com"
+).replace(/\/+$/, "");
+
+// This URL is reported as a non-existent blog page in GSC.
+// Do not include it in the sitemap.
+const EXCLUDED_BLOG_SLUGS = new Set([
+  "how-much-does-a-business-website-cost-in-shimla-in-2026-a-practical-guide",
+]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connectDB();
@@ -114,63 +122,71 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   // SERVICE PAGES
-  const servicePages: MetadataRoute.Sitemap = services.map(
-    (service) => ({
+  const servicePages: MetadataRoute.Sitemap = services
+    .filter((service) => service.slug?.trim())
+    .map((service) => ({
       url: `${SITE_URL}/services/${service.slug}`,
       ...(service.updatedAt
         ? { lastModified: new Date(service.updatedAt) }
         : {}),
       changeFrequency: "monthly",
       priority: 0.8,
-    })
-  );
+    }));
 
   // PROJECT PAGES
-  const projectPages: MetadataRoute.Sitemap = projects.map(
-    (project) => ({
+  const projectPages: MetadataRoute.Sitemap = projects
+    .filter((project) => project.slug?.trim())
+    .map((project) => ({
       url: `${SITE_URL}/projects/${project.slug}`,
       ...(project.updatedAt
         ? { lastModified: new Date(project.updatedAt) }
         : {}),
       changeFrequency: "monthly",
       priority: 0.8,
-    })
-  );
+    }));
 
   // GALLERY PAGES
-  const galleryPages: MetadataRoute.Sitemap = galleries.map(
-    (gallery) => ({
+  const galleryPages: MetadataRoute.Sitemap = galleries
+    .filter((gallery) => gallery.slug?.trim())
+    .map((gallery) => ({
       url: `${SITE_URL}/gallery/${gallery.slug}`,
       ...(gallery.updatedAt
         ? { lastModified: new Date(gallery.updatedAt) }
         : {}),
       changeFrequency: "monthly",
       priority: 0.6,
-    })
-  );
+    }));
 
   // BLOG PAGES
-  const blogPages: MetadataRoute.Sitemap = blogs.map((blog) => ({
-    url: `${SITE_URL}/blog/${blog.slug}`,
-    ...(blog.updatedAt
-      ? { lastModified: new Date(blog.updatedAt) }
-      : {}),
-    changeFrequency: "monthly",
-    priority: 0.7,
-  }));
+  const blogPages: MetadataRoute.Sitemap = blogs
+    .filter(
+      (blog) =>
+        blog.slug?.trim() &&
+        !EXCLUDED_BLOG_SLUGS.has(blog.slug)
+    )
+    .map((blog) => ({
+      url: `${SITE_URL}/blog/${blog.slug}`,
+      ...(blog.updatedAt
+        ? { lastModified: new Date(blog.updatedAt) }
+        : {}),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
 
   // PUBLISHED OFFER PAGES
-  const offerPages: MetadataRoute.Sitemap = offers.map((offer) => ({
-    url: `${SITE_URL}/offers/${offer.slug}`,
-    ...(offer.updatedAt
-      ? { lastModified: new Date(offer.updatedAt) }
-      : {}),
-    changeFrequency: "weekly",
-    priority: 0.9,
-  }));
+  const offerPages: MetadataRoute.Sitemap = offers
+    .filter((offer) => offer.slug?.trim())
+    .map((offer) => ({
+      url: `${SITE_URL}/offers/${offer.slug}`,
+      ...(offer.updatedAt
+        ? { lastModified: new Date(offer.updatedAt) }
+        : {}),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
 
-  // FINAL SITEMAP
-  return [
+  // COMBINE ALL PAGES
+  const allPages: MetadataRoute.Sitemap = [
     ...staticPages,
     ...servicePages,
     ...projectPages,
@@ -178,4 +194,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...blogPages,
     ...offerPages,
   ];
+
+  // REMOVE DUPLICATE URLS
+  const uniquePages = new Map<
+    string,
+    MetadataRoute.Sitemap[number]
+  >();
+
+  for (const page of allPages) {
+    uniquePages.set(page.url, page);
+  }
+
+  return Array.from(uniquePages.values());
 }

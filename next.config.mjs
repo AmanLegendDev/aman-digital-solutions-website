@@ -1,3 +1,4 @@
+
 /** @type {import('next').NextConfig} */
 
 const nextConfig = {
@@ -12,6 +13,25 @@ const nextConfig = {
   },
 
   poweredByHeader: false,
+
+  async redirects() {
+    return [
+      // Old booking URL
+      {
+        source: "/booking",
+        destination: "/start-a-project",
+        permanent: true,
+      },
+
+      // Old FAQ detail URL
+      {
+        source:
+          "/faq/how-do-you-make-a-website-easier-for-customers-to-use",
+        destination: "/faq",
+        permanent: true,
+      },
+    ];
+  },
 
   async headers() {
     return [
@@ -32,8 +52,7 @@ const nextConfig = {
           },
           {
             key: "Permissions-Policy",
-            value:
-              "camera=(), microphone=(), geolocation=()",
+            value: "camera=(), microphone=(), geolocation=()",
           },
         ],
       },

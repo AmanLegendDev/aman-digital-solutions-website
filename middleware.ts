@@ -3,8 +3,25 @@ import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 
 export const runtime = "nodejs";
 
+// Permanently removed blog URL.
+const gonePaths = new Set([
+  "/blog/how-much-does-a-business-website-cost-in-shimla-in-2026-a-practical-guide",
+]);
+
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const pathname =
+    request.nextUrl.pathname.replace(/\/+$/, "") || "/";
+
+  // Permanently removed content: return HTTP 410 Gone.
+  if (gonePaths.has(pathname)) {
+    return new NextResponse("410 Gone", {
+      status: 410,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex",
+      },
+    });
+  }
 
   /*
    * Always allow:
@@ -15,6 +32,7 @@ export async function middleware(request: NextRequest) {
    * - Maintenance page
    * - Next.js internal assets
    * - Static files
+   * - Robots and sitemap
    */
   if (
     pathname.startsWith("/admin") ||
@@ -42,12 +60,6 @@ export async function middleware(request: NextRequest) {
       return NextResponse.rewrite(maintenanceUrl);
     }
   } catch (error) {
-    /*
-     * If the CMS/database is temporarily unavailable,
-     * do not take the entire website down.
-     *
-     * The normal request continues instead.
-     */
     console.error(
       "[Maintenance Middleware] Failed to read SiteSettings:",
       error
@@ -59,11 +71,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Run on public routes.
-     * Internal/static routes are additionally protected
-     * inside the middleware above.
-     */
     "/((?!_next/static|_next/image).*)",
   ],
 };
