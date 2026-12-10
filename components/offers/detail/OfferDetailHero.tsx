@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -391,7 +392,7 @@ export default function OfferDetailHero({
 
               {offer.heroImage?.url ? (
                 <img
-                  src={offer.heroImage.url}
+                  src={optimizeCloudinaryUrl(offer.heroImage.url, 1200)}
                   alt={offer.heroImage.alt}
                   className={[
                     "block h-auto w-full object-contain transition duration-700",

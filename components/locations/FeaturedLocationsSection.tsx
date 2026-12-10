@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowUpRight,
   MapPin,
@@ -143,7 +144,7 @@ export default function FeaturedLocationsSection({
                 >
                   {location.image?.url ? (
                     <img
-                      src={location.image.url}
+                      src={optimizeCloudinaryUrl(location.image.url, 1000)}
                       alt={
                         location.image.alt ||
                         `${location.name} location`

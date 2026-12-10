@@ -1,12 +1,13 @@
 "use server";
 
 import { getServerSession } from "next-auth";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
 
 import SiteSettings from "@/models/SiteSettings";
+import { SITE_SETTINGS_TAG } from "@/lib/site-settings/getSiteSettings";
 
 import {
   siteSettingsSchema,
@@ -56,7 +57,8 @@ export async function saveSiteSettings(
         }
       );
 
-    revalidatePath("/");
+    revalidateTag(SITE_SETTINGS_TAG);
+    revalidatePath("/", "layout");
     revalidatePath("/admin");
 
    return {

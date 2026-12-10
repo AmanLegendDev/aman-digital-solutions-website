@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ChevronLeft,
   ChevronRight,
@@ -155,7 +156,7 @@ export default function ProjectGallerySection({
                 >
                   {media.type === "image" ? (
                     <img
-                      src={media.url}
+                      src={optimizeCloudinaryUrl(media.url, 900)}
                       alt={media.title}
                       loading={
                         index === 0 ? "eager" : "lazy"
@@ -373,7 +374,7 @@ function GalleryLightbox({
           <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#070707] shadow-[0_30px_120px_rgba(0,0,0,0.6)] sm:rounded-3xl sm:px-14">
             {media.type === "image" ? (
               <img
-                src={media.url}
+                src={optimizeCloudinaryUrl(media.url, 1600)}
                 alt={media.title}
                 className="max-h-full max-w-full object-contain"
               />

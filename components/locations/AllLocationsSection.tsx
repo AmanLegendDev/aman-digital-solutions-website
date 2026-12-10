@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import { ArrowUpRight, MapPin } from "lucide-react";
 
 export type LocationCardData = {
@@ -114,7 +115,7 @@ export default function AllLocationsSection({
               <div className="relative aspect-[16/10] overflow-hidden bg-[#0C0C0C]">
                 {location.image?.url ? (
                   <img
-                    src={location.image.url}
+                    src={optimizeCloudinaryUrl(location.image.url, 800)}
                     alt={
                       location.image.alt ||
                       `${location.name} location`

@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import { ArrowRight, Clock } from "lucide-react";
 import type { AMIBlogBlock } from "@/lib/ami/types";
 
@@ -18,7 +19,7 @@ export default function AMIBlogCard({ block }: { block: AMIBlogBlock }) {
       {block.imageUrl && (
         <div className="relative aspect-[16/8] w-full overflow-hidden border-b border-white/[0.07]">
           <img
-            src={block.imageUrl}
+            src={optimizeCloudinaryUrl(block.imageUrl, 500)}
             alt={block.title}
             loading="lazy"
             className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"

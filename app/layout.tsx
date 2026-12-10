@@ -200,6 +200,18 @@ export default async function RootLayout({
 
   return (
     <html lang="en">
+      <head>
+        {/* Open the connection to the image CDN early. */}
+        <link
+          rel="preconnect"
+          href="https://res.cloudinary.com"
+          crossOrigin=""
+        />
+        <link
+          rel="dns-prefetch"
+          href="https://www.googletagmanager.com"
+        />
+      </head>
       <body>
         {/* =================================================
             GLOBAL STRUCTURED DATA

@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import { ArrowRight, Images } from "lucide-react";
 import type { AMIGalleryBlock } from "@/lib/ami/types";
 
@@ -37,7 +38,7 @@ export default function AMIGalleryCard({ block }: { block: AMIGalleryBlock }) {
             className="relative aspect-[4/3] overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.03]"
           >
             <img
-              src={image.url}
+              src={optimizeCloudinaryUrl(image.url, 500)}
               alt={image.title || block.title}
               loading="lazy"
               className="h-full w-full object-cover transition duration-500 hover:scale-105"

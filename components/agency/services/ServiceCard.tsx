@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowUpRight,
   Check,
@@ -132,7 +133,7 @@ export default function ServiceCard({
               <div className="mt-5 overflow-hidden rounded-2xl border border-[#202020] bg-[#0D0D0D]">
                 <div className="relative aspect-[16/7] overflow-hidden">
                   <img
-                    src={service.image.url}
+                    src={optimizeCloudinaryUrl(service.image.url, 800)}
                     alt={service.image.alt || service.title}
                     loading="lazy"
                     decoding="async"

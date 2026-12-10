@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowRight,
   CalendarDays,
@@ -102,7 +103,7 @@ export default function FeaturedBlogSection({
               <div className="relative aspect-[16/10] overflow-hidden lg:aspect-auto lg:h-full lg:min-h-[500px]">
                 {blog.coverImage?.url ? (
                   <img
-                    src={blog.coverImage.url}
+                    src={optimizeCloudinaryUrl(blog.coverImage.url, 1200)}
                     alt={
                       blog.coverImage.alt ||
                       blog.title

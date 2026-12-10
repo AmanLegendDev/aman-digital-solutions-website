@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -95,7 +96,7 @@ export default function OfferCard({
       <div className="relative overflow-hidden bg-[#0D0D0D]">
         {offer.cardImage?.url ? (
           <img
-            src={offer.cardImage.url}
+            src={optimizeCloudinaryUrl(offer.cardImage.url, 800)}
             alt={offer.cardImage.alt}
             loading="lazy"
             className={[

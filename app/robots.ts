@@ -12,6 +12,9 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin/",
         "/api/",
+        "/login",
+        "/maintenance",
+        "/google-reviews-test",
       ],
     },
 

@@ -12,7 +12,7 @@ import Service from "@/models/Service";
 import Offer from "@/models/Offer";
 
 import {
-  resend,
+  sendEmail,
   EMAIL_FROM,
   ADMIN_EMAIL,
 } from "@/lib/email/resend";
@@ -945,153 +945,132 @@ serviceNames =
   
 
     /* =====================================================
-       ADMIN EMAIL
-    ===================================================== */
+   ADMIN EMAIL
+===================================================== */
 
-    console.log(
-      "PROJECT_REQUEST_EMAIL_ATTEMPT:",
+console.log(
+  "PROJECT_REQUEST_EMAIL_ATTEMPT:",
+  {
+    requestId: createdRequest.requestId,
+    from: EMAIL_FROM,
+    to: ADMIN_EMAIL,
+  },
+);
+
+try {
+  const {
+    data: emailData,
+    error: emailError,
+  } = await sendEmail({
+    from: EMAIL_FROM,
+    to: [ADMIN_EMAIL],
+
+    subject:
+      createdRequest.leadSource === "OFFER"
+        ? `🎟️ Offer Claim — ${createdRequest.requestId}`
+        : `🚀 New Project Request — ${createdRequest.requestId}`,
+
+    html: projectRequestEmail({
+      requestId: createdRequest.requestId,
+
+      fullName: createdRequest.fullName,
+
+      companyName: createdRequest.companyName,
+
+      email: createdRequest.email,
+
+      phone: createdRequest.phone,
+
+      location: createdRequest.location,
+
+      currentWebsite: createdRequest.currentWebsite,
+
+      preferredContactMethod:
+        createdRequest.preferredContactMethod,
+
+      projectType: createdRequest.projectType,
+
+      projectDescription:
+        createdRequest.projectDescription,
+
+      serviceNames,
+
+      requiredPages: createdRequest.requiredPages,
+
+      requiredFeatures: createdRequest.requiredFeatures,
+
+      timeline: createdRequest.timeline,
+
+      budgetRange: createdRequest.budgetRange,
+
+      createdAt: createdRequest.createdAt,
+
+      leadSource: createdRequest.leadSource,
+
+      offerTitle: createdRequest.offerTitle,
+
+      offerCouponCode: createdRequest.offerCouponCode,
+
+      offerDiscountLabel:
+        createdRequest.offerDiscountLabel,
+
+      offerOriginalPrice:
+        createdRequest.offerOriginalPrice,
+
+      offerPrice: createdRequest.offerPrice,
+    }),
+
+    replyTo: createdRequest.email,
+
+    tags: [
       {
-        requestId:
-          createdRequest.requestId,
-        from: EMAIL_FROM,
-        to: ADMIN_EMAIL,
+        name: "event",
+        value:
+          createdRequest.leadSource === "OFFER"
+            ? "offer-claim-created"
+            : "project-request-created",
+      },
+      {
+        name: "request_id",
+        value: createdRequest.requestId,
+      },
+      ...(createdRequest.offerSlug
+        ? [
+            {
+              name: "offer_slug",
+              value: createdRequest.offerSlug,
+            },
+          ]
+        : []),
+    ],
+  });
+
+  if (emailError) {
+    console.error(
+      "PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED:",
+      {
+        requestId: createdRequest.requestId,
+        error: emailError,
       },
     );
-
-    const {
-      data: emailData,
+  } else {
+    console.log(
+      "PROJECT_REQUEST_EMAIL_SENT_SUCCESSFULLY:",
+      {
+        requestId: createdRequest.requestId,
+        emailId: emailData?.id,
+      },
+    );
+  }
+} catch (emailError) {
+  console.error(
+    "PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED:",
+    {
+      requestId: createdRequest.requestId,
       error: emailError,
-    } =
-      await resend.emails.send({
-        from: EMAIL_FROM,
-        to: [ADMIN_EMAIL],
-
-        subject:
-          createdRequest.leadSource ===
-          "OFFER"
-            ? `🎟️ Offer Claim — ${createdRequest.requestId}`
-            : `🚀 New Project Request — ${createdRequest.requestId}`,
-
-        html:
-          projectRequestEmail({
-            requestId:
-              createdRequest.requestId,
-
-            fullName:
-              createdRequest.fullName,
-
-            companyName:
-              createdRequest.companyName,
-
-            email:
-              createdRequest.email,
-
-            phone:
-              createdRequest.phone,
-
-            location:
-              createdRequest.location,
-
-            currentWebsite:
-              createdRequest.currentWebsite,
-
-            preferredContactMethod:
-              createdRequest.preferredContactMethod,
-
-            projectType:
-              createdRequest.projectType,
-
-            projectDescription:
-              createdRequest.projectDescription,
-
-            serviceNames,
-
-            requiredPages:
-              createdRequest.requiredPages,
-
-            requiredFeatures:
-              createdRequest.requiredFeatures,
-
-            timeline:
-              createdRequest.timeline,
-
-            budgetRange:
-              createdRequest.budgetRange,
-
-            createdAt:
-              createdRequest.createdAt,
-
-            leadSource:
-              createdRequest.leadSource,
-
-            offerTitle:
-              createdRequest.offerTitle,
-
-            offerCouponCode:
-              createdRequest.offerCouponCode,
-
-            offerDiscountLabel:
-              createdRequest.offerDiscountLabel,
-
-            offerOriginalPrice:
-              createdRequest
-                .offerOriginalPrice,
-
-            offerPrice:
-              createdRequest.offerPrice,
-          }),
-
-        replyTo:
-          createdRequest.email,
-
-        tags: [
-          {
-            name: "event",
-            value:
-              createdRequest.leadSource ===
-              "OFFER"
-                ? "offer-claim-created"
-                : "project-request-created",
-          },
-          {
-            name: "request_id",
-            value:
-              createdRequest.requestId,
-          },
-          ...(createdRequest
-            .offerSlug
-            ? [
-                {
-                  name: "offer_slug",
-                  value:
-                    createdRequest
-                      .offerSlug,
-                },
-              ]
-            : []),
-        ],
-      });
-
-    if (emailError) {
-      console.error(
-        "PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED:",
-        {
-          requestId:
-            createdRequest.requestId,
-          error: emailError,
-        },
-      );
-    } else {
-      console.log(
-        "PROJECT_REQUEST_EMAIL_SENT_SUCCESSFULLY:",
-        {
-          requestId:
-            createdRequest.requestId,
-          emailId:
-            emailData?.id,
-        },
-      );
-    }
+    },
+  );
+}
 
     /* =====================================================
        RESPONSE

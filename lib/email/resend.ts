@@ -1,12 +1,5 @@
+
 import { Resend } from "resend";
-
-const apiKey = process.env.RESEND_API_KEY;
-
-if (!apiKey) {
-  throw new Error("RESEND_API_KEY is not configured.");
-}
-
-export const resend = new Resend(apiKey);
 
 export const EMAIL_FROM =
   process.env.EMAIL_FROM ||
@@ -15,3 +8,33 @@ export const EMAIL_FROM =
 export const ADMIN_EMAIL =
   process.env.ADMIN_EMAIL ||
   "hello@amandigitalsolutions.com";
+
+type SendEmailPayload = Parameters<
+  Resend["emails"]["send"]
+>[0];
+
+type SendEmailOptions = Parameters<
+  Resend["emails"]["send"]
+>[1];
+
+export async function sendEmail(
+  payload: SendEmailPayload,
+  options?: SendEmailOptions,
+) {
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!apiKey) {
+    console.error("RESEND_API_KEY is not configured.");
+
+    return {
+      data: null,
+      error: new Error(
+        "Email service is not configured.",
+      ),
+    };
+  }
+
+  const resend = new Resend(apiKey);
+
+  return resend.emails.send(payload, options);
+}
