@@ -1,10 +1,11 @@
+
 "use server";
 
 import { connectDB } from "@/lib/db/connect";
 import Contact from "@/models/Contact";
 
 import {
-  resend,
+  sendEmail,
   EMAIL_FROM,
   ADMIN_EMAIL,
 } from "@/lib/email/resend";
@@ -139,8 +140,6 @@ function createContactEmail({
   "
 >
 
-<!-- HEADER -->
-
 <tr>
 <td style="
   padding:30px 32px;
@@ -168,8 +167,6 @@ function createContactEmail({
 
 </td>
 </tr>
-
-<!-- CONTENT -->
 
 <tr>
 <td style="padding:32px;">
@@ -206,8 +203,6 @@ function createContactEmail({
     your website contact form.
   </p>
 
-  <!-- DETAILS -->
-
   <table
     width="100%"
     cellpadding="0"
@@ -222,8 +217,6 @@ function createContactEmail({
     ${detailRow("Budget", budget)}
     ${detailRow("Received", receivedAt)}
   </table>
-
-  <!-- MESSAGE -->
 
   <div style="
     margin-top:28px;
@@ -255,8 +248,6 @@ function createContactEmail({
 
   </div>
 
-  <!-- REPLY -->
-
   <a
     href="mailto:${escapeHtml(email)}"
     style="
@@ -276,8 +267,6 @@ function createContactEmail({
 
 </td>
 </tr>
-
-<!-- FOOTER -->
 
 <tr>
 <td style="
@@ -360,8 +349,7 @@ export async function createContactEnquiry(
     if (!email) {
       return {
         success: false,
-        message:
-          "Please enter your email address.",
+        message: "Please enter your email address.",
       };
     }
 
@@ -371,16 +359,14 @@ export async function createContactEnquiry(
     if (!emailRegex.test(email)) {
       return {
         success: false,
-        message:
-          "Please enter a valid email address.",
+        message: "Please enter a valid email address.",
       };
     }
 
     if (!message) {
       return {
         success: false,
-        message:
-          "Please tell us about your project.",
+        message: "Please tell us about your project.",
       };
     }
 
@@ -420,39 +406,47 @@ export async function createContactEnquiry(
     ===================================================== */
 
     try {
-      await resend.emails.send(
-        {
-          from: EMAIL_FROM,
-          to: [ADMIN_EMAIL],
+      const { error: emailError } =
+        await sendEmail(
+          {
+            from: EMAIL_FROM,
+            to: [ADMIN_EMAIL],
 
-          subject:
-            `🔔 New Contact Enquiry — ${name}`,
+            subject:
+              `🔔 New Contact Enquiry — ${name}`,
 
-          html: createContactEmail({
-            name: contact.name,
-            email: contact.email,
-            phone: contact.phone,
-            company: contact.company,
-            service: contact.service,
-            budget: contact.budget,
-            message: contact.message,
-            createdAt: contact.createdAt,
-          }),
+            html: createContactEmail({
+              name: contact.name,
+              email: contact.email,
+              phone: contact.phone,
+              company: contact.company,
+              service: contact.service,
+              budget: contact.budget,
+              message: contact.message,
+              createdAt: contact.createdAt,
+            }),
 
-          replyTo: contact.email,
+            replyTo: contact.email,
 
-          tags: [
-            {
-              name: "event",
-              value: "contact-enquiry-created",
-            },
-          ],
-        },
-        {
-          idempotencyKey:
-            `contact-enquiry-admin/${contact._id}`,
-        },
-      );
+            tags: [
+              {
+                name: "event",
+                value: "contact-enquiry-created",
+              },
+            ],
+          },
+          {
+            idempotencyKey:
+              `contact-enquiry-admin/${contact._id}`,
+          },
+        );
+
+      if (emailError) {
+        console.error(
+          "CONTACT_EMAIL_NOTIFICATION_FAILED:",
+          emailError,
+        );
+      }
     } catch (emailError) {
       console.error(
         "CONTACT_EMAIL_NOTIFICATION_FAILED:",
