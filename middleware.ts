@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
+import { getMaintenanceMode } from "@/lib/site-settings/getMaintenanceMode";
 
 export const runtime = "nodejs";
 
@@ -48,29 +48,22 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  try {
-    const settings = await getSiteSettings();
+  if (await getMaintenanceMode()) {
+    const maintenanceUrl = request.nextUrl.clone();
 
-    if (settings?.maintenanceMode === true) {
-      const maintenanceUrl = request.nextUrl.clone();
+    maintenanceUrl.pathname = "/maintenance";
+    maintenanceUrl.search = "";
 
-      maintenanceUrl.pathname = "/maintenance";
-      maintenanceUrl.search = "";
-
-      return NextResponse.rewrite(maintenanceUrl);
-    }
-  } catch (error) {
-    console.error(
-      "[Maintenance Middleware] Failed to read SiteSettings:",
-      error
-    );
+    return NextResponse.rewrite(maintenanceUrl);
   }
 
   return NextResponse.next();
 }
 
 export const config = {
+  // Skip Next.js internals and static files (anything with a file
+  // extension) so they never reach the middleware.
   matcher: [
-    "/((?!_next/static|_next/image).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)",
   ],
 };

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowDown,
   ChevronRight,
@@ -228,7 +229,7 @@ export default function GalleryDetailHeroSection({
               <div className="relative aspect-[16/11] overflow-hidden">
                 {cover ? (
                   <img
-                    src={cover}
+                    src={optimizeCloudinaryUrl(cover, 1400)}
                     alt={coverAlt}
                     className="h-full w-full object-cover"
                   />

@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ChevronLeft,
   ChevronRight,
@@ -313,7 +314,7 @@ export default function GalleryMediaSection({
                         />
                       ) : (
                         <img
-                          src={thumbnail}
+                          src={optimizeCloudinaryUrl(thumbnail, 800)}
                           alt={alt}
                           loading="lazy"
                           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
@@ -489,7 +490,7 @@ export default function GalleryMediaSection({
                   />
                 ) : (
                   <img
-                    src={activeMedia.url}
+                    src={optimizeCloudinaryUrl(activeMedia.url, 1600)}
                     alt={
                       activeMedia.alt ||
                       activeMedia.caption ||

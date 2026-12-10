@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -60,7 +61,7 @@ export default function BlogCard({
         <div className="relative aspect-[16/10] overflow-hidden bg-[#0A0A0A]">
           {blog.coverImage?.url ? (
             <img
-              src={blog.coverImage.url}
+              src={optimizeCloudinaryUrl(blog.coverImage.url, 800)}
               alt={
                 blog.coverImage.alt ||
                 blog.title

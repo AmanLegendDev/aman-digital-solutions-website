@@ -8,6 +8,7 @@ import Project from "@/models/Project";
 import Gallery from "@/models/Gallery";
 import Blog from "@/models/Blog";
 import Offer from "@/models/Offer";
+import Location from "@/models/Location";
 
 // Always use the preferred HTTPS + www domain.
 const SITE_URL = (
@@ -24,7 +25,7 @@ const EXCLUDED_BLOG_SLUGS = new Set([
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connectDB();
 
-  const [services, projects, galleries, blogs, offers] =
+  const [services, projects, galleries, blogs, offers, locations] =
     await Promise.all([
       Service.find({ published: true })
         .select("slug updatedAt")
@@ -43,6 +44,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .lean(),
 
       Offer.find({ published: true })
+        .select("slug updatedAt")
+        .lean(),
+
+      Location.find({ published: true })
         .select("slug updatedAt")
         .lean(),
     ]);
@@ -97,6 +102,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${SITE_URL}/gallery`,
       changeFrequency: "weekly",
+      priority: 0.7,
+    },
+    {
+      url: `${SITE_URL}/locations`,
+      changeFrequency: "monthly",
       priority: 0.7,
     },
     {
@@ -185,6 +195,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }));
 
+  // LOCATION PAGES (e.g. /locations/shimla)
+  const locationPages: MetadataRoute.Sitemap = locations
+    .filter((location) => location.slug?.trim())
+    .map((location) => ({
+      url: `${SITE_URL}/locations/${location.slug}`,
+      ...(location.updatedAt
+        ? { lastModified: new Date(location.updatedAt) }
+        : {}),
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
+
   // COMBINE ALL PAGES
   const allPages: MetadataRoute.Sitemap = [
     ...staticPages,
@@ -193,6 +215,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...galleryPages,
     ...blogPages,
     ...offerPages,
+    ...locationPages,
   ];
 
   // REMOVE DUPLICATE URLS
