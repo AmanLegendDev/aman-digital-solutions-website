@@ -8,7 +8,7 @@ on:
       - main
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -35,80 +35,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Inspect dependency advisories
-        run: |
-          npm audit --json > npm-audit-report.json || true
-          node <<'NODE'
-          const fs = require("node:fs");
-          const report = JSON.parse(fs.readFileSync("npm-audit-report.json", "utf8"));
-          console.log("AUDIT_METADATA", JSON.stringify(report.metadata?.vulnerabilities ?? {}));
-          for (const [name, finding] of Object.entries(report.vulnerabilities ?? {})) {
-            console.log("AUDIT_PACKAGE", JSON.stringify({
-              name,
-              severity: finding.severity,
-              isDirect: finding.isDirect,
-              range: finding.range,
-              fixAvailable: finding.fixAvailable,
-              via: (finding.via ?? []).map((item) =>
-                typeof item === "string"
-                  ? item
-                  : {
-                      title: item.title,
-                      url: item.url,
-                      range: item.range,
-                      severity: item.severity,
-                      cwe: item.cwe,
-                      cvss: item.cvss?.score,
-                    }
-              ),
-            }));
-          }
-          NODE
-
-      - name: Apply compatible security updates
-        run: |
-          node <<'NODE'
-          const fs = require("node:fs");
-          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
-          pkg.dependencies.mongoose = "9.13.4";
-          pkg.overrides = {
-            ...(pkg.overrides ?? {}),
-            "minimatch@3.1.5": {
-              "brace-expansion": "^1.1.22"
-            },
-            postcss: "^8.5.32"
-          };
-          fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
-          NODE
-          npm install
-          npm audit --audit-level=moderate
-          mkdir -p dependency-update-artifact
-          cp package.json package-lock.json dependency-update-artifact/
+      - name: Check dependency advisories
+        run: npm audit --audit-level=moderate
 
       - name: Run security tests
         run: npm test
 
       - name: Check TypeScript
         run: npm run typecheck
-
-      - name: Upload updated dependency manifests
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-security-update
-          path: dependency-update-artifact/
-          if-no-files-found: error
-
-      - name: Commit audited dependency manifests
-        if: github.event_name == 'pull_request' && success()
-        env:
-          PR_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json
-          if git diff --cached --quiet; then
-            echo "Dependency manifests are already up to date."
-            exit 0
-          fi
-          git commit -m "chore(deps): apply verified security updates [skip ci]"
-          git push origin "HEAD:${PR_HEAD_REF}"
