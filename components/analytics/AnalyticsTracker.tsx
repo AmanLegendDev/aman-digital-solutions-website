@@ -37,6 +37,8 @@ function getSafeReferrer() {
 }
 
 function handleDocumentClick(event: MouseEvent) {
+  if (!isPublicPath(window.location.pathname)) return;
+
   const target = event.target;
   if (!(target instanceof Element)) return;
 
