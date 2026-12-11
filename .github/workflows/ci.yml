@@ -73,10 +73,7 @@ jobs:
             "minimatch@3.1.5": {
               "brace-expansion": "^1.1.22"
             },
-            next: {
-              ...(pkg.overrides?.next ?? {}),
-              postcss: "^8.5.32"
-            }
+            postcss: "^8.5.32"
           };
           fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
           NODE
