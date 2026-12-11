@@ -8,7 +8,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -95,3 +95,18 @@ jobs:
           name: dependency-security-update
           path: dependency-update-artifact/
           if-no-files-found: error
+
+      - name: Commit audited dependency manifests
+        if: github.event_name == 'pull_request' && success()
+        env:
+          PR_HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "Dependency manifests are already up to date."
+            exit 0
+          fi
+          git commit -m "chore(deps): apply verified security updates [skip ci]"
+          git push origin "HEAD:${PR_HEAD_REF}"
