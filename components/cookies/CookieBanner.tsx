@@ -74,7 +74,7 @@ export default function CookieBanner({
 
   return (
     <div
-      role="dialog"
+      role="region"
       aria-label="Cookie preferences"
       aria-describedby="cookie-consent-message"
       className="fixed inset-x-0 bottom-0 z-[9999] px-4 pb-4 sm:px-6"
