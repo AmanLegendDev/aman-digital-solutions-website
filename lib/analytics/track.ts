@@ -33,7 +33,7 @@ type AnalyticsEvent = {
 };
 
 const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
-  page_view: ["page_path", "page_title", "page_referrer"],
+  page_view: ["page_path", "page_location", "page_title", "page_referrer"],
   service_view: ["service_slug", "page_path"],
   project_view: ["project_slug", "page_path"],
   blog_view: ["blog_slug", "page_path"],
