@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
@@ -38,8 +39,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   const navigation = (
     <div className="flex h-full flex-col">
       <Link href="/admin/dashboard" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FFC400] text-sm font-black text-black">ADS</span>
-        <span><span className="block text-sm font-semibold tracking-wide text-white">Aman Digital</span><span className="mt-0.5 block text-[10px] uppercase tracking-[0.2em] text-white/40">Studio control</span></span>
+        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-[#FFC400]/35 bg-white p-1 shadow-[0_6px_20px_rgba(255,196,0,.14)]"><Image src="/logo.png" alt="Aman Digital Solutions logo" width={44} height={44} className="h-full w-full object-contain"/></span>
+        <span><span className="block text-sm font-extrabold tracking-wide text-white">Aman Digital Solutions</span><span className="mt-0.5 block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FFE18A]">Admin workspace</span></span>
       </Link>
       <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
         {groups.map(group => <section key={group.label}>
@@ -62,13 +63,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     </div>
   );
 
-  return <div className="min-h-screen bg-[#08090B] text-white lg:flex">
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-white/[0.08] bg-[#0D0F12] lg:block">{navigation}</aside>
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-white/[0.08] bg-[#0D0F12]/95 px-4 backdrop-blur lg:hidden">
-      <Link href="/admin/dashboard" className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-[#FFC400] text-[10px] font-black text-black">ADS</span><span className="text-sm font-semibold">Aman Digital Solutions</span></Link>
+  return <div className="min-h-screen bg-[#111216] text-white lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-[#FFC400]/15 bg-[#111216] lg:block">{navigation}</aside>
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#FFC400]/15 bg-[#111216]/95 px-4 backdrop-blur lg:hidden">
+      <Link href="/admin/dashboard" className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center overflow-hidden rounded-lg border border-[#FFC400]/30 bg-white p-0.5"><Image src="/logo.png" alt="" width={32} height={32} className="h-full w-full object-contain"/></span><span className="text-sm font-extrabold">Aman Digital Solutions</span></Link>
       <button onClick={() => setMobileOpen(v => !v)} aria-label={mobileOpen ? "Close navigation" : "Open navigation"} className="rounded-lg border border-white/10 p-2">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button>
     </header>
-    {mobileOpen && <div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[285px] bg-[#0D0F12]" onClick={e => e.stopPropagation()}>{navigation}</aside></div>}
+    {mobileOpen && <div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[285px] bg-[#111216]" onClick={e => e.stopPropagation()}>{navigation}</aside></div>}
     <div className="min-w-0 flex-1 lg:ml-[252px]">
       <div className="mx-auto min-h-[calc(100vh-64px)] max-w-[1600px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">{children}</div>
     </div>
