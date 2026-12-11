@@ -673,10 +673,12 @@ export default function ServiceAdminCard({
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/15 bg-red-500/[0.04] px-5 py-3 text-xs font-semibold text-red-500 transition-colors hover:border-red-500/30 hover:bg-red-500/[0.08]"
+                  disabled={deleting}
+                  onClick={handleDelete}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/15 bg-red-500/[0.04] px-5 py-3 text-xs font-semibold text-red-500 transition-colors hover:border-red-500/30 hover:bg-red-500/[0.08] disabled:opacity-50"
                 >
                   <Trash2 size={13} />
-                  Delete
+                  {deleting ? "Deleting..." : "Delete"}
                 </button>
 
                 <Link
