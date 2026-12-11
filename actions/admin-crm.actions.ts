@@ -7,47 +7,45 @@ import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
 import ProjectRequest from "@/models/ProjectRequest";
 import Contact from "@/models/Contact";
-
-const BOOKING_STATUSES = ["NEW", "REVIEWING", "CONTACTED", "IN_PROGRESS", "CONVERTED", "CLOSED", "REJECTED"] as const;
-const INQUIRY_STATUSES = ["new", "contacted", "in-progress", "completed", "archived"] as const;
+import { isContactInquiryStatus, isProjectBookingStatus } from "@/lib/admin/crm-status";
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== "admin") throw new Error("Unauthorized");
 }
 
-function serialize<T extends Record<string, any>>(doc: T) {
-  return JSON.parse(JSON.stringify(doc));
+function validFollowUp(value?: string) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
 export async function getAdminCrmData() {
   await requireAdmin();
   await connectDB();
   const [bookings, inquiries, bookingCounts, inquiryCounts] = await Promise.all([
-    ProjectRequest.find({}).sort({ createdAt: -1 }).limit(250).lean(),
-    Contact.find({}).sort({ createdAt: -1 }).limit(250).lean(),
+    ProjectRequest.find({}).select("requestId fullName companyName email phone location currentWebsite preferredContactMethod projectType projectDescription requiredPages requiredFeatures timeline budgetRange leadSource status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
+    Contact.find({}).select("name email phone company service budget message status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
     ProjectRequest.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Contact.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
   return {
-    bookings: serialize(bookings),
-    inquiries: serialize(inquiries),
-    bookingCounts: serialize(bookingCounts),
-    inquiryCounts: serialize(inquiryCounts),
+    bookings: JSON.parse(JSON.stringify(bookings)),
+    inquiries: JSON.parse(JSON.stringify(inquiries)),
+    bookingCounts: JSON.parse(JSON.stringify(bookingCounts)),
+    inquiryCounts: JSON.parse(JSON.stringify(inquiryCounts)),
   };
 }
 
 export async function updateProjectBooking(input: { id: string; status: string; adminNotes: string; followUpAt?: string }) {
   await requireAdmin();
   if (!Types.ObjectId.isValid(input.id)) return { success: false, error: "Invalid booking." };
-  if (!BOOKING_STATUSES.includes(input.status as (typeof BOOKING_STATUSES)[number])) return { success: false, error: "Invalid booking status." };
-  if (input.adminNotes.length > 5000) return { success: false, error: "Notes are too long." };
+  if (!isProjectBookingStatus(input.status)) return { success: false, error: "Invalid booking status." };
+  if (typeof input.adminNotes !== "string" || input.adminNotes.length > 5000) return { success: false, error: "Notes are too long." };
+  const followUpAt = validFollowUp(input.followUpAt);
+  if (followUpAt === undefined) return { success: false, error: "Invalid follow-up date." };
   await connectDB();
-  const result = await ProjectRequest.updateOne(
-    { _id: new Types.ObjectId(input.id) },
-    { $set: { status: input.status, adminNotes: input.adminNotes.trim(), followUpAt: input.followUpAt ? new Date(input.followUpAt) : null } },
-    { runValidators: true }
-  );
+  const result = await ProjectRequest.updateOne({ _id: new Types.ObjectId(input.id) }, { $set: { status: input.status, adminNotes: input.adminNotes.trim(), followUpAt } }, { runValidators: true });
   if (!result.matchedCount) return { success: false, error: "Booking not found." };
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/dashboard");
@@ -68,14 +66,12 @@ export async function deleteProjectBooking(id: string) {
 export async function updateContactInquiry(input: { id: string; status: string; adminNotes: string; followUpAt?: string }) {
   await requireAdmin();
   if (!Types.ObjectId.isValid(input.id)) return { success: false, error: "Invalid inquiry." };
-  if (!INQUIRY_STATUSES.includes(input.status as (typeof INQUIRY_STATUSES)[number])) return { success: false, error: "Invalid inquiry status." };
-  if (input.adminNotes.length > 5000) return { success: false, error: "Notes are too long." };
+  if (!isContactInquiryStatus(input.status)) return { success: false, error: "Invalid inquiry status." };
+  if (typeof input.adminNotes !== "string" || input.adminNotes.length > 5000) return { success: false, error: "Notes are too long." };
+  const followUpAt = validFollowUp(input.followUpAt);
+  if (followUpAt === undefined) return { success: false, error: "Invalid follow-up date." };
   await connectDB();
-  const result = await Contact.updateOne(
-    { _id: new Types.ObjectId(input.id) },
-    { $set: { status: input.status, adminNotes: input.adminNotes.trim(), followUpAt: input.followUpAt ? new Date(input.followUpAt) : null } },
-    { runValidators: true }
-  );
+  const result = await Contact.updateOne({ _id: new Types.ObjectId(input.id) }, { $set: { status: input.status, adminNotes: input.adminNotes.trim(), followUpAt } }, { runValidators: true });
   if (!result.matchedCount) return { success: false, error: "Inquiry not found." };
   revalidatePath("/admin/inquiries");
   revalidatePath("/admin/dashboard");
