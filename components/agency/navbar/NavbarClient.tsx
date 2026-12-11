@@ -117,17 +117,18 @@ export default function NavbarClient({
             href="/"
             onClick={() => setMenuOpen(false)}
             aria-label={`${siteName} home`}
-            className="flex h-11 min-w-0 items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
+            className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
           >
             <Image
               src={logoUrl}
               alt={logoAlt}
-              width={150}
+              width={112}
               height={44}
               priority
-              sizes="150px"
-              className="h-10 w-auto max-w-[180px] object-contain"
+              sizes="112px"
+              className="h-9 w-auto max-w-[112px] shrink-0 object-contain"
             />
+            <span className="min-w-0 truncate text-[10px] font-semibold leading-tight tracking-[-0.02em] text-white/85">{siteName}</span>
           </Link>
 
           <button
