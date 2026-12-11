@@ -8,7 +8,7 @@ import {
 import { connectDB } from "@/lib/db/connect";
 import Service from "@/models/Service";
 
-import ServiceAdminCard from "@/components/admin/services/ServiceAdminCard";
+import ServiceAdminList from "@/components/admin/services/ServiceAdminList";
 
 /* =========================================================
    TYPES
@@ -359,16 +359,7 @@ export default async function AdminServicesPage() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {services.map(
-                (service) => (
-                  <ServiceAdminCard
-                    key={service._id}
-                    service={service}
-                  />
-                )
-              )}
-            </div>
+            <ServiceAdminList services={services}/>
           )}
         </section>
       </div>
