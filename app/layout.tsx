@@ -16,7 +16,7 @@ import MotionProvider from "@/components/providers/MotionProvider";
 const FALLBACK_SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 const FALLBACK_SITE_NAME =
   "Aman Digital Solutions";
@@ -42,7 +42,7 @@ export async function generateMetadata(): Promise<Metadata> {
     (
       settings?.defaultCanonicalBaseUrl ||
       FALLBACK_SITE_URL
-    ).replace(/\/$/, "");
+    ).replace(/\/+$/, "");
 
   const siteName =
     settings?.siteName ||
@@ -243,7 +243,7 @@ export default async function RootLayout({
             settings?.facebookPixelId
           }
         />
-<CookieBannerWrapper />
+        <CookieBannerWrapper />
         {/* =================================================
             APPLICATION
         ================================================= */}
