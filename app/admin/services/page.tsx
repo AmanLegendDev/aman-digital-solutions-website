@@ -68,6 +68,7 @@ export type AdminServiceData = {
   featured: boolean;
   published: boolean;
   displayOrder: number;
+  createdAt?: string;
 };
 
 /* =========================================================
@@ -197,6 +198,10 @@ async function getServices(): Promise<
 
     displayOrder:
       service.displayOrder,
+
+    createdAt: service.createdAt
+      ? new Date(service.createdAt).toISOString()
+      : "",
   }));
 }
 
