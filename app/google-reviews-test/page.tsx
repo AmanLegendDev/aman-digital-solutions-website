@@ -4,6 +4,10 @@ import {
 } from "node:crypto";
 import { MongoClient } from "mongodb";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getServerSession } from "next-auth";
+
+import { authOptions } from "@/lib/auth/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -472,6 +476,13 @@ function ReviewCard({ item, index }: { item: ReviewItem; index: number }) {
 }
 
 export default async function GoogleReviewsTestPage() {
+  // Diagnostic page: visible to the logged-in admin only.
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user || session.user.role !== "admin") {
+    notFound();
+  }
+
   let result: Awaited<ReturnType<typeof fetchEverything>> | null = null;
   let error = "";
 

@@ -182,7 +182,7 @@ const servicesCollection = getCollectionPageSchema({
   }}
 />
 
-      <main>
+      <main id="main-content">
         <ServicesPageClient
           servicesCount={
             services.length

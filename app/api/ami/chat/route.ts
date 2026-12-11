@@ -281,6 +281,44 @@ function sendDirect(direct: AMIResponse, intent: AMIIntent, message: string) {
   });
 }
 
+/*
+ * Some models answer correctly in plain text but fail the provider's
+ * JSON validation (HTTP 400, code "json_validate_failed"). The provider
+ * returns the text in "failed_generation", so use it as the reply
+ * instead of showing the visitor an error.
+ */
+function recoverFailedGeneration(errText: string): Response | null {
+  try {
+    const parsed: unknown = JSON.parse(errText);
+
+    if (!isRecord(parsed) || !isRecord(parsed.error)) return null;
+    if (parsed.error.code !== "json_validate_failed") return null;
+
+    const text = parsed.error.failed_generation;
+
+    if (typeof text !== "string" || !text.trim()) return null;
+
+    const content = JSON.stringify({
+      message: text.trim().slice(0, 2000),
+      intent: "GENERAL",
+      blocks: [],
+      actions: [],
+      contextPatch: {},
+      needsInput: false,
+      nextQuestion: null,
+    });
+
+    return new Response(
+      JSON.stringify({
+        choices: [{ message: { role: "assistant", content } }],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function callProvider(
   provider: ProviderConfig,
   payload: Record<string, unknown>,
@@ -326,6 +364,12 @@ async function callProvider(
         model,
         body: errText.slice(0, 500),
       });
+
+      if (res.status === 400) {
+        const recovered = recoverFailedGeneration(errText);
+
+        if (recovered) return recovered;
+      }
 
       if (res.status !== 429) break;
 

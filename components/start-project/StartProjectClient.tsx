@@ -169,6 +169,7 @@ export default function StartProjectClient({
     useState<FormStep>(1);
 
     const formTopRef = useRef<HTMLDivElement>(null);
+    const honeypotRef = useRef<HTMLInputElement>(null);
 
   const [data, setData] =
     useState<FormData>({
@@ -482,6 +483,7 @@ useEffect(() => {
           },
  body: JSON.stringify({
   ...data,
+  hp_website: honeypotRef.current?.value ?? "",
   offerSlug:
     offer?.slug ||
     new URLSearchParams(window.location.search).get("offer") ||
@@ -659,8 +661,25 @@ if (step === 4) {
 
         <div
   ref={formTopRef}
-  className="overflow-hidden rounded-3xl border border-white/[0.08] bg-[#090909]"
+  className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#090909]"
 >
+          {/* Anti-spam honeypot: hidden from people, bots tend to fill it. */}
+          <div
+            aria-hidden="true"
+            className="absolute -left-[9999px] top-auto h-px w-px overflow-hidden"
+          >
+            <label>
+              Leave this field empty
+              <input
+                ref={honeypotRef}
+                type="text"
+                name="hp_website"
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </label>
+          </div>
+
           {step === 1 && (
             <PersonalStep
               data={data}

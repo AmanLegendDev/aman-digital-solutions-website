@@ -413,7 +413,7 @@ export default async function PricingPage() {
           MAIN CONTENT
       ================================================= */}
 
-      <main>
+      <main id="main-content">
         <PricingPageClient
           plans={plans}
         />

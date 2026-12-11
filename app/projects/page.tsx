@@ -256,7 +256,7 @@ export default async function ProjectsPage() {
         }}
       />
 
-      <main>
+      <main id="main-content">
         <ProjectsPageClient
           featuredProjects={
             featuredProjects

@@ -7,6 +7,7 @@ import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import SiteAnalytics from "@/components/analytics/SiteAnalytics";
 import CookieBannerWrapper from "@/components/cookies/CookieBannerWrapper";
 import AMIWrapper from "@/components/ami/AMIWrapper";
+import MotionProvider from "@/components/providers/MotionProvider";
 
 /* =========================================================
    SITE CONFIG
@@ -213,6 +214,14 @@ export default async function RootLayout({
         />
       </head>
       <body>
+        {/* Keyboard users can jump straight to the page content. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-[#FFC400] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-black"
+        >
+          Skip to main content
+        </a>
+
         {/* =================================================
             GLOBAL STRUCTURED DATA
         ================================================= */}
@@ -239,9 +248,11 @@ export default async function RootLayout({
             APPLICATION
         ================================================= */}
 
-        {children}
+        <MotionProvider>
+          {children}
 
-      <AMIWrapper />
+          <AMIWrapper />
+        </MotionProvider>
       </body>
     </html>
   );

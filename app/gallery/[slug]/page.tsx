@@ -732,7 +732,7 @@ export default async function GallerySlugPage({
           DETAIL PAGE
       ================================================= */}
 
-      <main>
+      <main id="main-content">
         <GalleryDetailPage
           gallery={
             galleryData

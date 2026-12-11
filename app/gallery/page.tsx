@@ -289,7 +289,7 @@ export default async function GalleryPage() {
         }}
       />
 
-      <main>
+      <main id="main-content">
         <GalleryPageClient
           galleries={
             galleries

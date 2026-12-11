@@ -382,7 +382,7 @@ export default async function LocationsPage() {
           PAGE CONTENT
       ================================================= */}
 
-      <main>
+      <main id="main-content">
         <LocationsHero
           locationCount={
             locations.length

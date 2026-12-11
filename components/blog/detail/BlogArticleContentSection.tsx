@@ -3,6 +3,8 @@ import {
   BookOpen,
 } from "lucide-react";
 
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
+
 type BlogArticleContentSectionProps = {
   content: string;
 };
@@ -13,6 +15,10 @@ export default function BlogArticleContentSection({
   if (!content?.trim()) {
     return null;
   }
+
+  // Clean the stored HTML before rendering it (see sanitize-blog-html.ts).
+  const { html: safeContent, jsonLd } =
+    sanitizeBlogContent(content);
 
   return (
     <section
@@ -116,9 +122,17 @@ export default function BlogArticleContentSection({
             <div
               className="blog-article-content"
               dangerouslySetInnerHTML={{
-                __html: content,
+                __html: safeContent,
               }}
             />
+
+            {jsonLd.map((json, index) => (
+              <script
+                key={index}
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: json }}
+              />
+            ))}
 
           </article>
         </div>
