@@ -9,6 +9,8 @@ import {
   Tag,
 } from "lucide-react";
 
+import { trackEvent } from "@/lib/analytics/track";
+
 import { useEffect, useRef, useState } from "react";
 
 import PersonalStep from "./steps/PersonalStep";
