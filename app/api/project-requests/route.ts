@@ -25,6 +25,7 @@ import {
 import {
   projectRequestSchema,
 } from "@/schemas/projectRequest.schema";
+import { readJsonRequestBody } from "@/lib/security/read-json-request";
 
 /* =========================================================
    HELPERS
@@ -623,24 +624,22 @@ export async function POST(
       );
     }
 
-    const contentLength = Number(
-      request.headers.get("content-length") ?? 0,
+    const bodyResult = await readJsonRequestBody(
+      request,
+      100 * 1024,
     );
 
-    if (
-      Number.isFinite(contentLength) &&
-      contentLength > 100 * 1024
-    ) {
+    if (!bodyResult.ok) {
       return NextResponse.json(
         {
           success: false,
-          error: "Request is too large.",
+          error: bodyResult.error,
         },
-        { status: 413 },
+        { status: bodyResult.status },
       );
     }
 
-    const body = await request.json();
+    const body = bodyResult.data;
 
     if (
       isPlainRecord(body) &&
