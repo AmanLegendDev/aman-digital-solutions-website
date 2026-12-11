@@ -53,3 +53,66 @@ test("preserves a boolean offer-claim dimension", () => {
     offer_claimed: true,
   });
 });
+
+
+test("does not enqueue analytics before optional-cookie consent", () => {
+  const originalWindow = globalThis.window;
+  const queue: Array<Record<string, unknown>> = [];
+  const fakeWindow = {
+    localStorage: { getItem: () => "rejected" },
+    dataLayer: queue,
+  };
+
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    const { trackEvent } = require("../../lib/analytics/track") as typeof import("../../lib/analytics/track");
+    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
+    assert.equal(queue.length, 0);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      delete (globalThis as { window?: Window }).window;
+    }
+  }
+});
+
+test("enqueues analytics after optional-cookie consent", () => {
+  const originalWindow = globalThis.window;
+  const queue: Array<Record<string, unknown>> = [];
+  const fakeWindow = {
+    localStorage: { getItem: () => "accepted" },
+    dataLayer: queue,
+  };
+
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    const { trackEvent } = require("../../lib/analytics/track") as typeof import("../../lib/analytics/track");
+    assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
+    assert.deepEqual(queue, [{ event: "ami_open", page_path: "/" }]);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      delete (globalThis as { window?: Window }).window;
+    }
+  }
+});
