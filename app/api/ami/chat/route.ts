@@ -17,6 +17,7 @@ import {
   getCatalogData,
 } from "@/lib/ami/catalog";
 import { extractLeadSignals } from "@/lib/ami/lead";
+import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
 
 import {
   buildAMIContextInstruction,
@@ -69,22 +70,6 @@ type ProviderConfig = {
   baseUrl: string;
   model: string;
 };
-
-/* ---------- tiny in-memory rate limit (per server instance) ---------- */
-
-const hits = new Map<string, number[]>();
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-
-  recent.push(now);
-  hits.set(ip, recent);
-
-  if (hits.size > 5000) hits.clear();
-
-  return recent.length > RATE_LIMIT_PER_MINUTE;
-}
 
 /* ---------- helpers ---------- */
 
@@ -460,10 +445,10 @@ export async function POST(request: Request) {
       return errorResponse("Message is required.", 400);
     }
 
-    const ip =
-      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const ip = getClientIp(request.headers);
+    const rateLimit = checkRateLimit(`ami:${ip}`, RATE_LIMIT_PER_MINUTE, 60_000);
 
-    if (isRateLimited(ip)) {
+    if (rateLimit.limited) {
       return jsonResponse({ success: true, response: buildRateLimitResponse() });
     }
 
