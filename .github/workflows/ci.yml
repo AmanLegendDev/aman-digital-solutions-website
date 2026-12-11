@@ -62,8 +62,38 @@ jobs:
           }
           NODE
 
+      - name: Apply compatible security updates
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+          pkg.dependencies.mongoose = "9.13.4";
+          pkg.overrides = {
+            ...(pkg.overrides ?? {}),
+            "minimatch@3.1.5": {
+              "brace-expansion": "^1.1.22"
+            },
+            next: {
+              ...(pkg.overrides?.next ?? {}),
+              postcss: "^8.5.32"
+            }
+          };
+          fs.writeFileSync("package.json", JSON.stringify(pkg, null, 2) + "\n");
+          NODE
+          npm install
+          npm audit --audit-level=moderate
+          mkdir -p dependency-update-artifact
+          cp package.json package-lock.json dependency-update-artifact/
+
       - name: Run security tests
         run: npm test
 
       - name: Check TypeScript
         run: npm run typecheck
+
+      - name: Upload updated dependency manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-update
+          path: dependency-update-artifact/
+          if-no-files-found: error
