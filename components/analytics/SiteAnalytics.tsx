@@ -28,6 +28,44 @@ function validMetaPixelId(value?: string) {
   return Boolean(value && /^\d+$/.test(value));
 }
 
+function getGoogleTagManagerScript(id: string) {
+  return [
+    "window.dataLayer = window.dataLayer || [];",
+    "window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};",
+    "window.gtag('consent', 'default', {analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",
+    "window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});",
+    "(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer'," +
+      JSON.stringify(id) +
+      ");",
+  ].join("\n");
+}
+
+function getGoogleAnalyticsScript(id: string) {
+  return [
+    "window.dataLayer = window.dataLayer || [];",
+    "window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};",
+    "window.gtag('consent', 'default', {analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",
+    "window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});",
+    "window.gtag('js', new Date());",
+    "window.gtag('config', " + JSON.stringify(id) + ", {anonymize_ip:true});",
+    "var analyticsScript=document.createElement('script');",
+    "analyticsScript.async=true;",
+    "analyticsScript.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(" +
+      JSON.stringify(id) +
+      ");",
+    "document.head.appendChild(analyticsScript);",
+  ].join("\n");
+}
+
+function getMetaPixelScript(id: string) {
+  return [
+    "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');",
+    "fbq('consent','grant');",
+    "fbq('init'," + JSON.stringify(id) + ");",
+    "fbq('track','PageView');",
+  ].join("\n");
+}
+
 export default function SiteAnalytics({
   googleAnalyticsId,
   googleTagManagerId,
@@ -40,6 +78,7 @@ export default function SiteAnalytics({
       const storedConsent = window.localStorage.getItem(
         COOKIE_CONSENT_KEY
       );
+
       setConsent(
         isCookieConsent(storedConsent) ? storedConsent : null
       );
@@ -83,6 +122,7 @@ export default function SiteAnalytics({
     win.fbq?.("consent", "revoke");
   }, [consent]);
 
+  // No optional provider is initialised before explicit acceptance.
   if (consent !== "accepted") return null;
 
   const gaId = validGoogleAnalyticsId(googleAnalyticsId)
@@ -100,86 +140,20 @@ export default function SiteAnalytics({
   return (
     <>
       {gtmId ? (
-        <>
-          <Script id="google-consent-default" strategy="beforeInteractive">
-            {\`
-              window.dataLayer = window.dataLayer || [];
-              window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
-              window.gtag('consent', 'default', {
-                analytics_storage: 'denied',
-                ad_storage: 'denied',
-                ad_user_data: 'denied',
-                ad_personalization: 'denied'
-              });
-              window.gtag('consent', 'update', {
-                analytics_storage: 'granted',
-                ad_storage: 'granted',
-                ad_user_data: 'granted',
-                ad_personalization: 'granted'
-              });
-            \`}
-          </Script>
-          <Script id="google-tag-manager" strategy="afterInteractive">
-            {\`
-              (function(w,d,s,l,i){
-                w[l]=w[l]||[];
-                w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});
-                var f=d.getElementsByTagName(s)[0],
-                    j=d.createElement(s),
-                    dl=l!='dataLayer'?'&l='+l:'';
-                j.async=true;
-                j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
-                f.parentNode.insertBefore(j,f);
-              })(window,document,'script','dataLayer','\${gtmId}');
-            \`}
-          </Script>
-        </>
+        <Script id="google-tag-manager" strategy="afterInteractive">
+          {getGoogleTagManagerScript(gtmId)}
+        </Script>
       ) : null}
 
       {shouldLoadDirectGA && gaId ? (
-        <>
-          <Script
-            src={"https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaId)}
-            strategy="afterInteractive"
-          />
-          <Script id="google-analytics" strategy="afterInteractive">
-            {\`
-              window.dataLayer = window.dataLayer || [];
-              window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
-              window.gtag('consent', 'default', {
-                analytics_storage: 'denied',
-                ad_storage: 'denied',
-                ad_user_data: 'denied',
-                ad_personalization: 'denied'
-              });
-              window.gtag('consent', 'update', {
-                analytics_storage: 'granted',
-                ad_storage: 'granted',
-                ad_user_data: 'granted',
-                ad_personalization: 'granted'
-              });
-              window.gtag('js', new Date());
-              window.gtag('config', '\${gaId}', { anonymize_ip: true });
-            \`}
-          </Script>
-        </>
+        <Script id="google-analytics" strategy="afterInteractive">
+          {getGoogleAnalyticsScript(gaId)}
+        </Script>
       ) : null}
 
       {pixelId ? (
         <Script id="facebook-pixel" strategy="afterInteractive">
-          {\`
-            !function(f,b,e,v,n,t,s){
-              if(f.fbq)return;
-              n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-              if(!f._fbq)f._fbq=n;
-              n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];
-              t=b.createElement(e);t.async=!0;t.src=v;
-              s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);
-            }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-            fbq('consent','grant');
-            fbq('init','\${pixelId}');
-            fbq('track','PageView');
-          \`}
+          {getMetaPixelScript(pixelId)}
         </Script>
       ) : null}
     </>
