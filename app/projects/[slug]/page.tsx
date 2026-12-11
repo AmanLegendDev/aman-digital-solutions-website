@@ -56,7 +56,7 @@ type PopulatedProjectService = {
 ========================================================= */
 
 type PopulatedProject = {
-  _id: unknown;
+  _id: Types.ObjectId;
 
   title: string;
 
