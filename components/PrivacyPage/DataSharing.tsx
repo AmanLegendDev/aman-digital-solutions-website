@@ -11,7 +11,7 @@ const sharingCases = [
     icon: Cloud,
     title: "Service providers",
     description:
-      "We may use trusted third-party providers that help us operate our website, store or process information, host content, deliver services or maintain technical infrastructure.",
+      "We may use trusted providers that help operate our website, host content, process information, deliver services or maintain technical infrastructure. Optional analytics and advertising providers are activated only after you accept optional cookies.",
   },
   {
     icon: UsersRound,
@@ -35,11 +35,9 @@ export default function DataSharing() {
           <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFC400]">
             Data sharing
           </span>
-
           <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
             Who may receive your information?
           </h2>
-
           <p className="mt-5 text-[15px] leading-7 text-neutral-400 sm:text-base">
             We do not sell or rent your personal information. Information may
             only be shared where there is a legitimate reason connected to
@@ -51,24 +49,17 @@ export default function DataSharing() {
         <div className="mt-10 grid gap-3 lg:grid-cols-3">
           {sharingCases.map((item) => {
             const Icon = item.icon;
-
             return (
               <article
                 key={item.title}
-                className="
-                  rounded-2xl border border-white/[0.07]
-                  bg-white/[0.02] p-5
-                  sm:p-6
-                "
+                className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 sm:p-6"
               >
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#FFC400]/15 bg-[#FFC400]/[0.06] text-[#FFC400]">
-                  <Icon size={18} />
+                  <Icon size={18} aria-hidden="true" />
                 </div>
-
                 <h3 className="mt-5 text-base font-semibold text-white">
                   {item.title}
                 </h3>
-
                 <p className="mt-2 text-sm leading-6 text-neutral-500">
                   {item.description}
                 </p>
@@ -79,14 +70,12 @@ export default function DataSharing() {
 
         <div className="mt-6 flex gap-4 rounded-2xl border border-[#FFC400]/10 bg-[#FFC400]/[0.035] p-5 sm:p-6">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFC400]/[0.08] text-[#FFC400]">
-            <Ban size={18} />
+            <Ban size={18} aria-hidden="true" />
           </div>
-
           <div>
             <h3 className="text-sm font-semibold text-white">
               We do not sell your personal information
             </h3>
-
             <p className="mt-2 text-sm leading-6 text-neutral-500">
               Aman Digital Solutions does not sell or rent personal information
               to advertisers, data brokers or other third parties for their
@@ -96,7 +85,7 @@ export default function DataSharing() {
         </div>
 
         <div className="mt-4 flex items-start gap-3 text-xs leading-5 text-neutral-600">
-          <LockKeyhole size={14} className="mt-0.5 shrink-0" />
+          <LockKeyhole size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
           <p>
             Third-party providers may have their own privacy policies and
             security practices. Their handling of information is governed by
