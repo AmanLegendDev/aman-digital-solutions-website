@@ -63,13 +63,13 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     </div>
   );
 
-  return <div className="min-h-screen bg-[#111216] text-white lg:flex">
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-[#FFC400]/15 bg-[#111216] lg:block">{navigation}</aside>
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#FFC400]/15 bg-[#111216]/95 px-4 backdrop-blur lg:hidden">
+  return <div className="min-h-screen bg-[#050505] text-white lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] border-r border-[#FFC400]/15 bg-[#050505] lg:block">{navigation}</aside>
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#FFC400]/15 bg-[#050505]/95 px-4 backdrop-blur lg:hidden">
       <Link href="/admin/dashboard" className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center overflow-hidden rounded-lg border border-[#FFC400]/30 bg-white p-0.5"><Image src="/logo.png" alt="" width={32} height={32} className="h-full w-full object-contain"/></span><span className="text-sm font-extrabold">Aman Digital Solutions</span></Link>
       <button onClick={() => setMobileOpen(v => !v)} aria-label={mobileOpen ? "Close navigation" : "Open navigation"} className="rounded-lg border border-white/10 p-2">{mobileOpen ? <X size={18}/> : <Menu size={18}/>}</button>
     </header>
-    {mobileOpen && <div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[285px] bg-[#111216]" onClick={e => e.stopPropagation()}>{navigation}</aside></div>}
+    {mobileOpen && <div className="fixed inset-0 z-50 bg-black/70 lg:hidden" onClick={() => setMobileOpen(false)}><aside className="h-full w-[285px] bg-[#050505]" onClick={e => e.stopPropagation()}>{navigation}</aside></div>}
     <div className="min-w-0 flex-1 lg:ml-[252px]">
       <div className="mx-auto min-h-[calc(100vh-64px)] max-w-[1600px] px-4 py-6 sm:px-6 lg:px-9 lg:py-9">{children}</div>
     </div>
