@@ -1,3 +1,4 @@
+import { connectDB } from "@/lib/db/connect";
 import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import { getActiveOffer } from "@/lib/offers/getActiveOffer";
 import Service from "@/models/Service";
@@ -5,6 +6,10 @@ import Service from "@/models/Service";
 import NavbarClient from "./NavbarClient";
 
 export default async function Navbar() {
+  // Establish the MongoDB connection before running any navbar queries.
+  // These reads run in parallel below, so the connection must be ready first.
+  await connectDB();
+
   const [settings, offer, serviceRecords] = await Promise.all([
     getSiteSettings(),
     getActiveOffer(),
