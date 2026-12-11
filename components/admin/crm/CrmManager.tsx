@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, Clock3, Mail, MessageCircle, Phone, Search, Trash2, UserRound } from "lucide-react";
+import { CalendarClock, Check, Clock3, Eye, Mail, MessageCircle, Phone, Search, Trash2, UserRound, X } from "lucide-react";
 import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking } from "@/actions/admin-crm.actions";
 
 type Kind = "booking" | "inquiry";
@@ -16,6 +16,7 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
+  const [viewing, setViewing] = useState<RecordItem | null>(null);
   const [busy, startTransition] = useTransition();
   const isBooking = kind === "booking";
   const statuses = isBooking ? bookingStatuses : inquiryStatuses;
@@ -70,7 +71,7 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
         return <article key={String(item._id)} className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#111418]">
           <div className="flex flex-col justify-between gap-4 border-b border-white/[.07] p-5 md:flex-row md:items-start">
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">{person || "Unnamed contact"}</h2><span className="rounded-full border border-[#FFC400]/20 bg-[#FFC400]/10 px-2.5 py-1 text-[10px] font-semibold text-[#FFC400]">{labels[item.status] || item.status}</span>{isBooking && <span className="text-[10px] text-white/35">{item.requestId}</span>}</div>
+              <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">{person || "Unnamed contact"}</h2><span className="rounded-full border border-[#FFC400]/20 bg-[#FFC400]/10 px-2.5 py-1 text-[10px] font-semibold text-[#FFC400]">{labels[item.status] || item.status}</span>{isBooking && <span className="text-[10px] text-[#FFE18A]/70">{item.requestId}</span>}</div>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-white/50"><span className="inline-flex items-center gap-1.5"><Mail size={13}/>{email}</span>{phone && <a className="inline-flex items-center gap-1.5 hover:text-[#FFC400]" href={`tel:${phone}`}><Phone size={13}/>{phone}</a>}<span className="inline-flex items-center gap-1.5"><CalendarClock size={13}/>{dateLabel(item.createdAt)}</span></div>
               {isBooking ? <div className="mt-4 grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-4"><div><p className="text-white/30">Company / location</p><p className="mt-1 text-white/75">{[item.companyName,item.location].filter(Boolean).join(" · ") || "—"}</p></div><div><p className="text-white/30">Project type</p><p className="mt-1 text-white/75">{item.projectType?.replaceAll("_"," ") || "—"}</p></div><div><p className="text-white/30">Budget / timeline</p><p className="mt-1 text-white/75">{item.budgetRange?.replaceAll("_"," ") || "—"} · {item.timeline?.replaceAll("_"," ") || "—"}</p></div><div><p className="text-white/30">Lead source</p><p className="mt-1 text-white/75">{item.leadSource || "—"}</p></div></div> : <div className="mt-4 grid gap-3 text-xs sm:grid-cols-3"><div><p className="text-white/30">Company</p><p className="mt-1 text-white/75">{item.company || "—"}</p></div><div><p className="text-white/30">Service / budget</p><p className="mt-1 text-white/75">{item.service || "—"} · {item.budget || "—"}</p></div><div><p className="text-white/30">Follow-up</p><p className="mt-1 text-white/75">{dateLabel(item.followUpAt)}</p></div></div>}
               <div className="mt-4 rounded-xl bg-black/20 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-white/30">{isBooking ? "Project brief" : "Message"}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/75">{isBooking ? item.projectDescription : item.message}</p></div>
@@ -85,6 +86,7 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
         </article>;
       })}</div>
     }
-    <p className="text-center text-[11px] text-white/25">Showing up to 250 most recent records. Deletion is permanent.</p>
+    {viewing && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm" onMouseDown={e=>{if(e.target===e.currentTarget)setViewing(null);}}><section role="dialog" aria-modal="true" aria-label="Full enquiry details" className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl border border-[#FFC400]/35 bg-[#17191D] shadow-2xl"><header className="flex items-start justify-between border-b border-[#FFC400]/20 bg-gradient-to-r from-[#332A0C] to-[#17191D] p-5"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#FFC400]">Complete record</p><h2 className="mt-1 text-xl font-bold text-white">{isBooking ? viewing.fullName : viewing.name}</h2></div><button onClick={()=>setViewing(null)} aria-label="Close details" className="rounded-lg border border-white/15 p-2 text-white/70 hover:bg-white/10"><X size={17}/></button></header><div className="max-h-[68vh] overflow-y-auto p-5"><div className="grid gap-3 sm:grid-cols-2">{Object.entries(viewing).filter(([key])=>!["_id","__v"].includes(key)).map(([key,value])=><div key={key} className="min-w-0 rounded-xl border border-white/10 bg-[#0E1013] p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#FFE18A]">{key.replace(/([A-Z])/g," $1")}</p><pre className="mt-2 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-white/80">{value===null||value===undefined||value===""?"—":typeof value==="object"?JSON.stringify(value,null,2):String(value)}</pre></div>)}</div></div></section></div>}
+    <p className="text-center text-[11px] text-white/35">Showing up to 250 most recent records. Deletion is permanent.</p>
   </div>;
 }
