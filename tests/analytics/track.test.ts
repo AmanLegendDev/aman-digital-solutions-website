@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildAnalyticsEvent } from "../../lib/analytics/track";
+import { buildAnalyticsEvent, trackEvent } from "../../lib/analytics/track";
 
 test("builds a GTM dataLayer event with only allow-listed dimensions", () => {
   const event = buildAnalyticsEvent("ami_message_sent", {
@@ -70,7 +70,6 @@ test("does not enqueue analytics before optional-cookie consent", () => {
   });
 
   try {
-    const { trackEvent } = require("../../lib/analytics/track") as typeof import("../../lib/analytics/track");
     assert.equal(trackEvent("page_view", { page_path: "/" }), false);
     assert.equal(queue.length, 0);
   } finally {
@@ -81,7 +80,7 @@ test("does not enqueue analytics before optional-cookie consent", () => {
         value: originalWindow,
       });
     } else {
-      delete (globalThis as { window?: Window }).window;
+      delete (globalThis as unknown as { window?: Window }).window;
     }
   }
 });
