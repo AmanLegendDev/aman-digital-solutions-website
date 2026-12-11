@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
+import { revalidatePath } from "next/cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
 import Service from "@/models/Service";
+import Project from "@/models/Project";
+import Location from "@/models/Location";
 
 import {
   serviceSchema,
@@ -161,6 +164,8 @@ export async function PATCH(
         },
       );
     }
+
+    const previousSlug = existingService.slug;
 
     /* =====================================================
        SLUG DUPLICATE CHECK
@@ -369,7 +374,41 @@ existingService.ogImage =
        SAVE
     ===================================================== */
 
+    const [relatedProjects, relatedLocations] = await Promise.all([
+      Project.find({ services: existingService._id })
+        .select("slug")
+        .lean(),
+      Location.find({ services: existingService._id })
+        .select("slug")
+        .lean(),
+    ]);
+
     await existingService.save();
+
+    revalidatePath("/admin/services");
+    revalidatePath("/services");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+
+    if (previousSlug) {
+      revalidatePath(`/services/${previousSlug}`);
+    }
+
+    if (existingService.slug) {
+      revalidatePath(`/services/${existingService.slug}`);
+    }
+
+    for (const project of relatedProjects) {
+      if (typeof project.slug === "string" && project.slug.trim()) {
+        revalidatePath(`/projects/${project.slug}`);
+      }
+    }
+
+    for (const location of relatedLocations) {
+      if (typeof location.slug === "string" && location.slug.trim()) {
+        revalidatePath(`/locations/${location.slug}`);
+      }
+    }
 
     /* =====================================================
        RESPONSE

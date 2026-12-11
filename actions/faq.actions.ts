@@ -82,6 +82,8 @@ export async function createFAQ(
       };
     }
 
+    let relatedServiceSlug: string | undefined;
+
     if (parsed.data.relatedService) {
       if (
         !Types.ObjectId.isValid(
@@ -95,10 +97,11 @@ export async function createFAQ(
         };
       }
 
-      const service =
-        await Service.exists({
-          _id: parsed.data.relatedService,
-        });
+      const service = await Service.findById(
+        parsed.data.relatedService
+      )
+        .select("slug")
+        .lean();
 
       if (!service) {
         return {
@@ -107,7 +110,11 @@ export async function createFAQ(
             "The selected service does not exist.",
         };
       }
+
+      relatedServiceSlug = service.slug;
     }
+
+    let relatedProjectSlug: string | undefined;
 
     if (parsed.data.relatedProject) {
       if (
@@ -122,10 +129,11 @@ export async function createFAQ(
         };
       }
 
-      const project =
-        await Project.exists({
-          _id: parsed.data.relatedProject,
-        });
+      const project = await Project.findById(
+        parsed.data.relatedProject
+      )
+        .select("slug")
+        .lean();
 
       if (!project) {
         return {
@@ -134,6 +142,8 @@ export async function createFAQ(
             "The selected project does not exist.",
         };
       }
+
+      relatedProjectSlug = project.slug;
     }
 
     const faq =
@@ -156,6 +166,16 @@ export async function createFAQ(
       });
 
     revalidatePath("/admin/faq");
+    revalidatePath("/faq");
+    revalidatePath("/");
+
+    if (relatedServiceSlug) {
+      revalidatePath(`/services/${relatedServiceSlug}`);
+    }
+
+    if (relatedProjectSlug) {
+      revalidatePath(`/projects/${relatedProjectSlug}`);
+    }
 
    return {
   success: true,

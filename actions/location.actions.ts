@@ -115,6 +115,10 @@ export async function createLocation(
     });
 
     revalidatePath("/admin/locations");
+    revalidatePath("/locations");
+    revalidatePath(`/locations/${location.slug}`);
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
 
    return {
   success: true,
