@@ -1,7 +1,8 @@
 "use server";
 
 import { getServerSession } from "next-auth";
-import { Types, type Model } from "mongoose";\nimport sanitizeHtml from "sanitize-html";
+import { Types, type Model } from "mongoose";
+import sanitizeHtml from "sanitize-html";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -48,7 +49,11 @@ export async function updateAdminContentItem(type: AdminContentType, id: string,
     if (!config.editable.includes(key)) continue;
     if (typeof value === "string") {
       if (value.length > 20000) return { success: false, error: "A field is too long." };
-      updates[key] = sanitizeHtml(value.trim(), {\n        allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h2", "h3", "h4", "blockquote", "a"],\n        allowedAttributes: { a: ["href", "target", "rel"] },\n        allowedSchemes: ["http", "https", "mailto"],\n      });
+      updates[key] = sanitizeHtml(value.trim(), {
+        allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "h2", "h3", "h4", "blockquote", "a"],
+        allowedAttributes: { a: ["href", "target", "rel"] },
+        allowedSchemes: ["http", "https", "mailto"],
+      });
     } else if (typeof value === "number") {
       if (!Number.isFinite(value) || value < 0) return { success: false, error: "Please enter a valid non-negative number." };
       updates[key] = value;
