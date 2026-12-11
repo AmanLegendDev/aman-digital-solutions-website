@@ -153,6 +153,7 @@ export default function AnalyticsTracker() {
 
     trackEvent("page_view", {
       page_path: pathname,
+      page_location: window.location.origin + pathname,
       page_title: document.title,
       page_referrer: getSafeReferrer(),
     });
