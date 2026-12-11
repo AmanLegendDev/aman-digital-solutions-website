@@ -1,5 +1,5 @@
 import mongoose, {
-  HydratedDocument,
+  Document,
   Model,
   Schema,
 } from "mongoose";
@@ -376,9 +376,11 @@ const OfferSchema = new Schema<IOffer>(
       min: 1,
       validate: {
         validator: function (
-          this: HydratedDocument<IOffer>,
           value?: number,
         ) {
+          if (!(this instanceof Document)) {
+            return true;
+          }
           /*
            * claimLimit is optional when the
            * limit feature is disabled.
@@ -406,9 +408,11 @@ const OfferSchema = new Schema<IOffer>(
       min: 0,
       validate: {
         validator: function (
-          this: HydratedDocument<IOffer>,
           value: number,
         ) {
+          if (!(this instanceof Document)) {
+            return true;
+          }
           /*
            * When a claim limit exists,
            * claimedCount cannot exceed it.
