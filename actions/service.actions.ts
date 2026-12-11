@@ -176,6 +176,9 @@ export async function createService(
       `/services/${service.slug}`
     );
 
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+
     /* -------------------------------------------
        SUCCESS
     ------------------------------------------- */

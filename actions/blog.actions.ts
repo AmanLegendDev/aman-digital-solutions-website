@@ -90,6 +90,10 @@ export async function createBlog(
       await Blog.create(data);
 
     revalidatePath("/admin/blog");
+    revalidatePath("/blog");
+    revalidatePath(`/blog/${blog.slug}`);
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
 
   return {
   success: true,
