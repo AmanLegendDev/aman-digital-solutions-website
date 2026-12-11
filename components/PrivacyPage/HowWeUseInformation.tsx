@@ -34,9 +34,9 @@ const purposes = [
   },
   {
     icon: BarChart3,
-    title: "Improve our website",
+    title: "Understand website usage",
     description:
-      "Where appropriate, to understand website usage and improve our content, user experience, performance and services.",
+      "Optional analytics and advertising measurement are used only after you accept optional cookies. You can reject these technologies without affecting core website functionality.",
   },
   {
     icon: Scale,
@@ -51,16 +51,13 @@ export default function HowWeUseInformation() {
     <section className="bg-[#080808]">
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
         <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:gap-20">
-          {/* INTRO */}
           <div className="lg:sticky lg:top-28 lg:self-start">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFC400]">
               How we use information
             </span>
-
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
               Information should have a purpose.
             </h2>
-
             <p className="mt-5 max-w-md text-[15px] leading-7 text-neutral-400 sm:text-base">
               We use the information we receive for legitimate business,
               service, security and communication purposes. We do not collect
@@ -68,25 +65,21 @@ export default function HowWeUseInformation() {
             </p>
           </div>
 
-          {/* PURPOSES */}
           <div className="divide-y divide-white/[0.07] rounded-2xl border border-white/[0.07] bg-white/[0.02]">
             {purposes.map((item) => {
               const Icon = item.icon;
-
               return (
                 <article
                   key={item.title}
                   className="group flex gap-4 p-5 sm:gap-5 sm:p-6"
                 >
                   <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FFC400]/15 bg-[#FFC400]/[0.05] text-[#FFC400] transition-colors duration-200 group-hover:border-[#FFC400]/25 group-hover:bg-[#FFC400]/[0.08]">
-                    <Icon size={18} />
+                    <Icon size={18} aria-hidden="true" />
                   </div>
-
                   <div>
                     <h3 className="text-base font-semibold text-white">
                       {item.title}
                     </h3>
-
                     <p className="mt-2 text-sm leading-6 text-neutral-500">
                       {item.description}
                     </p>

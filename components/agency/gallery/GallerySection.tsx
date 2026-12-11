@@ -32,65 +32,55 @@ async function getGalleryItems() {
     )
     .lean();
 
-  return galleries.map((gallery) => ({
-    id: gallery._id.toString(),
-    title: gallery.title,
-    slug: gallery.slug,
+  return galleries.map((gallery, galleryIndex) => {
+    // MongoDB documents normally have _id values, but defensive
+    // fallbacks keep legacy or manually inserted data from breaking
+    // static generation when an embedded media item has no _id.
+    const galleryId =
+      gallery._id?.toString?.() ?? `gallery-${galleryIndex}`;
 
-    shortDescription:
-      gallery.shortDescription ?? null,
-
-    coverImage: gallery.coverImage
-      ? {
-          url: gallery.coverImage.url,
-          publicId: gallery.coverImage.publicId ?? null,
-          alt:
-            gallery.coverImage.alt ??
-            gallery.title,
-        }
-      : null,
-
-    category: gallery.category ?? null,
-    featured: gallery.featured,
-
-    media: Array.isArray(gallery.media)
+    const media = Array.isArray(gallery.media)
       ? [...gallery.media]
           .sort(
             (a, b) =>
-              a.displayOrder -
-              b.displayOrder
+              (a.displayOrder ?? 0) -
+              (b.displayOrder ?? 0)
           )
-          .map((item) => ({
-            id: item._id.toString(),
+          .map((item, mediaIndex) => ({
+            id:
+              item._id?.toString?.() ??
+              `${galleryId}-media-${mediaIndex}`,
 
-            type: item.type as
-              | "image"
-              | "video",
-
+            type: item.type as "image" | "video",
             url: item.url,
-
-            publicId:
-              item.publicId ?? null,
-
-            thumbnailUrl:
-              item.thumbnailUrl ?? null,
-
-            thumbnailPublicId:
-              item.thumbnailPublicId ?? null,
-
-            alt:
-              item.alt ??
-              gallery.title,
-
-            caption:
-              item.caption ?? null,
-
-            displayOrder:
-              item.displayOrder,
+            publicId: item.publicId ?? null,
+            thumbnailUrl: item.thumbnailUrl ?? null,
+            thumbnailPublicId: item.thumbnailPublicId ?? null,
+            alt: item.alt ?? gallery.title,
+            caption: item.caption ?? null,
+            displayOrder: item.displayOrder ?? 0,
           }))
-      : [],
-  }));
+      : [];
 
+    return {
+      id: galleryId,
+      title: gallery.title,
+      slug: gallery.slug,
+      shortDescription: gallery.shortDescription ?? null,
+
+      coverImage: gallery.coverImage
+        ? {
+            url: gallery.coverImage.url,
+            publicId: gallery.coverImage.publicId ?? null,
+            alt: gallery.coverImage.alt ?? gallery.title,
+          }
+        : null,
+
+      category: gallery.category ?? null,
+      featured: gallery.featured,
+      media,
+    };
+  });
 }
 
 export default async function GallerySection() {

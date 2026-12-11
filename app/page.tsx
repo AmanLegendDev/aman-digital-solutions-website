@@ -28,7 +28,7 @@ import { connectDB } from "@/lib/db/connect";
 const SITE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL ||
   "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+).replace(/\/+$/, "");
 
 const SITE_NAME =
   "Aman Digital Solutions";

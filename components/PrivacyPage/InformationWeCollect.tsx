@@ -36,7 +36,7 @@ const informationTypes = [
     icon: MonitorSmartphone,
     title: "Technical information",
     description:
-      "Limited technical information such as browser, device, approximate usage and website interaction data may be collected when relevant to operating and improving the website.",
+      "Basic technical information needed to operate and secure the website may be processed automatically. Optional analytics or advertising technologies may collect device, browser and interaction data only after you accept optional cookies.",
   },
   {
     icon: ClipboardList,
@@ -54,11 +54,9 @@ export default function InformationWeCollect() {
           <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FFC400]">
             Information we collect
           </span>
-
           <h2 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-white sm:text-4xl">
             What information may you provide?
           </h2>
-
           <p className="mt-5 text-[15px] leading-7 text-neutral-400 sm:text-base">
             The information we collect depends on how you interact with our
             website and services. We aim to collect only information that has
@@ -69,36 +67,17 @@ export default function InformationWeCollect() {
         <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {informationTypes.map((item) => {
             const Icon = item.icon;
-
             return (
               <article
                 key={item.title}
-                className="
-                  group rounded-2xl border border-white/[0.07]
-                  bg-white/[0.02] p-5
-                  transition-all duration-300
-                  hover:border-[#FFC400]/20
-                  hover:bg-white/[0.035]
-                  sm:p-6
-                "
+                className="group rounded-2xl border border-white/[0.07] bg-white/[0.02] p-5 transition-all duration-300 hover:border-[#FFC400]/20 hover:bg-white/[0.035] sm:p-6"
               >
-                <div
-                  className="
-                    flex h-10 w-10 items-center justify-center
-                    rounded-xl border border-[#FFC400]/15
-                    bg-[#FFC400]/[0.06]
-                    text-[#FFC400]
-                    transition-transform duration-300
-                    group-hover:-translate-y-0.5
-                  "
-                >
-                  <Icon size={18} />
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#FFC400]/15 bg-[#FFC400]/[0.06] text-[#FFC400] transition-transform duration-300 group-hover:-translate-y-0.5">
+                  <Icon size={18} aria-hidden="true" />
                 </div>
-
                 <h3 className="mt-5 text-base font-semibold text-white">
                   {item.title}
                 </h3>
-
                 <p className="mt-2 text-sm leading-6 text-neutral-500">
                   {item.description}
                 </p>
