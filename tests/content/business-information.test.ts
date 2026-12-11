@@ -68,7 +68,7 @@ test("direct AMI company answers do not restore the removed project-count claim"
   const response = buildDirectResponse("ABOUT", EMPTY_AMI_DATA, undefined, "Tell me about your company");
 
   assert.ok(response);
-  assert.doesNotMatch(response.message, /20\\+ projects|projects completed/i);
+  assert.doesNotMatch(response.message, /20\+ projects|projects completed/i);
   assert.match(response.message, /start year/);
 });
 

@@ -207,8 +207,8 @@ export function buildDirectResponse(
       return reply(
         "ABOUT",
         t(
-          `${f.name} is the ${f.role}, based in ${f.location}. You can read the company story and see published work on the [About page](/about).`,
-          `${f.name} Aman Digital Solutions ke founder hain aur ${f.location} mein based hain. Company ki story aur published work [About page](/about) par dekh sakte ho.`,
+          `${f.name} is the ${f.role}, based in ${f.location}.`,
+          `${f.name} Aman Digital Solutions ke founder hain aur ${f.location} mein based hain.`,
         ) + "\n\n[About page](/about)",
         {
           actions: [{ type: "CONTACT", label: "Talk to Aman", href: "/contact" }, START],
