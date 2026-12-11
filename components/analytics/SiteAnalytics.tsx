@@ -105,6 +105,25 @@ export default function SiteAnalytics({
   }, []);
 
   useEffect(() => {
+    if (consent !== "accepted") return;
+
+    const win = window as Window & {
+      gtag?: (...args: unknown[]) => void;
+      fbq?: (...args: unknown[]) => void;
+    };
+
+    // Re-grant consent when a visitor changes their choice after rejecting.
+    win.gtag?.("consent", "update", {
+      analytics_storage: "granted",
+      ad_storage: "granted",
+      ad_user_data: "granted",
+      ad_personalization: "granted",
+    });
+
+    win.fbq?.("consent", "grant");
+  }, [consent]);
+
+  useEffect(() => {
     if (consent !== "rejected") return;
 
     const win = window as Window & {
