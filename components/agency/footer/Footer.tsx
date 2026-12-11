@@ -17,7 +17,9 @@ import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 
 const NAVIGATION = [
   { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
+  { label: "Locations", href: "/locations" },
   { label: "Work", href: "/projects" },
   { label: "Pricing", href: "/pricing" },
   { label: "Gallery", href: "/gallery" },

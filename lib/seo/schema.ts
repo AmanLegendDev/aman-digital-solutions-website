@@ -16,7 +16,18 @@ const DEFAULT_SITE_NAME =
   "Aman Digital Solutions";
 
 const DEFAULT_DESCRIPTION =
-  "Aman Digital Solutions builds modern websites, web applications, e-commerce platforms, SEO strategies and business systems for businesses worldwide.";
+  "Aman Digital Solutions is a Shimla-based web development and digital solutions studio serving businesses across Himachal Pradesh and India, with remote projects for international clients.";
+
+const SERVICE_AREAS = [
+  {
+    "@type": "AdministrativeArea",
+    name: "Himachal Pradesh",
+  },
+  {
+    "@type": "Country",
+    name: "India",
+  },
+];
 
 const DEFAULT_LOGO_URL =
   `${SITE_URL}/icon.png`;
@@ -48,10 +59,6 @@ export function getOrganizationSchema({
 
     description,
 
-    areaServed: {
-      "@type": "Place",
-      name: "Worldwide",
-    },
   };
 
   const logoUrl =
@@ -120,10 +127,7 @@ export function getProfessionalServiceSchema({
       "@id": ORGANIZATION_ID,
     },
 
-    areaServed: {
-      "@type": "Place",
-      name: "Worldwide",
-    },
+    areaServed: SERVICE_AREAS,
   };
 
   if (telephone) {
