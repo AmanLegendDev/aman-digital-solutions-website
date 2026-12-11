@@ -110,10 +110,34 @@ export function trackEvent(
     }
 
     const target = window as Window & {
-      dataLayer?: Array<Record<string, unknown>>;
+      dataLayer?: Array<unknown>;
+      gtag?: (...args: unknown[]) => void;
+      __ADS_ANALYTICS_CONSENT_QUEUED?: boolean;
     };
 
     target.dataLayer = target.dataLayer || [];
+
+    // Queue consent mode before the first event in case GTM has not loaded yet.
+    target.gtag = target.gtag || function gtag() {
+      target.dataLayer?.push(arguments);
+    };
+
+    if (!target.__ADS_ANALYTICS_CONSENT_QUEUED) {
+      target.gtag("consent", "default", {
+        analytics_storage: "denied",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      });
+      target.gtag("consent", "update", {
+        analytics_storage: "granted",
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      });
+      target.__ADS_ANALYTICS_CONSENT_QUEUED = true;
+    }
+
     target.dataLayer.push(buildAnalyticsEvent(eventName, params));
 
     return true;
