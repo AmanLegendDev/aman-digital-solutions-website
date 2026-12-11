@@ -1,20 +1,13 @@
 "use client";
 
 import {
-  FormEvent,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
-
-import {
   ArrowUpRight,
   CheckCircle2,
   Loader2,
   X,
   AlertCircle,
-  Link,
 } from "lucide-react";
+import NextLink from "next/link";
 
 import { createContactEnquiry } from "@/actions/contact";
 
@@ -670,12 +663,12 @@ export default function ContactForm() {
 
             <p className="mt-4 text-center text-[10px] leading-5 text-neutral-700">
   By submitting this form, you agree to our{" "}
-  <Link
+  <NextLink
     href="/privacy"
     className="underline underline-offset-2 transition-colors hover:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
   >
     privacy policy
-  </Link>
+  </NextLink>
   .
 </p>
             </form>
