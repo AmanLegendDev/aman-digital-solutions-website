@@ -1,0 +1,34 @@
+# Website analytics event tracking
+
+ADS emits consent-aware custom events to Google Tag Manager's dataLayer after a visitor accepts optional cookies.
+
+## Events
+
+- **page_view**: public-page views, including client-side route changes.
+- **service_view**, **project_view**, **blog_view**: detail-page views with a content slug.
+- **start_project_click**: clicks to the Start a Project flow.
+- **project_request_submitted**: successfully accepted project requests.
+- **service_card_click**: clicks to an individual service page.
+- **phone_click**, **whatsapp_click**, **email_click**: clicks on contact links, not completed calls/messages/emails.
+- **ami_open**, **ami_close**, **ami_message_sent**, **ami_action_click**: AMI interactions. Message text is never sent.
+- **contact_enquiry_submitted**: successfully stored contact enquiries.
+- **navigation_click**, **outbound_click**, **file_download**: navigation and outbound actions.
+- **scroll_depth**: 25%, 50%, 75% and 90% page-depth milestones.
+
+## Google Tag Manager / GA4 setup
+
+The application pushes objects with an event key and allow-listed parameters to dataLayer. In GTM:
+
+1. Confirm the Google tag for the configured GA4 Measurement ID is present and published.
+2. Configure the Google tag not to send an automatic page view (send_page_view: false) if using the application's explicit page_view event, to avoid duplicate page views.
+3. Create a Custom Event trigger that matches the events above (or use one trigger per event).
+4. Create a GA4 Event tag using the built-in {{Event}} variable as the event name and pass the required data-layer variables as event parameters.
+5. Preview the container, accept optional cookies on the site, verify the events in GTM Preview / GA4 DebugView, then publish the container.
+
+The code alone cannot configure or publish the GTM container. The GA4 Event tags and triggers must exist in GTM for the events to appear in GA4 reports.
+
+## Privacy and scope
+
+Tracking is disabled unless the visitor accepts optional cookies. The code sends only allow-listed event dimensions. It does not send AMI message content, names, email addresses, phone numbers, project descriptions, budget answers or other submitted form values. Admin, login and the Google Reviews Lab paths are excluded from page-view and scroll tracking.
+
+Calls, WhatsApp conversations and email delivery are not observable from a click event; those events mean only that the corresponding link was pressed.
