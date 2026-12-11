@@ -125,19 +125,19 @@ function projectBlock(p: Rec, withResults = true): AMIResponseBlock {
 }
 
 function policyAnswer(msg: string, hi: boolean) {
-  const T = AMI_FACTS.terms;
-
-  if (/\bpay\b|payment|advance|installment|emi|50/.test(msg)) {
-    return { text: hi ? T.paymentHi : T.payment, link: "/terms" };
+  if (/privacy|cookie|personal data|my data/.test(msg)) {
+    return {
+      text: hi
+        ? "Hamari Privacy Policy batati hai ki website par personal information aur privacy requests ko kaise handle kiya jata hai."
+        : "Our Privacy Policy explains how information and privacy requests are handled when you use the website or contact the business.",
+      link: "/privacy",
+    };
   }
-  if (/revision/.test(msg)) return { text: T.revisions, link: "/terms" };
-  if (/refund|cancel/.test(msg)) return { text: T.refund, link: "/terms" };
-  if (/\bown|rights|copyright|intellectual|source code/.test(msg)) return { text: T.ownership, link: "/terms" };
-  if (/privacy|cookie|personal data|my data/.test(msg)) return { text: AMI_FACTS.privacy, link: "/privacy" };
-  if (/timeline|delivery|deadline/.test(msg)) return { text: T.timelines, link: "/terms" };
 
   return {
-    text: `Here are the key points of our terms:\n• **Payment:** 50% advance + 50% before final delivery\n• **Revisions:** reasonable revisions within the agreed scope\n• **Ownership:** you own the custom deliverables once fully paid\n• **Cancellation:** the advance may be retained for work done and time reserved`,
+    text: hi
+      ? "Payment, booking, revisions, cancellation, ownership aur delivery ki current conditions hamare Terms of Service mein di gayi hain. Apne project ke liye wahi current terms check karein."
+      : "Our current Terms of Service cover project booking, payment, revisions, cancellation, ownership and delivery. Please refer to that page for the terms that apply to your project.",
     link: "/terms",
   };
 }
@@ -204,13 +204,11 @@ export function buildDirectResponse(
       /\bwho is aman\b(?! digital)|\babout aman\b(?! digital)|aman ansari|aman kaun|founder|owner|hobb|personal|music|travel/.test(msg);
 
     if (founderAsked) {
-      const personal = /hobb|music|travel|personal|free time|shauk/.test(msg);
-
       return reply(
         "ABOUT",
         t(
-          `${f.name} is the founder of Aman Digital Solutions, a web developer based in ${f.location}. He builds websites and web apps, and also works on SEO, digital marketing and app projects.${personal ? " Outside work he enjoys music, travel and coding." : ""}`,
-          `${f.name} Aman Digital Solutions ke founder hain, ${f.location} se web developer. Wo websites aur web apps banate hain, aur SEO, digital marketing aur app projects par bhi kaam karte hain.${personal ? " Kaam ke alawa unhe music, travel aur coding pasand hai." : ""}`,
+          `${f.name} is the ${f.role}, based in ${f.location}. You can read the company story and see published work on the [About page](/about).`,
+          `${f.name} Aman Digital Solutions ke founder hain aur ${f.location} mein based hain. Company ki story aur published work [About page](/about) par dekh sakte ho.`,
         ) + "\n\n[About page](/about)",
         {
           actions: [{ type: "CONTACT", label: "Talk to Aman", href: "/contact" }, START],
@@ -222,8 +220,8 @@ export function buildDirectResponse(
     return reply(
       "ABOUT",
       t(
-        `${c.summary} It began in ${c.started}, with ${c.projects}.`,
-        `${c.summary} Iski shuruat ${c.started} mein hui, aur ${c.projects} ho chuke hain.`,
+        `${c.summary} The company story identifies ${c.started} as its start year.`,
+        `${c.summary} Website par company ki shuruat ${c.started} mein batayi gayi hai.`,
       ) + "\n\n[About page](/about)",
       {
         actions: [{ type: "VIEW_PROJECT", label: "See Our Work", href: "/projects" }, START],

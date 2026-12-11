@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { buildDirectResponse } from "../../lib/ami/direct";
 import { factsForPrompt } from "../../lib/ami/siteFacts";
 import {
   getOrganizationSchema,
@@ -47,4 +48,37 @@ test("professional service schema lists the confirmed core service areas", () =>
       name: "India",
     },
   ]);
+});
+
+const EMPTY_AMI_DATA = {
+  services: [],
+  projects: [],
+  pricing: [],
+  faqs: [],
+  reviews: [],
+  offers: [],
+  expiredOffers: [],
+  blogs: [],
+  gallery: [],
+  site: null,
+  retrievalError: false,
+};
+
+test("direct AMI company answers do not restore the removed project-count claim", () => {
+  const response = buildDirectResponse("ABOUT", EMPTY_AMI_DATA, undefined, "Tell me about your company");
+
+  assert.ok(response);
+  assert.doesNotMatch(response.message, /20\\+ projects|projects completed/i);
+  assert.match(response.message, /start year/);
+});
+
+test("direct AMI policy answers link to the canonical policy instead of repeating stale terms", () => {
+  const payment = buildDirectResponse("POLICY", EMPTY_AMI_DATA, undefined, "What are your payment terms?");
+  const privacy = buildDirectResponse("POLICY", EMPTY_AMI_DATA, undefined, "How do you handle my privacy?");
+
+  assert.ok(payment);
+  assert.ok(privacy);
+  assert.match(payment.message, /current Terms of Service/i);
+  assert.match(privacy.message, /Privacy Policy/i);
+  assert.doesNotMatch(payment.message, /50% advance/i);
 });

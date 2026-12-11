@@ -97,9 +97,9 @@ export default async function ProofPortfolio() {
             </h2>
 
             <p className="mt-6 max-w-2xl text-sm leading-7 text-neutral-500 sm:text-base">
-              A selection of published projects currently featured in our
-              project catalogue. Each case study reflects the requirements
-              and digital experience recorded for that project.
+              A selection of published projects from our project catalogue, with
+              featured work shown first. Each case study reflects the details
+              recorded for that project.
             </p>
           </div>
 
