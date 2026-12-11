@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Check, ChevronDown, Clock3, Mail, MessageCircle, Phone, Search, Trash2, UserRound, X } from "lucide-react";
+import { CalendarClock, Check, Clock3, Mail, MessageCircle, Phone, Search, Trash2, UserRound } from "lucide-react";
 import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking } from "@/actions/admin-crm.actions";
 
 type Kind = "booking" | "inquiry";

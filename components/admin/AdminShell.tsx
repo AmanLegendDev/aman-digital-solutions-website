@@ -5,9 +5,9 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useState } from "react";
 import {
-  Activity, ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarCheck,
+  ArrowUpRight, BookOpen, BriefcaseBusiness, CalendarCheck,
   ChevronRight, CircleHelp, GalleryHorizontal, LayoutDashboard, LogOut,
-  MapPin, MessageSquare, MessageSquareQuote, Settings2, Tags, Users,
+  MapPin, MessageSquare, MessageSquareQuote, Settings2, Tags,
   Wallet, Wrench, Menu, X
 } from "lucide-react";
 

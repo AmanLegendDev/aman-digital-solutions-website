@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Check, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { deleteAdminContentItem, updateAdminContentItem, type AdminContentType } from "@/actions/admin-content.actions";
 
