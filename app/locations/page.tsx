@@ -20,9 +20,7 @@ import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
 
 const LOCATIONS_URL =
   `${SITE_URL}/locations`;
