@@ -516,13 +516,13 @@ useEffect(() => {
         );
       }
 
-     trackEvent("project_request_submitted", {
-  form_type: "project_request",
-  page_path: window.location.pathname,
-  offer_claimed: Boolean(result.offerClaimed),
-});
+      trackEvent("project_request_submitted", {
+        form_type: "project_request",
+        page_path: window.location.pathname,
+        offer_claimed: Boolean(result.offerClaimed),
+      });
 
-setRequestId(result.requestId);
+      setRequestId(result.requestId);
 
 if (result.offerClaimed && offer) {
   setOfferClaimed(true);
