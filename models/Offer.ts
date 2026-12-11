@@ -1,5 +1,5 @@
 import mongoose, {
-  Document,
+  HydratedDocument,
   Model,
   Schema,
 } from "mongoose";
@@ -34,7 +34,7 @@ export interface IOfferImage {
    OFFER
 ========================================================= */
 
-export interface IOffer extends Document {
+export interface IOffer {
   title: string;
   slug: string;
 
@@ -376,6 +376,7 @@ const OfferSchema = new Schema<IOffer>(
       min: 1,
       validate: {
         validator: function (
+          this: HydratedDocument<IOffer>,
           value?: number,
         ) {
           /*
@@ -405,6 +406,7 @@ const OfferSchema = new Schema<IOffer>(
       min: 0,
       validate: {
         validator: function (
+          this: HydratedDocument<IOffer>,
           value: number,
         ) {
           /*
@@ -528,8 +530,8 @@ OfferSchema.index({
    MODEL
 ========================================================= */
 
-const Offer: Model<IOffer> =
-  mongoose.models.Offer ||
+const Offer =
+  (mongoose.models.Offer as Model<IOffer> | undefined) ??
   mongoose.model<IOffer>("Offer", OfferSchema);
 
 export default Offer;
