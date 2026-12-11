@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
-import Offer from "@/models/Offer";
+import Offer, { type IOfferImage } from "@/models/Offer";
 import {
   offerSchema,
   type OfferInput,
@@ -32,6 +32,22 @@ type CreateOfferResult =
       error: string;
       fieldErrors?: Record<string, string[]>;
     };
+
+function normalizeOfferImage(
+  image: OfferInput["heroImage"],
+): IOfferImage | undefined {
+  if (!image) return undefined;
+
+  return {
+    url: image.url,
+    ...(typeof image.publicId === "string"
+      ? { publicId: image.publicId }
+      : {}),
+    ...(typeof image.alt === "string"
+      ? { alt: image.alt }
+      : {}),
+  };
+}
 
 /* =========================================================
    CREATE OFFER
@@ -137,9 +153,12 @@ export async function createOffer(
        - claimedCount is preserved
     ===================================================== */
 
-    const offerData: OfferInput = {
+    const offerData = {
       ...values,
       slug,
+      heroImage: normalizeOfferImage(values.heroImage),
+      cardImage: normalizeOfferImage(values.cardImage),
+      ogImage: normalizeOfferImage(values.ogImage),
 
       claimLimit:
         values.isClaimLimitEnabled
