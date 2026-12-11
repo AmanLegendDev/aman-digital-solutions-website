@@ -33,7 +33,7 @@ export default function PrivacyHero() {
 
             <span className="hidden h-1 w-1 rounded-full bg-neutral-700 sm:block" />
 
-            <span>Last updated: August 2026</span>
+            <span>Last updated: December 11, 2026</span>
           </div>
         </div>
       </div>
