@@ -1,237 +1,51 @@
-import {
-  BadgeIndianRupee,
-  BookOpen,
-  BriefcaseBusiness,
-  CircleHelp,
-  Images,
-  MapPin,
-  MessageSquareQuote,
-  Settings2,
-  Wrench,
-} from "lucide-react";
-import { getServerSession } from "next-auth";
-import AdminEditCard from "@/components/admin/AdminEditCard";
+import Link from "next/link";
+import { ArrowUpRight, CalendarCheck, MessageSquare, FolderKanban, Wrench, MapPin, BookOpen, Image as ImageIcon } from "lucide-react";
+import { connectDB } from "@/lib/db/connect";
+import ProjectRequest from "@/models/ProjectRequest";
+import Contact from "@/models/Contact";
+import Project from "@/models/Project";
+import Service from "@/models/Service";
+import Location from "@/models/Location";
+import Blog from "@/models/Blog";
+import Gallery from "@/models/Gallery";
 
-import { authOptions } from "@/lib/auth/auth";
-import AdminCreateCard from "@/components/admin/AdminCreateCard";
+export const dynamic = "force-dynamic";
 
-const CREATE_ITEMS = [
-  {
-    title: "Service",
-    description:
-      "Create a new service offering for the public website.",
-    icon: Wrench,
-    href: "/admin/services/new",
-  },
-  {
-    title: "Project",
-    description:
-      "Add a completed project to the agency portfolio.",
-    icon: BriefcaseBusiness,
-    href: "/admin/projects/new",
-  },
-  {
-    title: "Location",
-    description:
-      "Create a new service location or target market.",
-    icon: MapPin,
-    href: "/admin/locations/new",
-  },
-  {
-    title: "Testimonial",
-    description:
-      "Add a client testimonial and supporting details.",
-    icon: MessageSquareQuote,
-    href: "/admin/testimonials/new",
-  },
-  {
-    title: "Gallery Item",
-    description:
-      "Upload and add a new image or visual to the gallery.",
-    icon: Images,
-    href: "/admin/gallery/new",
-  },
-  {
-    title: "Blog Post",
-    description:
-      "Create a new SEO-focused article or blog post.",
-    icon: BookOpen,
-    href: "/admin/blog/new",
-  },
-  {
-    title: "FAQ",
-    description:
-      "Create a new frequently asked question and answer.",
-    icon: CircleHelp,
-    href: "/admin/faq/new",
-  },
-
-  {
-  title: "Pricing",
-  description:
-    "Create and manage pricing plans offered by Aman Digital Solutions.",
-  icon: BadgeIndianRupee,
-  href: "/admin/pricing/new",
-},
-  {
-    title: "Site Settings",
-    description:
-      "Manage central website branding and business settings.",
-    icon: Settings2,
-    href: "/admin/settings",
-  },
-] as const;
+function Metric({ label, value, href, icon: Icon, detail }: { label: string; value: number; href: string; icon: React.ElementType; detail: string }) {
+  return <Link href={href} className="group rounded-2xl border border-white/[.08] bg-[#111418] p-5 transition hover:-translate-y-0.5 hover:border-[#FFC400]/30">
+    <div className="flex items-center justify-between text-xs text-white/45"><span>{label}</span><Icon size={17}/></div>
+    <p className="mt-4 text-3xl font-semibold tabular-nums">{value.toLocaleString("en-IN")}</p>
+    <p className="mt-2 flex items-center justify-between text-[11px] text-white/35"><span>{detail}</span><ArrowUpRight size={14} className="transition group-hover:text-[#FFC400]"/></p>
+  </Link>;
+}
 
 export default async function AdminDashboardPage() {
-  const session = await getServerSession(authOptions);
-
-  return (
-    <main className="min-h-screen bg-[#050505] px-6 py-10 text-[#F5F5F5]">
-      <div className="mx-auto max-w-7xl">
-        {/* Header */}
-        <div className="border-b border-[#252525] pb-8">
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#FFC400]">
-            Control Center
-          </p>
-
-          <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                Welcome back,{" "}
-                {session?.user?.name ?? "Admin"}.
-              </h1>
-
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-[#A1A1A1]">
-                Manage the content and business data that powers
-                Aman Digital Solutions.
-              </p>
-            </div>
-
-            <div className="rounded-full border border-[#252525] bg-[#0D0D0D] px-4 py-2 text-xs text-[#A1A1A1]">
-              Admin
-            </div>
-          </div>
-        </div>
-
-        {/* Create section */}
-        <section className="pt-10">
-          <div className="mb-6">
-            <h2 className="text-xl font-semibold">
-              Create Content
-            </h2>
-
-            <p className="mt-1 text-sm text-[#A1A1A1]">
-              Add new content to your website CMS.
-            </p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {CREATE_ITEMS.map((item) => (
-              <AdminCreateCard
-                key={item.title}
-                title={item.title}
-                description={item.description}
-                icon={item.icon}
-                href={item.href}
-              />
-            ))}
-          </div>
-        </section>
-      </div>
-      {/* =========================================================
-    EDIT CONTENT
-========================================================= */}
-
-<section className="pt-14">
-  <div className="mb-6">
-    <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FFC400]">
-      Content Management
-    </p>
-
-    <h2 className="mt-2 text-xl font-semibold">
-      Edit Content
-    </h2>
-
-    <p className="mt-1 text-sm text-[#A1A1A1]">
-      Update existing website content and keep your
-      public pages current.
-    </p>
-  </div>
-
-  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-    {/* Services */}
-
-    <AdminEditCard
-      title="Services"
-      description="Edit existing services, descriptions, pricing details and SEO content."
-      icon={Wrench}
-      href="/admin/services"
-    />
-
-    {/* Projects */}
-
-    <AdminEditCard
-      title="Projects"
-      description="Update portfolio projects, features, technologies, media and SEO details."
-      icon={BriefcaseBusiness}
-      href="/admin/projects"
-    />
-
-    {/* Locations */}
-
-    <AdminEditCard
-      title="Locations"
-      description="Manage service locations, contact information, descriptions and SEO."
-      icon={MapPin}
-      href="/admin/locations"
-    />
-
-    {/* Testimonials */}
-
-    <AdminEditCard
-      title="Testimonials"
-      description="Update client testimonials and their public visibility."
-      icon={MessageSquareQuote}
-      href="/admin/testimonials"
-    />
-
-    {/* Gallery */}
-
-    <AdminEditCard
-      title="Gallery"
-      description="Manage gallery collections, media, captions and visibility."
-      icon={Images}
-      href="/admin/gallery"
-    />
-
-    {/* Blog */}
-
-    <AdminEditCard
-      title="Blog"
-      description="Edit articles, categories, tags, publishing and SEO content."
-      icon={BookOpen}
-      href="/admin/blog"
-    />
-
-    {/* FAQ */}
-
-    <AdminEditCard
-      title="FAQ"
-      description="Update frequently asked questions, answers and related content."
-      icon={CircleHelp}
-      href="/admin/faq"
-    />
-
-    {/* Pricing */}
-
-    <AdminEditCard
-      title="Pricing"
-      description="Manage pricing plans, features, billing periods and visibility."
-      icon={BadgeIndianRupee}
-      href="/admin/pricing"
-    />
-  </div>
-</section>
-    </main>
-  );
+  await connectDB();
+  const [bookings, inquiries, projects, services, locations, blogs, gallery] = await Promise.all([
+    ProjectRequest.countDocuments({}), Contact.countDocuments({}), Project.countDocuments({}), Service.countDocuments({}), Location.countDocuments({}), Blog.countDocuments({}), Gallery.countDocuments({})
+  ]);
+  const [newBookings, newInquiries] = await Promise.all([
+    ProjectRequest.countDocuments({ status: "NEW" }), Contact.countDocuments({ status: "new" })
+  ]);
+  return <main className="space-y-8">
+    <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div><p className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#FFC400]">Aman Digital Solutions / Control centre</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Your studio at a glance.</h1><p className="mt-2 text-sm text-white/45">Business pipeline and website content, in one workspace.</p></div>
+      <a href="/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 self-start rounded-xl border border-white/10 px-4 py-2.5 text-xs text-white/60 hover:text-white sm:self-auto">View website <ArrowUpRight size={14}/></a>
+    </header>
+    <section><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Business pipeline</h2><span className="text-[10px] uppercase tracking-wider text-white/30">Live database totals</span></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Metric label="Project bookings" value={bookings} href="/admin/bookings" icon={CalendarCheck} detail={`${newBookings} new requests`}/>
+      <Metric label="Contact inquiries" value={inquiries} href="/admin/inquiries" icon={MessageSquare} detail={`${newInquiries} new messages`}/>
+      <Metric label="Portfolio projects" value={projects} href="/admin/projects" icon={FolderKanban} detail="Manage case studies"/>
+      <Metric label="Services" value={services} href="/admin/services" icon={Wrench} detail="Manage offerings"/>
+    </div></section>
+    <section><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Website content</h2><span className="text-[10px] uppercase tracking-wider text-white/30">CMS inventory</span></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <Metric label="Locations" value={locations} href="/admin/locations" icon={MapPin} detail="Service areas"/>
+      <Metric label="Blog posts" value={blogs} href="/admin/blog" icon={BookOpen} detail="Articles and SEO"/>
+      <Metric label="Gallery items" value={gallery} href="/admin/gallery" icon={ImageIcon} detail="Media library"/>
+      <Metric label="Site settings" value={1} href="/admin/settings" icon={Wrench} detail="Business configuration"/>
+    </div></section>
+    <section className="rounded-2xl border border-white/[.08] bg-[#111418] p-5 sm:p-6"><h2 className="font-semibold">Quick actions</h2><p className="mt-1 text-xs text-white/40">Jump straight into the work that needs attention.</p><div className="mt-5 flex flex-wrap gap-2">
+      {[["Review project bookings","/admin/bookings"],["Open contact inquiries","/admin/inquiries"],["Add a service","/admin/services/new"],["Add a project","/admin/projects/new"],["Add a location","/admin/locations/new"]].map(([label,href])=><Link key={href} href={href} className="rounded-xl border border-white/10 px-4 py-3 text-xs text-white/65 transition hover:border-[#FFC400]/35 hover:text-[#FFC400]">{label} <span className="ml-1">↗</span></Link>)}
+    </div></section>
+  </main>;
 }

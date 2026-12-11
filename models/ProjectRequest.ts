@@ -137,6 +137,7 @@ export interface IProjectRequest
   status: ProjectRequestStatus;
 
   adminNotes?: string;
+  followUpAt?: Date;
 
   assignedTo?: Types.ObjectId;
 
@@ -417,6 +418,8 @@ leadSource: {
         trim: true,
         maxlength: 5000,
       },
+
+      followUpAt: { type: Date, index: true },
 
       assignedTo: {
         type: Schema.Types.ObjectId,
