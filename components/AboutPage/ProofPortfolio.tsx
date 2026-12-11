@@ -11,6 +11,7 @@ type PortfolioProject = {
   client?: string;
   industry?: string;
   description: string;
+  featured: boolean;
   image?: {
     url: string;
     alt: string;
@@ -41,10 +42,10 @@ export default async function ProofPortfolio() {
 
   const projects = await Project.find({
     published: true,
-    featured: true,
   })
-    .select("title slug client industry shortDescription coverImage liveUrl")
+    .select("title slug client industry shortDescription coverImage liveUrl featured")
     .sort({
+      featured: -1,
       displayOrder: 1,
       createdAt: -1,
     })
@@ -59,6 +60,7 @@ export default async function ProofPortfolio() {
       client: project.client?.trim() || undefined,
       industry: project.industry?.trim() || undefined,
       description: project.shortDescription,
+      featured: Boolean(project.featured),
       image: project.coverImage?.url?.trim()
         ? {
             url: project.coverImage.url,
@@ -146,7 +148,7 @@ export default async function ProofPortfolio() {
                   />
 
                   <span className="absolute left-4 top-4 rounded-full border border-white/[0.1] bg-black/50 px-3 py-1.5 text-[10px] font-semibold text-white backdrop-blur-md">
-                    Featured project
+                    {project.featured ? "Featured project" : "Project"}
                   </span>
                 </div>
 
