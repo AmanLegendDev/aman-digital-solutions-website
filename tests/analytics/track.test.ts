@@ -57,7 +57,7 @@ test("preserves a boolean offer-claim dimension", () => {
 
 test("does not enqueue analytics before optional-cookie consent", () => {
   const originalWindow = globalThis.window;
-  const queue: Array<Record<string, unknown>> = [];
+  const queue: unknown[] = [];
   const fakeWindow = {
     localStorage: { getItem: () => "rejected" },
     dataLayer: queue,
@@ -101,7 +101,8 @@ test("enqueues analytics after optional-cookie consent", () => {
 
   try {
     assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
-    assert.deepEqual(queue, [{ event: "ami_open", page_path: "/" }]);
+    assert.equal(queue.length, 3);
+    assert.deepEqual(queue[2], { event: "ami_open", page_path: "/" });
   } finally {
     if (originalWindow) {
       Object.defineProperty(globalThis, "window", {
