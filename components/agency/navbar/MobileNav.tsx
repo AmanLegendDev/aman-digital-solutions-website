@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ChevronRight,
@@ -38,6 +38,10 @@ export default function MobileNav({
   services,
 }: MobileNavProps) {
   const serviceGroups = groupNavigationServices(services);
+  const reduceMotion = useReducedMotion();
+  const panelTransition = reduceMotion
+    ? { duration: 0.01 }
+    : { duration: 0.36, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] };
 
   return (
     <AnimatePresence>
@@ -51,7 +55,7 @@ export default function MobileNav({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.24 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.24 }}
           />
 
           <motion.aside
@@ -60,7 +64,8 @@ export default function MobileNav({
             initial={{ x: "-100%" }}
             animate={{ x: 0 }}
             exit={{ x: "-100%" }}
-            transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+            transition={panelTransition}
+            style={{ willChange: "transform" }}
             className="fixed inset-y-0 left-0 z-[70] flex h-[100dvh] w-full flex-col overflow-hidden border-r border-white/10 bg-[#070809] shadow-[25px_0_100px_rgba(0,0,0,0.6)] md:hidden"
           >
             <div className="pointer-events-none absolute -left-32 top-20 h-72 w-72 rounded-full bg-[#FFC400]/[0.08] blur-[100px]" />
@@ -68,8 +73,8 @@ export default function MobileNav({
 
             <div className="relative flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 pb-4 pt-[max(1.2rem,env(safe-area-inset-top))]">
               <div className="flex min-w-0 items-center gap-3">
-                <Image src={logoUrl} alt={logoAlt} width={150} height={44} priority sizes="150px" className="h-10 w-auto max-w-[150px] object-contain" />
-                <span className="hidden truncate text-[10px] font-medium uppercase tracking-[0.16em] text-white/35 sm:block">{siteName}</span>
+                <Image src={logoUrl} alt={logoAlt} width={112} height={44} priority sizes="112px" className="h-9 w-auto max-w-[112px] shrink-0 object-contain" />
+                <span className="min-w-0 truncate text-[11px] font-semibold tracking-[-0.02em] text-white/85">{siteName}</span>
               </div>
               <motion.button
                 type="button"
@@ -88,11 +93,11 @@ export default function MobileNav({
                 animate="show"
                 variants={{
                   hidden: {},
-                  show: { transition: { staggerChildren: 0.045, delayChildren: 0.12 } },
+                  show: { transition: { staggerChildren: reduceMotion ? 0 : 0.025, delayChildren: reduceMotion ? 0 : 0.07 } },
                 }}
               >
                 <motion.div
-                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
+                  variants={{ hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.01 : 0.24, ease: "easeOut" } } }}
                   className="mb-7"
                 >
                   <span className="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.22em] text-[#FFC400]">
@@ -107,7 +112,7 @@ export default function MobileNav({
                   {NAV_ITEMS.map((item, index) => (
                     <motion.div
                       key={item.href}
-                      variants={{ hidden: { opacity: 0, x: -10 }, show: { opacity: 1, x: 0 } }}
+                      variants={{ hidden: { opacity: 0, x: reduceMotion ? 0 : -6 }, show: { opacity: 1, x: 0, transition: { duration: reduceMotion ? 0.01 : 0.2, ease: "easeOut" } } }}
                     >
                       <Link
                         href={item.href}
