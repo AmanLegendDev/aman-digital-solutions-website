@@ -1,13 +1,17 @@
-
 import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import { getActiveOffer } from "@/lib/offers/getActiveOffer";
+import Service from "@/models/Service";
 
 import NavbarClient from "./NavbarClient";
 
 export default async function Navbar() {
-  const [settings, offer] = await Promise.all([
+  const [settings, offer, serviceRecords] = await Promise.all([
     getSiteSettings(),
     getActiveOffer(),
+    Service.find({ published: true })
+      .sort({ displayOrder: 1, title: 1 })
+      .select("title slug category shortDescription")
+      .lean(),
   ]);
 
   const siteName =
@@ -31,8 +35,15 @@ export default async function Navbar() {
     settings?.contact?.whatsapp?.trim();
 
   const whatsappUrl = whatsappNumber
-    ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}`
+    ? `https://wa.me/${whatsappNumber.replace(/\\D/g, "")}`
     : undefined;
+
+  const services = serviceRecords.map((service) => ({
+    title: service.title,
+    slug: service.slug,
+    category: service.category,
+    shortDescription: service.shortDescription,
+  }));
 
   return (
     <NavbarClient
@@ -42,6 +53,7 @@ export default async function Navbar() {
       logoAlt={logoAlt}
       whatsappUrl={whatsappUrl}
       offer={offer!}
+      services={services}
     />
   );
 }
