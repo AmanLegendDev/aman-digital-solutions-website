@@ -1,4 +1,4 @@
-export const COOKIE_CONSENT_KEY = "ads-cookie-consent";
+import { COOKIE_CONSENT_KEY } from "../cookies/consent";
 
 export const ANALYTICS_EVENTS = [
   "page_view",
