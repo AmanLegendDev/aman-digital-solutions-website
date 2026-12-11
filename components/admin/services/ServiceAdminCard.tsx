@@ -79,7 +79,7 @@ export default function ServiceAdminCard({
           SERVICE CARD
       ===================================================== */}
 
-      <article className="group relative overflow-hidden rounded-2xl border border-[#252525] bg-[#090909] transition-all duration-300 hover:border-[#FFC400]/20">
+      <article className="group relative overflow-hidden rounded-2xl border border-[#FFC400]/25 bg-gradient-to-br from-[#28210D] via-[#191A1D] to-[#111216] shadow-[0_12px_30px_rgba(0,0,0,.22)] transition-all duration-300 hover:border-[#FFC400]/50 hover:shadow-[0_16px_36px_rgba(255,196,0,.08)]">
         {/* Accent */}
         <div
           aria-hidden="true"
