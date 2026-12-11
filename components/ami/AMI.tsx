@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import AMIButton from "./AMIButton";
 import AMIOverlay from "./AMIOverlay";
+import { trackEvent } from "@/lib/analytics/track";
 
 export default function AMI() {
   const [open, setOpen] = useState(false);
@@ -11,12 +12,18 @@ export default function AMI() {
   return (
     <>
       <AMIButton
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          trackEvent("ami_open", { page_path: window.location.pathname });
+          setOpen(true);
+        }}
       />
 
       <AMIOverlay
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => {
+          trackEvent("ami_close", { page_path: window.location.pathname });
+          setOpen(false);
+        }}
       />
     </>
   );

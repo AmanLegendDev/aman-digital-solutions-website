@@ -20,6 +20,7 @@ import AMIBlogCard from "./AMIBlogCard";
 import AMIFaqCard from "./AMIFaqCard";
 
 import { applyAMIResponseContext } from "@/lib/ami/context";
+import { trackEvent } from "@/lib/analytics/track";
 import { isSafeAMIHref } from "@/lib/ami/security";
 
 import type {
@@ -165,6 +166,29 @@ export default function AMIChat() {
     (action: AMIAction) => {
       if (!action) return;
 
+      const pagePath = window.location.pathname;
+      const actionLabel = typeof action.label === "string" ? action.label : "";
+
+      trackEvent("ami_action_click", {
+        action_type: action.type,
+        action_label: actionLabel,
+        page_path: pagePath,
+      });
+
+      if (action.type === "CALL") {
+        trackEvent("phone_click", { click_location: "ami", page_path: pagePath });
+      } else if (action.type === "WHATSAPP") {
+        trackEvent("whatsapp_click", { click_location: "ami", page_path: pagePath });
+      } else if (action.type === "EMAIL") {
+        trackEvent("email_click", { click_location: "ami", page_path: pagePath });
+      } else if (action.type === "START_PROJECT") {
+        trackEvent("start_project_click", {
+          link_text: actionLabel || "Start a project",
+          click_location: "ami",
+          page_path: pagePath,
+        });
+      }
+
       const routes: Record<string, string> = {
         START_PROJECT: "/start-a-project",
         VIEW_SERVICE: "/services",
@@ -225,6 +249,16 @@ export default function AMIChat() {
       };
 
       const nextMessages = [...messages, userMessage];
+      const messageLengthBucket =
+        message.length <= 50 ? "1-50" :
+        message.length <= 150 ? "51-150" :
+        message.length <= 500 ? "151-500" : "501-2000";
+
+      trackEvent("ami_message_sent", {
+        message_length_bucket: messageLengthBucket,
+        conversation_message_count: nextMessages.filter((item) => item.role === "user").length,
+        page_path: window.location.pathname,
+      });
 
       setMessages(nextMessages);
       setInput("");

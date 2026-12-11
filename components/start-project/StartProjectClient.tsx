@@ -9,6 +9,8 @@ import {
   Tag,
 } from "lucide-react";
 
+import { trackEvent } from "@/lib/analytics/track";
+
 import { useEffect, useRef, useState } from "react";
 
 import PersonalStep from "./steps/PersonalStep";
@@ -514,7 +516,13 @@ useEffect(() => {
         );
       }
 
-     setRequestId(result.requestId);
+      trackEvent("project_request_submitted", {
+        form_type: "project_request",
+        page_path: window.location.pathname,
+        offer_claimed: Boolean(result.offerClaimed),
+      });
+
+      setRequestId(result.requestId);
 
 if (result.offerClaimed && offer) {
   setOfferClaimed(true);
