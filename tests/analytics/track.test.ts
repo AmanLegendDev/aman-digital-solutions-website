@@ -100,7 +100,6 @@ test("enqueues analytics after optional-cookie consent", () => {
   });
 
   try {
-    const { trackEvent } = require("../../lib/analytics/track") as typeof import("../../lib/analytics/track");
     assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
     assert.deepEqual(queue, [{ event: "ami_open", page_path: "/" }]);
   } finally {
@@ -111,7 +110,7 @@ test("enqueues analytics after optional-cookie consent", () => {
         value: originalWindow,
       });
     } else {
-      delete (globalThis as { window?: Window }).window;
+      delete (globalThis as unknown as { window?: Window }).window;
     }
   }
 });
