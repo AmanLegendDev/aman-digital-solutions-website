@@ -228,7 +228,7 @@ export default function ProjectAdminCard({
           CARD
       =================================================== */}
 
-      <article className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080808] transition hover:border-white/[0.13]">
+      <article className="group overflow-hidden rounded-2xl border border-[#FFC400]/25 bg-gradient-to-br from-[#28210D] via-[#191A1D] to-[#111216] shadow-[0_12px_30px_rgba(0,0,0,.22)] transition hover:border-[#FFC400]/50 hover:shadow-[0_16px_36px_rgba(255,196,0,.08)]">
 
         {/* COVER */}
 
