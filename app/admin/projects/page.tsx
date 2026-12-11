@@ -7,7 +7,8 @@ import { connectDB } from "@/lib/db/connect";
 import Project from "@/models/Project";
 import Service from "@/models/Service";
 
-import ProjectAdminList, { type AdminProjectData } from "@/components/admin/projects/ProjectAdminList";
+import ProjectAdminList from "@/components/admin/projects/ProjectAdminList";
+import type { AdminProjectData } from "@/components/admin/projects/ProjectAdminCard";
 
 /* =========================================================
    METADATA
