@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { deleteService } from "@/actions/service.actions";
 
 import type { AdminServiceData } from "@/app/admin/services/page";
 
@@ -23,6 +25,18 @@ export default function ServiceAdminCard({
   service,
 }: ServiceAdminCardProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete service "${service.title}"? This action cannot be undone.`)) return;
+    setDeleting(true);
+    const result = await deleteService(service._id);
+    setDeleting(false);
+    if (!result.success) { window.alert(result.error || "Unable to delete service."); return; }
+    setDetailsOpen(false);
+    router.refresh();
+  }
 
   /* =========================================================
      BODY LOCK WHEN MODAL IS OPEN
