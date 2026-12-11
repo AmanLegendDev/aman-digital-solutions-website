@@ -31,6 +31,12 @@ const SITE_NAME =
 const ABOUT_URL =
   `${SITE_URL}/about`;
 
+const ABOUT_TITLE =
+  "About Aman Digital Solutions | Web Development in Shimla";
+
+const ABOUT_DESCRIPTION =
+  "Learn about Aman Digital Solutions, a Shimla-based web development studio serving businesses across Himachal Pradesh, India and remote international clients.";
+
 /*
  * About content is relatively stable.
  * Revalidate periodically instead of forcing dynamic rendering.
@@ -42,11 +48,9 @@ export const revalidate = 3600;
 ========================================================= */
 
 export const metadata: Metadata = {
-  title:
-    "About Aman Digital Solutions",
+  title: ABOUT_TITLE,
 
-  description:
-  "Learn about Aman Digital Solutions, a web development and digital solutions studio based in Shimla, serving businesses across Himachal Pradesh, India and beyond.",
+  description: ABOUT_DESCRIPTION,
 
   alternates: {
     canonical:
@@ -70,11 +74,9 @@ export const metadata: Metadata = {
   },
 
 openGraph: {
-  title:
-    "About Aman Digital Solutions | Web Development in Shimla",
+  title: ABOUT_TITLE,
 
-  description:
-    "Discover the approach, capabilities and vision behind Aman Digital Solutions, a Shimla-based web development and digital solutions studio.",
+  description: ABOUT_DESCRIPTION,
 
   url:
     ABOUT_URL,
@@ -93,11 +95,9 @@ twitter: {
   card:
     "summary_large_image",
 
-  title:
-    "About Aman Digital Solutions | Web Development in Shimla",
+  title: ABOUT_TITLE,
 
-  description:
-    "Discover the approach, capabilities and vision behind Aman Digital Solutions.",
+  description: ABOUT_DESCRIPTION,
 },
 };
 
@@ -115,11 +115,9 @@ const aboutPageSchema = {
   url:
     ABOUT_URL,
 
-  name:
-    "About Aman Digital Solutions",
+  name: ABOUT_TITLE,
 
-  description:
-    "Learn about Aman Digital Solutions, its approach, capabilities and vision for building modern digital experiences and business systems.",
+  description: ABOUT_DESCRIPTION,
 
   isPartOf: {
     "@id":
@@ -151,11 +149,9 @@ const webPageSchema = {
   url:
     ABOUT_URL,
 
-  name:
-    "About Aman Digital Solutions",
+  name: ABOUT_TITLE,
 
-  description:
-    "Learn about the story, capabilities, approach and vision behind Aman Digital Solutions.",
+  description: ABOUT_DESCRIPTION,
 
   isPartOf: {
     "@id":
