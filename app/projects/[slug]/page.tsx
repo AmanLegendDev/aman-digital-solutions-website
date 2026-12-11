@@ -765,7 +765,7 @@ export default async function ProjectPage({
           PROJECT DETAIL
       ================================================= */}
 
-      <main>
+      <main id="main-content">
         <ProjectDetailPage
           project={
             projectData

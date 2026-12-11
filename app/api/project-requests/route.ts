@@ -10,6 +10,11 @@ import ProjectRequest, {
 import Counter from "@/models/Counter";
 import Service from "@/models/Service";
 import Offer from "@/models/Offer";
+import {
+  checkRateLimit,
+  getClientIp,
+  HONEYPOT_FIELD,
+} from "@/lib/security/rate-limit";
 
 import {
   sendEmail,
@@ -569,6 +574,16 @@ function projectRequestEmail({
    POST
 ========================================================= */
 
+function isPlainRecord(
+  value: unknown,
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
 export async function POST(
   request: Request,
 ) {
@@ -576,7 +591,68 @@ export async function POST(
     null;
 
   try {
+    /* =====================================================
+       ABUSE PROTECTION
+       - rate limit (best effort, per server instance)
+       - request size guard
+       - honeypot field
+    ===================================================== */
+
+    const ip = getClientIp(request.headers);
+    const limit = checkRateLimit(
+      `project-request:${ip}`,
+      5,
+      10 * 60 * 1000,
+    );
+
+    if (limit.limited) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Too many requests. Please try again in a few minutes.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(
+              limit.retryAfterSeconds,
+            ),
+          },
+        },
+      );
+    }
+
+    const contentLength = Number(
+      request.headers.get("content-length") ?? 0,
+    );
+
+    if (
+      Number.isFinite(contentLength) &&
+      contentLength > 100 * 1024
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Request is too large.",
+        },
+        { status: 413 },
+      );
+    }
+
     const body = await request.json();
+
+    if (
+      isPlainRecord(body) &&
+      typeof body[HONEYPOT_FIELD] === "string" &&
+      (body[HONEYPOT_FIELD] as string).trim()
+    ) {
+      // Bot detected: respond as if it worked.
+      return NextResponse.json(
+        { success: true, requestId: "received" },
+        { status: 200 },
+      );
+    }
 
     /* =====================================================
        VALIDATION

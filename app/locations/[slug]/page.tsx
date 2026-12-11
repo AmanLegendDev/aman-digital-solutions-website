@@ -785,7 +785,7 @@ export default async function LocationPage({
           LOCATION DETAIL
       ================================================= */}
 
-      <main>
+      <main id="main-content">
         <LocationDetailPage
           location={locationData}
         />

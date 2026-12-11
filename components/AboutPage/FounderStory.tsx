@@ -25,7 +25,7 @@ const JOURNEY = [
     year: "INDIA & AUSTRALIA",
     title: "Working across markets",
     description:
-      "Projects have expanded beyond the local market, with more than 20 projects completed across different business needs and work delivered for businesses in India and Australia.",
+      "Projects have expanded beyond the local market, with work delivered for businesses in India and Australia across different business needs.",
     icon: Globe2,
   },
 ];
@@ -178,15 +178,15 @@ export default function FounderStory() {
               </h3>
 
               <p className="mt-4 max-w-2xl text-sm leading-7 text-neutral-400 sm:text-[15px]">
-                With 20+ projects completed across India and Australia,
-                Aman Digital Solutions continues to grow around one
+                Our work spans businesses in India and Australia.
+                Aman Digital Solutions is built around one
                 principle: build useful digital products that help
                 businesses operate, compete and grow online.
               </p>
 
               <div className="mt-6 flex flex-wrap gap-2">
                 <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[10px] font-medium text-neutral-400">
-                  20+ Projects
+                  Real client projects
                 </span>
 
                 <span className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-[10px] font-medium text-neutral-400">

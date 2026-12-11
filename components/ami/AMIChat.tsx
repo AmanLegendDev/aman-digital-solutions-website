@@ -397,9 +397,9 @@ export default function AMIChat() {
               </p>
             </div>
 
-            <h1 className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            <h2 className="mt-5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               What are you looking to build?
-            </h1>
+            </h2>
 
             <p className="mt-2 text-sm leading-6 text-white/40">
               Tell me what you need. I’ll help you find the most relevant service,

@@ -647,7 +647,7 @@ export default async function BlogPage({
           BLOG ARTICLE
       =================================================== */}
 
-      <main>
+      <main id="main-content">
         <BlogDetailPage blog={blogDetailData} />
       </main>
 

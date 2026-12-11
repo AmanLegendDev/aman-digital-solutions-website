@@ -203,7 +203,7 @@ export default async function ReviewsPage() {
     <>
       <Navbar />
 
-      <main className="min-h-screen overflow-x-clip bg-[#050505] text-white">
+      <main id="main-content"  className="min-h-screen overflow-x-clip bg-[#050505] text-white">
         <ReviewsHero />
 
         {featuredReview ? (

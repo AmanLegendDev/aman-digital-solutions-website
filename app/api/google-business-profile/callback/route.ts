@@ -2,6 +2,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createCipheriv, randomBytes } from "node:crypto";
 import { MongoClient } from "mongodb";
+import { getServerSession } from "next-auth";
+
+import { authOptions } from "@/lib/auth/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +32,13 @@ function encryptToken(token: string, keyHex: string) {
 }
 
 export async function GET(request: NextRequest) {
+  // Only a logged-in admin may store a Google Business Profile token.
+  const session = await getServerSession(authOptions);
+
+  if (!session?.user || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");

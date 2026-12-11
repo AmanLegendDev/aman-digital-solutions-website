@@ -567,7 +567,7 @@ const faqSchema =
 
       {/* MAIN CONTENT */}
 
-      <main className="w-full max-w-full overflow-x-clip">
+      <main id="main-content"  className="w-full max-w-full overflow-x-clip">
         <ServiceDetailPage
           service={service}
           relatedServices={

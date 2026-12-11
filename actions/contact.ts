@@ -1,7 +1,14 @@
 
 "use server";
 
+import { headers } from "next/headers";
+
 import { connectDB } from "@/lib/db/connect";
+import {
+  checkRateLimit,
+  getClientIp,
+  HONEYPOT_FIELD,
+} from "@/lib/security/rate-limit";
 import Contact from "@/models/Contact";
 
 import {
@@ -301,6 +308,36 @@ export async function createContactEnquiry(
   formData: FormData,
 ): Promise<ContactActionResult> {
   try {
+    /* =====================================================
+       ABUSE PROTECTION
+       - honeypot: a hidden field real visitors never fill
+       - rate limit: best effort, per server instance
+    ===================================================== */
+
+    if (String(formData.get(HONEYPOT_FIELD) || "").trim()) {
+      // Pretend success so bots do not learn they were detected.
+      return {
+        success: true,
+        message:
+          "Your project enquiry has been sent successfully.",
+      };
+    }
+
+    const ip = getClientIp(await headers());
+    const limit = checkRateLimit(
+      `contact:${ip}`,
+      5,
+      10 * 60 * 1000,
+    );
+
+    if (limit.limited) {
+      return {
+        success: false,
+        message:
+          "Too many requests. Please try again in a few minutes.",
+      };
+    }
+
     /* =====================================================
        READ FORM DATA
     ===================================================== */

@@ -176,7 +176,7 @@ export default async function OffersPage() {
     <>
       <Navbar />
 
-      <main className="min-h-screen overflow-x-clip bg-[#050505] text-white">
+      <main id="main-content"  className="min-h-screen overflow-x-clip bg-[#050505] text-white">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
