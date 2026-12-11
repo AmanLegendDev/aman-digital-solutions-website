@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -67,7 +68,7 @@ export default function MobileNav({
 
             <div className="relative flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 pb-4 pt-[max(1.2rem,env(safe-area-inset-top))]">
               <div className="flex min-w-0 items-center gap-3">
-                <img src={logoUrl} alt={logoAlt} className="h-10 w-auto max-w-[150px] object-contain" />
+                <Image src={logoUrl} alt={logoAlt} width={150} height={44} priority sizes="150px" className="h-10 w-auto max-w-[150px] object-contain" />
                 <span className="hidden truncate text-[10px] font-medium uppercase tracking-[0.16em] text-white/35 sm:block">{siteName}</span>
               </div>
               <motion.button
