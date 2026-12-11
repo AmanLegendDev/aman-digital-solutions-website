@@ -5,6 +5,7 @@ import "./globals.css";
 import GlobalStructuredData from "@/components/seo/GlobalStructuredData";
 import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import SiteAnalytics from "@/components/analytics/SiteAnalytics";
+import AnalyticsTracker from "@/components/analytics/AnalyticsTracker";
 import CookieBannerWrapper from "@/components/cookies/CookieBannerWrapper";
 import AMIWrapper from "@/components/ami/AMIWrapper";
 import MotionProvider from "@/components/providers/MotionProvider";
@@ -243,6 +244,7 @@ export default async function RootLayout({
             settings?.facebookPixelId
           }
         />
+        <AnalyticsTracker />
         <CookieBannerWrapper />
         {/* =================================================
             APPLICATION
