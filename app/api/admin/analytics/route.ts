@@ -88,6 +88,8 @@ export async function GET(request: NextRequest) {
       conversionPageRows,
       comparisonRows,
       sessionPageRows,
+      scrollDepthRows,
+      contentViewRows,
     ] = await Promise.all([
       AnalyticsEvent.aggregate([
         { $match: match },
@@ -137,6 +139,63 @@ export async function GET(request: NextRequest) {
           visitors: { $size: "$visitors" },
         } },
         { $sort: { count: -1 } },
+      ]).allowDiskUse(true),
+      AnalyticsEvent.aggregate([
+        { $match: { ...match, eventName: "scroll_depth" } },
+        { $group: {
+          _id: "$properties.percent_scrolled",
+          events: { $sum: 1 },
+          visitors: { $addToSet: "$visitorId" },
+          pages: { $addToSet: "$pagePath" },
+        } },
+        { $project: {
+          _id: 0,
+          percentScrolled: "$_id",
+          events: 1,
+          visitors: { $size: "$visitors" },
+          pages: { $size: "$pages" },
+        } },
+        { $sort: { percentScrolled: 1 } },
+      ]).allowDiskUse(true),
+      AnalyticsEvent.aggregate([
+        { $match: { ...match, eventName: { $in: ["service_view", "project_view", "blog_view"] } } },
+        { $addFields: {
+          contentType: {
+            $switch: {
+              branches: [
+                { case: { $eq: ["$eventName", "service_view"] }, then: "Service" },
+                { case: { $eq: ["$eventName", "project_view"] }, then: "Project" },
+                { case: { $eq: ["$eventName", "blog_view"] }, then: "Blog" },
+              ],
+              default: "Content",
+            },
+          },
+          contentSlug: {
+            $switch: {
+              branches: [
+                { case: { $eq: ["$eventName", "service_view"] }, then: "$properties.service_slug" },
+                { case: { $eq: ["$eventName", "project_view"] }, then: "$properties.project_slug" },
+                { case: { $eq: ["$eventName", "blog_view"] }, then: "$properties.blog_slug" },
+              ],
+              default: null,
+            },
+          },
+        } },
+        { $match: { contentSlug: { $type: "string", $ne: "" } } },
+        { $group: {
+          _id: { type: "$contentType", slug: "$contentSlug" },
+          views: { $sum: 1 },
+          visitors: { $addToSet: "$visitorId" },
+        } },
+        { $project: {
+          _id: 0,
+          type: "$_id.type",
+          slug: "$_id.slug",
+          views: 1,
+          visitors: { $size: "$visitors" },
+        } },
+        { $sort: { views: -1 } },
+        { $limit: 12 },
       ]).allowDiskUse(true),
       AnalyticsEvent.aggregate([
         { $match: { ...match, eventName: "page_view" } },
@@ -307,6 +366,8 @@ export async function GET(request: NextRequest) {
       conversionPages: conversionPageRows,
       landingPages: sessionPageRows[0]?.landingPages ?? [],
       exitPages: sessionPageRows[0]?.exitPages ?? [],
+      scrollDepth: scrollDepthRows,
+      contentViews: contentViewRows,
       comparison: {
         available: comparisonAvailable,
         from: comparisonAvailable ? previousFrom.toISOString() : null,
