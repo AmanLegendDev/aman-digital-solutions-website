@@ -78,8 +78,8 @@ export async function GET(request: NextRequest) {
           return null;
         }
         return [
-          { createdAt: { $gt: cursorDate } },
-          { createdAt: cursorDate, _id: { $gt: new mongoose.Types.ObjectId(idValue) } },
+          { createdAt: { $lt: cursorDate } },
+          { createdAt: cursorDate, _id: { $lt: new mongoose.Types.ObjectId(idValue) } },
         ];
       })();
 
@@ -149,7 +149,7 @@ export async function GET(request: NextRequest) {
         AnalyticsEvent.countDocuments(match),
         AnalyticsVisitorLabel.findOne({ visitorId }).select({ _id: 0, label: 1, updatedAt: 1 }).lean(),
         AnalyticsEvent.find(eventMatch)
-          .sort({ createdAt: 1, _id: 1 })
+          .sort({ createdAt: -1, _id: -1 })
           .limit(PAGE_SIZE + 1)
           .select({ visitorId: 1, sessionId: 1, eventName: 1, pagePath: 1, referrer: 1, utm: 1, properties: 1, createdAt: 1 })
           .lean(),
