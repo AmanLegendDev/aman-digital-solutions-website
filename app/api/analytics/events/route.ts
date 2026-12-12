@@ -87,7 +87,8 @@ export async function POST(request: NextRequest) {
 
   try {
     await connectDB();
-    await AnalyticsEvent.create({
+    const eventDocument = {
+      eventId: event.eventId,
       visitorId: event.visitorId,
       sessionId: event.sessionId,
       eventName: event.eventName,
@@ -101,7 +102,25 @@ export async function POST(request: NextRequest) {
         content: cleanUtm(event.utm.content),
       } : undefined,
       properties,
-    });
+    };
+
+    if (event.eventId) {
+      try {
+        await AnalyticsEvent.updateOne(
+          { eventId: event.eventId },
+          { $setOnInsert: eventDocument },
+          { upsert: true, setDefaultsOnInsert: true }
+        );
+      } catch (error) {
+        // A simultaneous retry can race the unique index. Treat an existing
+        // event ID as already accepted rather than recording a second event.
+        if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) {
+          throw error;
+        }
+      }
+    } else {
+      await AnalyticsEvent.create(eventDocument);
+    }
 
     return NextResponse.json({ success: true }, { status: 202 });
   } catch (error) {

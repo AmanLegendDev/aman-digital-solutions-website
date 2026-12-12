@@ -150,6 +150,20 @@ test("preserves a boolean offer-claim dimension", () => {
   });
 });
 
+test("builds page engagement events with only measured duration", () => {
+  const event = buildAnalyticsEvent("page_engagement", {
+    active_seconds: 42,
+    page_path: "/services/web-development",
+    email: "private@example.com",
+  });
+
+  assert.deepEqual(event, {
+    event: "page_engagement",
+    active_seconds: 42,
+    page_path: "/services/web-development",
+  });
+});
+
 test("does not enqueue analytics when analytics consent is disabled", () => {
   withMockWindow(consent(false, true), (queue) => {
     assert.equal(trackEvent("page_view", { page_path: "/" }), false);

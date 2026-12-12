@@ -79,3 +79,53 @@ test("rejects oversized property names and values", () => {
     false
   );
 });
+
+test("accepts page engagement events with numeric active seconds", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      eventName: "page_engagement",
+      properties: { active_seconds: 25 },
+    }).success,
+    true
+  );
+});
+
+test("rejects unapproved page engagement properties", () => {
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_engagement", { message: "private content" }),
+    false
+  );
+});
+
+test("accepts a unique event ID while preserving backwards-compatible payloads", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      eventId: "550e8400-e29b-41d4-a716-446655440002",
+    }).success,
+    true
+  );
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      eventId: "not-a-uuid",
+    }).success,
+    false
+  );
+});
+
+test("rejects unbounded engagement and non-standard scroll milestones", () => {
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_engagement", { active_seconds: 86400 }),
+    true
+  );
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_engagement", { active_seconds: 86401 }),
+    false
+  );
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("scroll_depth", { percent_scrolled: 63 }),
+    false
+  );
+});
