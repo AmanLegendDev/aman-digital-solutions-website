@@ -279,7 +279,6 @@ export default function PricingCreateForm({
           value={watch("image")}
           onChange={(value) => setValue("image", value, { shouldDirty: true, shouldValidate: true })}
         />
-        <input {...register("image.alt")} placeholder="Describe the pricing plan image" className={inputClass + " mt-4"} />
       </section>
 
       {/* PRICING */}
