@@ -34,6 +34,8 @@ type AnalyticsData = {
     sessionsWithTenSecondSpan: number;
   };
   funnel: { step: string; eventName: string; count: number; visitors: number }[];
+  pageEngagement: { pagePath: string; activeSeconds: number; eventCount: number; visitors: number; averageSecondsPerRecordedVisit: number }[];
+  conversionPages: { pagePath: string; enquiries: number; visitors: number }[];
 };
 
 function localDateValue(date: Date) {
@@ -275,6 +277,39 @@ export default function AdminAnalyticsPage() {
                 ))}
               </div>
             ) : <p className="text-xs text-white/35">No events recorded yet.</p>}
+          </section>
+
+          <section className="grid gap-5 xl:grid-cols-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Page activity time</h2>
+              <p className="mt-1 text-xs text-white/35">Approximate active-tab time from recorded engagement events</p>
+              {data.pageEngagement.length ? (
+                <div className="mt-5 space-y-4">
+                  {data.pageEngagement.map((page) => (
+                    <div key={page.pagePath} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                      <span className="min-w-0"><span className="block truncate text-white/70">{page.pagePath}</span><span className="mt-1 block text-[10px] text-white/35">{page.visitors} visitors · {page.eventCount} recordings · {page.averageSecondsPerRecordedVisit}s average per recording</span></span>
+                      <span className="font-semibold tabular-nums text-[#FFE18A]">{formatDuration(page.activeSeconds)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="mt-5 text-xs text-white/35">No page activity-time events recorded in this period yet.</p>}
+              <p className="mt-5 text-[10px] leading-5 text-white/30">Visible-tab time is an estimate based on page visibility and recent interaction. It is not a precise measure of attention.</p>
+            </div>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Enquiry attribution by page</h2>
+              <p className="mt-1 text-xs text-white/35">Page where the successful enquiry event was recorded</p>
+              {data.conversionPages.length ? (
+                <div className="mt-5 space-y-4">
+                  {data.conversionPages.map((page) => (
+                    <div key={page.pagePath} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                      <span className="truncate text-white/70">{page.pagePath}</span>
+                      <span className="text-right font-semibold tabular-nums text-white">{page.enquiries}<span className="block text-[9px] font-normal text-white/30">{page.visitors} visitors</span></span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="mt-5 text-xs text-white/35">No successful enquiry events recorded in this period.</p>}
+            </div>
           </section>
         </>
       ) : !error ? <p className="text-sm text-white/40">No analytics data available.</p> : null}
