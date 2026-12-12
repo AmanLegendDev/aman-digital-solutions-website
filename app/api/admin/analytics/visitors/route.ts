@@ -64,26 +64,31 @@ export async function GET(request: NextRequest) {
       }
 
       const cursorValue = request.nextUrl.searchParams.get("cursor");
-      let cursorCondition: Record<string, unknown> | null = null;
-
-      if (cursorValue) {
+      const cursorCondition: Array<{
+        createdAt: Date | { $gt: Date };
+        _id?: { $gt: mongoose.Types.ObjectId };
+      }> | null = (() => {
+        if (!cursorValue) return null;
         const [dateValue, idValue] = cursorValue.split("~");
         const cursorDate = new Date(dateValue);
         if (
           Number.isNaN(cursorDate.getTime()) ||
           !mongoose.Types.ObjectId.isValid(idValue || "")
         ) {
-          return NextResponse.json({ success: false, error: "Invalid activity cursor." }, { status: 400 });
+          return null;
         }
-        cursorCondition = {
-          $or: [
-            { createdAt: { $gt: cursorDate } },
-            { createdAt: cursorDate, _id: { $gt: new mongoose.Types.ObjectId(idValue) } },
-          ],
-        };
+        return [
+          { createdAt: { $gt: cursorDate } },
+          { createdAt: cursorDate, _id: { $gt: new mongoose.Types.ObjectId(idValue) } },
+        ];
+      })();
+
+      if (cursorValue && !cursorCondition) {
+        return NextResponse.json({ success: false, error: "Invalid activity cursor." }, { status: 400 });
       }
+
       const eventMatch = cursorCondition
-        ? { ...match, $or: cursorCondition.$or }
+        ? { ...match, $or: cursorCondition }
         : match;
 
       const [summaryRows, sessionRows, eventCount, labelRecord, eventRows] = await Promise.all([
