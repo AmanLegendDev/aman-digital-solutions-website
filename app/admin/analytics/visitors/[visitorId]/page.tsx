@@ -266,7 +266,7 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
 
       <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5 sm:p-6">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <div><h2 className="font-bold text-white">Activity timeline</h2><p className="mt-1 text-xs text-white/35">{events.length.toLocaleString("en-IN")} of {totalEvents.toLocaleString("en-IN")} recorded events · oldest to newest</p></div>
+          <div><h2 className="font-bold text-white">Activity timeline</h2><p className="mt-1 text-xs text-white/35">{events.length.toLocaleString("en-IN")} of {totalEvents.toLocaleString("en-IN")} recorded events · newest to oldest</p></div>
           <Clock3 size={18} className="text-[#FFC400]" />
         </div>
         {events.length ? (
