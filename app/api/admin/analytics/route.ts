@@ -219,7 +219,7 @@ export async function GET(request: NextRequest) {
       ]).allowDiskUse(true),
     ]);
 
-    const eventCounts = new Map(events.map((event: { eventName: string; count: number; visitors: number }) => [event.eventName, event]));
+    const eventCounts = new Map<string, { count: number; visitors: number }>(events.map((event: { eventName: string; count: number; visitors: number }) => [event.eventName, event] as const));
     const funnel = [
       { step: "Project intent clicks", eventName: "start_project_click" },
       { step: "Contact enquiries received", eventName: "contact_enquiry_submitted" },
