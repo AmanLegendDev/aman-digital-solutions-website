@@ -39,7 +39,7 @@ const configs: Record<AdminContentType, {
     title: "FAQs", singular: "FAQ", create: "/admin/faq/new", titleKey: "question", subtitleKey: "answer",
     fields: [
       { key: "question", label: "Question", wide: true }, { key: "slug", label: "Slug" },
-      { key: "answer", label: "Answer", type: "richtext", wide: true }, { key: "category", label: "Category" },
+      { key: "answer", label: "Answer", type: "richtext", wide: true }, { key: "image", label: "FAQ image", type: "image", wide: true }, { key: "category", label: "Category" },
       { key: "displayOrder", label: "Display order", type: "number" },
       { key: "featured", label: "Featured", type: "boolean" }, { key: "published", label: "Published", type: "boolean" },
     ],
@@ -86,6 +86,7 @@ const configs: Record<AdminContentType, {
     fields: [
       { key: "name", label: "Plan name" }, { key: "slug", label: "Slug" },
       { key: "shortDescription", label: "Short description", type: "textarea", wide: true },
+      { key: "image", label: "Plan image", type: "image", wide: true },
       { key: "price", label: "Price", type: "number" }, { key: "displayOrder", label: "Display order", type: "number" },
       { key: "isFeatured", label: "Featured", type: "boolean" }, { key: "isPublished", label: "Published", type: "boolean" },
     ],
