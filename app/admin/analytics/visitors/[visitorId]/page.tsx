@@ -33,9 +33,11 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
-        const { visitorId } = await params;\n        const response = await fetch("/api/admin/analytics/visitors?visitorId=" + encodeURIComponent(visitorId), { cache: "no-store" });
+        const { visitorId } = await params;
+        const response = await fetch("/api/admin/analytics/visitors?visitorId=" + encodeURIComponent(visitorId), { cache: "no-store" });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Could not load visitor.");
         setProfile(result.visitor);
@@ -47,7 +49,10 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
       }
     }
     void load();
-  }, [params.visitorId]);
+    return () => {
+      active = false;
+    };
+  }, [params]);
 
   if (loading) return <p className="p-10 text-center text-sm text-white/45">Loading anonymous profile…</p>;
   if (error) return <div className="space-y-4"><Link href="/admin/analytics/visitors" className="text-xs text-[#FFE18A]">← Visitor directory</Link><p role="alert" className="rounded-xl border border-red-400/20 p-4 text-sm text-red-200">{error}</p></div>;
