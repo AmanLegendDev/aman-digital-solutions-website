@@ -28,7 +28,11 @@ function safeReferrer(value?: string) {
 }
 
 function cleanUtm(value: string | undefined) {
-  const cleaned = value?.replace(/[<>]/g, "").trim().slice(0, 100) || "";\n  if (!cleaned || /(?:@|https?:\\/\\/|\\+?\\d[\\d\\s().-]{7,})/.test(cleaned)) return undefined;\n  return cleaned;
+  const cleaned = value?.replace(/[<>]/g, "").trim().slice(0, 100) || "";
+  if (!cleaned || /(?:@|https?:\/\/|\+?\d[\d\s().-]{7,})/.test(cleaned)) {
+    return undefined;
+  }
+  return cleaned;
 }
 
 export async function POST(request: NextRequest) {
