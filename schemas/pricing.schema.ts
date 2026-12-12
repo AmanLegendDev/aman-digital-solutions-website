@@ -66,6 +66,12 @@ export const pricingSchema = z
       .min(10, "Short description is required.")
       .max(300, "Short description is too long."),
 
+    image: z.object({
+      url: z.string().url().max(2048),
+      publicId: z.string().max(500).optional(),
+      alt: z.string().max(180).optional(),
+    }).optional(),
+
     price: z
       .number()
       .finite("Price must be a valid number.")
