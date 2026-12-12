@@ -207,6 +207,8 @@ export async function GET(request: NextRequest) {
     const page = Number.isInteger(requestedPage) && requestedPage >= 0
       ? Math.min(requestedPage, 1000)
       : 0;
+    const query = (request.nextUrl.searchParams.get("q") || "").trim().slice(0, 80);
+    const safeQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     const [directoryRows] = await AnalyticsEvent.aggregate([
       { $match: match },
@@ -236,6 +238,39 @@ export async function GET(request: NextRequest) {
         lastEvent: 1,
         source: { $ifNull: ["$source", "Direct / unknown"] },
       } },
+      {
+        $lookup: {
+          from: AnalyticsVisitorLabel.collection.name,
+          localField: "visitorId",
+          foreignField: "visitorId",
+          as: "labelRecords",
+        },
+      },
+      { $unwind: { path: "$labelRecords", preserveNullAndEmptyArrays: true } },
+      { $addFields: { label: { $ifNull: ["$labelRecords.label", null] } } },
+      ...(safeQuery ? [{
+        $match: {
+          $or: [
+            { visitorId: { $regex: safeQuery, $options: "i" } },
+            { label: { $regex: safeQuery, $options: "i" } },
+            { source: { $regex: safeQuery, $options: "i" } },
+            { lastPage: { $regex: safeQuery, $options: "i" } },
+          ],
+        },
+      }] : []),
+      { $project: {
+        visitorId: 1,
+        label: 1,
+        firstSeen: 1,
+        lastSeen: 1,
+        pageViews: 1,
+        sessions: 1,
+        uniquePages: 1,
+        enquiries: 1,
+        lastPage: 1,
+        lastEvent: 1,
+        source: 1,
+      } },
       { $sort: { lastSeen: -1 } },
       { $facet: {
         visitors: [{ $skip: page * PAGE_SIZE }, { $limit: PAGE_SIZE }],
@@ -245,18 +280,10 @@ export async function GET(request: NextRequest) {
 
     const visitors = directoryRows?.visitors || [];
     const total = directoryRows?.metadata?.[0]?.total || 0;
-    const labels = await AnalyticsVisitorLabel.find({
-      visitorId: { $in: visitors.map((visitor: { visitorId: string }) => visitor.visitorId) },
-    }).select({ _id: 0, visitorId: 1, label: 1 }).lean();
-    const labelByVisitor = new Map<string, string>(labels.map((item) => [item.visitorId, item.label] as const));
-
     return NextResponse.json({
       success: true,
       range: { from: range.from.toISOString(), to: range.to.toISOString() },
-      visitors: visitors.map((visitor: { visitorId: string }) => ({
-        ...visitor,
-        label: labelByVisitor.get(visitor.visitorId) || null,
-      })),
+      visitors,
       total,
       page,
       pageSize: PAGE_SIZE,
