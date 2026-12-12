@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -24,18 +23,17 @@ export default function CookieBanner({
   const [visible, setVisible] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [advertising, setAdvertising] = useState(false);
+  const [storageError, setStorageError] = useState(false);
 
   useEffect(() => {
     try {
       const stored = parseCookieConsent(
         window.localStorage.getItem(COOKIE_CONSENT_KEY)
       );
-
       if (stored) {
         setAnalytics(stored.analytics);
         setAdvertising(stored.advertising);
       }
-
       setVisible(enabled && !stored);
     } catch {
       setVisible(enabled);
@@ -46,32 +44,24 @@ export default function CookieBanner({
         const stored = parseCookieConsent(
           window.localStorage.getItem(COOKIE_CONSENT_KEY)
         );
-
         setAnalytics(stored?.analytics ?? false);
         setAdvertising(stored?.advertising ?? false);
       } catch {
         setAnalytics(false);
         setAdvertising(false);
       }
-
+      setStorageError(false);
       setVisible(true);
     };
 
-    window.addEventListener(
-      COOKIE_SETTINGS_OPEN_EVENT,
-      openSettings
-    );
-
+    window.addEventListener(COOKIE_SETTINGS_OPEN_EVENT, openSettings);
     return () => {
-      window.removeEventListener(
-        COOKIE_SETTINGS_OPEN_EVENT,
-        openSettings
-      );
+      window.removeEventListener(COOKIE_SETTINGS_OPEN_EVENT, openSettings);
     };
   }, [enabled]);
 
   const saveConsent = (nextAnalytics: boolean, nextAdvertising: boolean) => {
-    const consent: CookieConsent = {
+    const nextConsent: CookieConsent = {
       version: 1,
       necessary: true,
       analytics: nextAnalytics,
@@ -81,27 +71,37 @@ export default function CookieBanner({
     try {
       window.localStorage.setItem(
         COOKIE_CONSENT_KEY,
-        JSON.stringify(consent)
+        JSON.stringify(nextConsent)
       );
+
+      // Confirm persistence before notifying any tracking consumer.
+      const savedConsent = parseCookieConsent(
+        window.localStorage.getItem(COOKIE_CONSENT_KEY)
+      );
+
+      if (
+        !savedConsent ||
+        savedConsent.analytics !== nextAnalytics ||
+        savedConsent.advertising !== nextAdvertising
+      ) {
+        throw new Error("Cookie preferences could not be verified.");
+      }
+
+      setStorageError(false);
+      setAnalytics(savedConsent.analytics);
+      setAdvertising(savedConsent.advertising);
+      setVisible(false);
+
+      window.dispatchEvent(new Event(COOKIE_CONSENT_CHANGE_EVENT));
     } catch {
-      // Do not enable optional tracking if consent cannot be saved.
+      // Keep the banner open. No consent event means optional tracking
+      // consumers remain disabled when browser storage is unavailable.
+      setStorageError(true);
+      setVisible(true);
     }
-
-    window.dispatchEvent(
-      new CustomEvent<CookieConsent>(
-        COOKIE_CONSENT_CHANGE_EVENT,
-        { detail: consent }
-      )
-    );
-
-    setAnalytics(nextAnalytics);
-    setAdvertising(nextAdvertising);
-    setVisible(false);
   };
 
-  if (!enabled || !visible) {
-    return null;
-  }
+  if (!enabled || !visible) return null;
 
   return (
     <div
@@ -110,7 +110,7 @@ export default function CookieBanner({
       aria-describedby="cookie-consent-message"
       className="fixed inset-x-0 bottom-0 z-[9999] px-4 pb-4 sm:px-6"
     >
-      <div className="mx-auto flex max-w-5xl flex-col gap-5 rounded-2xl border border-white/10 bg-[#07111B]/[98] p-4 shadow-[0_-20px_60px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-5">
+      <div className="mx-auto flex max-w-5xl flex-col gap-5 rounded-2xl border border-white/10 bg-[#07111B] p-4 shadow-[0_-20px_60px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-5">
         <div className="flex items-start gap-3">
           <div className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#FFD400]/15 bg-[#FFD400]/[0.06] sm:flex">
             <Cookie
@@ -125,7 +125,6 @@ export default function CookieBanner({
             <p className="mb-1 text-sm font-semibold text-white">
               Your cookie choices
             </p>
-
             <p
               id="cookie-consent-message"
               className="text-xs leading-5 text-white/60 sm:text-sm"
@@ -138,9 +137,7 @@ export default function CookieBanner({
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-semibold text-white">
-                Necessary
-              </span>
+              <span className="text-sm font-semibold text-white">Necessary</span>
               <span className="rounded-full border border-emerald-400/20 px-2 py-1 text-[10px] font-semibold text-emerald-300">
                 Always on
               </span>
@@ -159,7 +156,6 @@ export default function CookieBanner({
                 Helps us understand website usage and improve our services.
               </span>
             </span>
-
             <input
               type="checkbox"
               checked={analytics}
@@ -177,7 +173,6 @@ export default function CookieBanner({
                 Allows advertising technologies and related measurement.
               </span>
             </span>
-
             <input
               type="checkbox"
               checked={advertising}
@@ -187,6 +182,14 @@ export default function CookieBanner({
           </label>
         </div>
 
+        {storageError ? (
+          <p role="alert" className="text-xs text-amber-300">
+            Your preferences could not be saved in this browser. Optional
+            analytics and advertising remain disabled. Please enable site
+            storage and try again.
+          </p>
+        ) : null}
+
         <div className="flex flex-wrap justify-end gap-2">
           <button
             type="button"
@@ -195,7 +198,6 @@ export default function CookieBanner({
           >
             Reject optional
           </button>
-
           <button
             type="button"
             onClick={() => saveConsent(analytics, advertising)}
@@ -203,7 +205,6 @@ export default function CookieBanner({
           >
             Save preferences
           </button>
-
           <button
             type="button"
             onClick={() => saveConsent(true, true)}
