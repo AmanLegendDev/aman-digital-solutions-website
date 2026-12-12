@@ -77,6 +77,8 @@ export async function GET(request: NextRequest) {
       topSources,
       newReturningRows,
       sessionMetricRows,
+      pageEngagementRows,
+      conversionPageRows,
     ] = await Promise.all([
       AnalyticsEvent.aggregate([
         { $match: match },
@@ -180,6 +182,41 @@ export async function GET(request: NextRequest) {
         } },
         { $project: { _id: 0, sessions: 1, averageObservedDurationSeconds: { $round: ["$averageObservedDurationSeconds", 1] }, sessionsWithMultiplePageViews: 1, sessionsWithTenSecondSpan: 1 } },
       ]).allowDiskUse(true),
+      AnalyticsEvent.aggregate([
+        { $match: { ...match, eventName: "page_engagement" } },
+        { $group: {
+          _id: "$pagePath",
+          activeSeconds: { $sum: { $ifNull: ["$properties.active_seconds", 0] } },
+          eventCount: { $sum: 1 },
+          visitors: { $addToSet: "$visitorId" },
+        } },
+        { $project: {
+          _id: 0,
+          pagePath: "$_id",
+          activeSeconds: 1,
+          eventCount: 1,
+          visitors: { $size: "$visitors" },
+          averageSecondsPerRecordedVisit: { $round: [{ $divide: ["$activeSeconds", { $max: [1, "$eventCount"] }] }, 1] },
+        } },
+        { $sort: { activeSeconds: -1 } },
+        { $limit: 10 },
+      ]).allowDiskUse(true),
+      AnalyticsEvent.aggregate([
+        { $match: { ...match, eventName: { $in: ["contact_enquiry_submitted", "project_request_submitted"] } } },
+        { $group: {
+          _id: "$pagePath",
+          enquiries: { $sum: 1 },
+          visitors: { $addToSet: "$visitorId" },
+        } },
+        { $project: {
+          _id: 0,
+          pagePath: "$_id",
+          enquiries: 1,
+          visitors: { $size: "$visitors" },
+        } },
+        { $sort: { enquiries: -1 } },
+        { $limit: 10 },
+      ]).allowDiskUse(true),
     ]);
 
     const eventCounts = new Map(events.map((event: { eventName: string; count: number; visitors: number }) => [event.eventName, event]));
@@ -201,6 +238,8 @@ export async function GET(request: NextRequest) {
       topPages,
       events,
       topSources,
+      pageEngagement: pageEngagementRows,
+      conversionPages: conversionPageRows,
       newReturning: newReturningRows[0] ?? { newVisitors: 0, returningVisitors: 0 },
       sessionMetrics: sessionMetricRows[0] ?? {
         sessions: 0,
