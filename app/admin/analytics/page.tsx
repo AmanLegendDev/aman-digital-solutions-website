@@ -36,6 +36,8 @@ type AnalyticsData = {
   funnel: { step: string; eventName: string; count: number; visitors: number }[];
   pageEngagement: { pagePath: string; activeSeconds: number; eventCount: number; visitors: number; averageSecondsPerRecordedVisit: number }[];
   conversionPages: { pagePath: string; enquiries: number; visitors: number }[];
+  landingPages: { pagePath: string; sessions: number; visitors: number }[];
+  exitPages: { pagePath: string; sessions: number; visitors: number }[];
   comparison: {
     available: boolean;
     from: string | null;
@@ -321,6 +323,33 @@ export default function AdminAnalyticsPage() {
                 ))}
               </div>
             ) : <p className="text-xs text-white/35">No events recorded yet.</p>}
+          </section>
+
+          <section className="grid gap-5 xl:grid-cols-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Landing pages</h2>
+              <p className="mt-1 text-xs text-white/35">First recorded page view in each session</p>
+              {data.landingPages.length ? (
+                <div className="mt-5 space-y-4">{data.landingPages.map((page) => (
+                  <div key={page.pagePath} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                    <span className="truncate text-white/70">{page.pagePath}</span>
+                    <span className="text-right font-semibold tabular-nums text-white">{page.sessions} sessions<span className="block text-[9px] font-normal text-white/30">{page.visitors} visitors</span></span>
+                  </div>
+                ))}</div>
+              ) : <p className="mt-5 text-xs text-white/35">No session landing pages recorded yet.</p>}
+            </div>
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Exit pages</h2>
+              <p className="mt-1 text-xs text-white/35">Last recorded page view in each session</p>
+              {data.exitPages.length ? (
+                <div className="mt-5 space-y-4">{data.exitPages.map((page) => (
+                  <div key={page.pagePath} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                    <span className="truncate text-white/70">{page.pagePath}</span>
+                    <span className="text-right font-semibold tabular-nums text-white">{page.sessions} sessions<span className="block text-[9px] font-normal text-white/30">{page.visitors} visitors</span></span>
+                  </div>
+                ))}</div>
+              ) : <p className="mt-5 text-xs text-white/35">No session exit pages recorded yet.</p>}
+            </div>
           </section>
 
           <section className="grid gap-5 xl:grid-cols-2">
