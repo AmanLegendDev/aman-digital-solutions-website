@@ -75,7 +75,7 @@ export function hasOnlyAllowedAnalyticsProperties(
   eventName: (typeof ANALYTICS_EVENT_NAMES)[number],
   properties?: Record<string, string | number | boolean>
 ) {
-  if (!properties) return true;
+  if (!properties) return eventName !== "page_engagement" && eventName !== "scroll_depth";
   const allowed = allowedProperties[eventName];
   if (!Object.keys(properties).every((key) => allowed.includes(key))) return false;
 
