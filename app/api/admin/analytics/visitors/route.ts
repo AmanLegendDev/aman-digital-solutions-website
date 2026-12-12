@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MAX_RANGE_DAYS = 90;
+const MAX_RANGE_DAYS = 180;
 
 function getRange(request: NextRequest) {
   const now = new Date();
@@ -17,7 +17,7 @@ function getRange(request: NextRequest) {
   const to = params.get("to") ? new Date(params.get("to")!) : now;
   const requestedFrom = params.get("from")
     ? new Date(params.get("from")!)
-    : new Date(now.getTime() - 29 * DAY_MS);
+    : new Date(now.getTime() - 179 * DAY_MS);
   if (Number.isNaN(to.getTime()) || Number.isNaN(requestedFrom.getTime()) || requestedFrom >= to) {
     return null;
   }
@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
         lastSeen: { $max: "$createdAt" },
         sessions: { $addToSet: "$sessionId" },
         pageViews: { $sum: { $cond: [{ $eq: ["$eventName", "page_view"] }, 1, 0] } },
-        pages: { $addToSet: { $cond: [{ $eq: ["$eventName", "page_view"] }, "$pagePath", "$$REMOVE"] } },
+        pages: { $addToSet: { $cond: [{ $eq: ["$eventName", "page_view"] }, "$pagePath", null] } },
         enquiries: { $sum: { $cond: [{ $in: ["$eventName", ["contact_enquiry_submitted", "project_request_submitted"]] }, 1, 0] } },
         lastPage: { $first: "$pagePath" },
         lastEvent: { $first: "$eventName" },
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
       } },
       { $project: {
         _id: 0, visitorId: "$_id", firstSeen: 1, lastSeen: 1, pageViews: 1,
-        sessions: { $size: "$sessions" }, uniquePages: { $size: "$pages" },
+        sessions: { $size: "$sessions" }, uniquePages: { $size: { $filter: { input: "$pages", as: "page", cond: { $ne: ["$page", null] } } } },
         enquiries: 1, lastPage: 1, lastEvent: 1, source: { $ifNull: ["$source", "Direct / unknown"] },
       } },
       { $sort: { lastSeen: -1 } },
