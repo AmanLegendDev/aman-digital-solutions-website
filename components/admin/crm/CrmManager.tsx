@@ -56,9 +56,9 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
       <div className="rounded-xl border border-white/10 bg-white/[.03] px-4 py-2 text-xs text-white/55">Updated live from MongoDB</div>
     </div>
     <div className="grid gap-3 sm:grid-cols-3">
-      {[{label:"Total records",value:total,icon:UserRound},{label:"New / unread",value:fresh,icon:MessageCircle},{label:"Being handled",value:active,icon:Clock3}].map(card => {const Icon=card.icon;return <div key={card.label} className="rounded-2xl border border-[#FFC400]/20 bg-gradient-to-br from-[#332A0C] via-[#211D12] to-[#15171A] p-5 shadow-[0_8px_24px_rgba(0,0,0,.16)]"><div className="flex items-center justify-between text-xs text-white/45"><span>{card.label}</span><Icon size={16}/></div><p className="mt-3 text-3xl font-semibold tabular-nums">{card.value}</p></div>;})}
+      {[{label:"Total records",value:total,icon:UserRound},{label:"New / unread",value:fresh,icon:MessageCircle},{label:"Being handled",value:active,icon:Clock3}].map(card => {const Icon=card.icon;return <div key={card.label} className="relative min-h-[132px] overflow-hidden rounded-2xl border border-[#252525] bg-[#0B0B0B] p-5 shadow-[0_8px_24px_rgba(0,0,0,.16)]"><div className="flex items-center justify-between text-xs text-white/45"><span>{card.label}</span><Icon size={16}/></div><p className="mt-3 text-4xl font-black tracking-tight tabular-nums text-[#FFC400]">{card.value.toLocaleString("en-IN")}</p></div>;})}
     </div>
-    <div className="flex flex-col gap-3 rounded-2xl border border-[#FFC400]/20 bg-[#17191D] p-3 shadow-lg sm:flex-row">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#252525] bg-[#0B0B0B] p-3 shadow-lg sm:flex-row">
       <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3"><Search size={16} className="text-white/35"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name, email, phone, request..." className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-white/25"/></label>
       <select value={status} onChange={e=>setStatus(e.target.value)} className="h-11 rounded-xl border border-white/10 bg-[#171B20] px-3 text-sm text-white outline-none"><option value="all">All statuses</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select>
       <div className="flex items-center px-3 text-xs text-white/40">{filtered.length} of {total} records</div>
@@ -68,8 +68,8 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
         const person = isBooking ? item.fullName : item.name;
         const email = item.email;
         const phone = item.phone;
-        return <article key={String(item._id)} className="overflow-hidden rounded-2xl border border-[#FFC400]/20 bg-gradient-to-br from-[#242015] via-[#191B1F] to-[#15171A] shadow-[0_10px_30px_rgba(0,0,0,.18)]">
-          <div className="flex flex-col justify-between gap-4 border-b border-white/[.07] p-5 md:flex-row md:items-start">
+        return <article key={String(item._id)} className="overflow-hidden rounded-2xl border border-[#252525] bg-[#0B0B0B] shadow-[0_10px_30px_rgba(0,0,0,.18)] transition hover:border-[#FFC400]/30">
+          <div className="flex flex-col justify-between gap-4 border-b border-white/[.07] bg-gradient-to-r from-[#14171B] to-[#0B0B0B] p-5 md:flex-row md:items-start">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2"><h2 className="text-base font-semibold">{person || "Unnamed contact"}</h2><span className="rounded-full border border-[#FFC400]/30 bg-[#FFC400]/15 px-2.5 py-1 text-[10px] font-bold text-[#FFE18A]">{labels[item.status] || item.status}</span><button type="button" onClick={()=>setViewing(item)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#FFC400]/30 bg-[#FFC400]/10 px-3 text-[11px] font-semibold text-[#FFE18A] hover:bg-[#FFC400]/20"><Eye size={13}/> View all details</button>{isBooking && <span className="text-[10px] text-[#FFE18A]/70">{item.requestId}</span>}</div>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-white/50"><span className="inline-flex items-center gap-1.5"><Mail size={13}/>{email}</span>{phone && <a className="inline-flex items-center gap-1.5 hover:text-[#FFC400]" href={`tel:${phone}`}><Phone size={13}/>{phone}</a>}<span className="inline-flex items-center gap-1.5"><CalendarClock size={13}/>{dateLabel(item.createdAt)}</span></div>
