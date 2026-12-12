@@ -169,7 +169,7 @@ export default function CloudinaryImageUploader({
               </p>
 
               <p className="mt-1 truncate text-[11px] text-white/30">
-                {value.publicId || value.url}
+                {value.publicId ? "Cloudinary asset · " + value.publicId : "Uploaded image"}
               </p>
             </div>
 
