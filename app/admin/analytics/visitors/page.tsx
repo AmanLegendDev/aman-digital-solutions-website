@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, RefreshCw, Search, Users } from "lucide-react";
 
 type Visitor = {
@@ -39,18 +39,23 @@ export default function VisitorDirectoryPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const requestVersion = useRef(0);
 
-  const load = useCallback(async (targetPage = 0, append = false) => {
+  const load = useCallback(async (targetPage = 0, append = false, query = "") => {
+    const version = ++requestVersion.current;
     if (append) setLoadingMore(true);
     else setLoading(true);
     setError("");
 
     try {
-      const response = await fetch("/api/admin/analytics/visitors?page=" + targetPage, {
+      const params = new URLSearchParams({ page: String(targetPage) });
+      if (query) params.set("q", query);
+      const response = await fetch("/api/admin/analytics/visitors?" + params.toString(), {
         cache: "no-store",
         credentials: "same-origin",
       });
       const result = await response.json() as DirectoryResponse & { success?: boolean; error?: string };
+      if (version !== requestVersion.current) return;
       if (!response.ok || !result.success) throw new Error(result.error || "Could not load visitors.");
 
       setVisitors((current) => append ? [...current, ...result.visitors] : result.visitors);
@@ -58,25 +63,25 @@ export default function VisitorDirectoryPage() {
       setPage(result.page);
       setHasMore(result.hasMore);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load visitors.");
+      if (version === requestVersion.current) {
+        setError(err instanceof Error ? err.message : "Could not load visitors.");
+      }
     } finally {
-      setLoading(false);
-      setLoadingMore(false);
+      if (version === requestVersion.current) {
+        setLoading(false);
+        setLoadingMore(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    void load(0, false);
-  }, [load]);
+    const timeout = window.setTimeout(() => {
+      void load(0, false, search.trim());
+    }, 250);
+    return () => window.clearTimeout(timeout);
+  }, [load, search]);
 
-  const filteredVisitors = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) return visitors;
-    return visitors.filter((visitor) =>
-      [visitor.label || "", visitor.visitorId, visitor.source, visitor.lastPage]
-        .some((value) => value.toLowerCase().includes(query))
-    );
-  }, [search, visitors]);
+  const filteredVisitors = visitors;
 
   return (
     <main className="space-y-6">
@@ -91,7 +96,7 @@ export default function VisitorDirectoryPage() {
             Consent-based browser IDs, admin-assigned labels and recorded website activity. No identity guessing or fingerprinting.
           </p>
         </div>
-        <button onClick={() => void load(0, false)} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#FFC400]/25 px-4 py-2.5 text-xs font-semibold text-[#FFE18A] disabled:opacity-50">
+        <button onClick={() => void load(0, false, search.trim())} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-[#FFC400]/25 px-4 py-2.5 text-xs font-semibold text-[#FFE18A] disabled:opacity-50">
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh
         </button>
       </header>
@@ -126,15 +131,15 @@ export default function VisitorDirectoryPage() {
               <span className="text-sm tabular-nums text-white/70">{visitor.enquiries}</span>
               <span className="hidden items-center justify-between gap-2 text-[11px] text-white/40 sm:flex">{formatDate(visitor.lastSeen)} <ArrowUpRight size={13} /></span>
             </Link>
-          )) : !loading && <p className="p-10 text-center text-sm text-white/40">{search ? "No visitors match this search in the loaded pages." : "No consented visitor activity found in the retained window."}</p>}
+          )) : !loading && <p className="p-10 text-center text-sm text-white/40">{search ? "No visitors match this search across retained profiles." : "No consented visitor activity found in the retained window."}</p>}
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[11px] leading-5 text-white/30">
           Showing {visitors.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} visitor profiles. Events are retained for up to 180 days. Each visitor ID is random and remains unchanged when you edit its label.
         </p>
-        {hasMore && !search && (
-          <button type="button" onClick={() => void load(page + 1, true)} disabled={loadingMore} className="inline-flex items-center gap-2 rounded-xl border border-[#FFC400]/25 bg-[#FFC400]/10 px-4 py-2.5 text-xs font-semibold text-[#FFE18A] disabled:opacity-50">
+        {hasMore && (
+          <button type="button" onClick={() => void load(page + 1, true, search.trim())} disabled={loadingMore} className="inline-flex items-center gap-2 rounded-xl border border-[#FFC400]/25 bg-[#FFC400]/10 px-4 py-2.5 text-xs font-semibold text-[#FFE18A] disabled:opacity-50">
             <RefreshCw size={13} className={loadingMore ? "animate-spin" : ""} /> Load more visitors
           </button>
         )}
