@@ -530,9 +530,7 @@ export default function ProjectAdminCard({
                         Overview
                       </p>
 
-                      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                        {project.overview}
-                      </p>
+                      <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.overview }} />
                     </div>
 
                     {project.challenge && (
@@ -541,11 +539,7 @@ export default function ProjectAdminCard({
                           Challenge
                         </p>
 
-                        <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                          {
-                            project.challenge
-                          }
-                        </p>
+                        <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.challenge }} />
                       </div>
                     )}
 
@@ -555,11 +549,7 @@ export default function ProjectAdminCard({
                           Solution
                         </p>
 
-                        <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                          {
-                            project.solution
-                          }
-                        </p>
+                        <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.solution }} />
                       </div>
                     )}
                   </div>
