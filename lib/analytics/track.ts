@@ -1,4 +1,7 @@
-import { COOKIE_CONSENT_KEY } from "../cookies/consent";
+import {
+  COOKIE_CONSENT_KEY,
+  parseCookieConsent,
+} from "../cookies/consent";
 
 export const ANALYTICS_EVENTS = [
   "page_view",
@@ -37,9 +40,9 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   service_view: ["service_slug", "page_path"],
   project_view: ["project_slug", "page_path"],
   blog_view: ["blog_slug", "page_path"],
-  start_project_click: ["link_text", "click_location", "page_path"],
+  start_project_click: ["click_location", "page_path"],
   project_request_submitted: ["form_type", "page_path", "offer_claimed"],
-  service_card_click: ["service_slug", "link_text", "page_path"],
+  service_card_click: ["service_slug", "page_path"],
   phone_click: ["click_location", "page_path"],
   whatsapp_click: ["click_location", "page_path"],
   email_click: ["click_location", "page_path"],
@@ -52,7 +55,7 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   ],
   ami_action_click: ["action_type", "action_label", "page_path"],
   contact_enquiry_submitted: ["form_type", "page_path"],
-  navigation_click: ["link_text", "destination_path", "page_path"],
+  navigation_click: ["destination_path", "page_path"],
   outbound_click: ["outbound_domain", "page_path"],
   file_download: ["file_extension", "page_path"],
   scroll_depth: ["percent_scrolled", "page_path"],
@@ -60,14 +63,11 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
 
 /**
  * Build a small, allow-listed dataLayer event.
- *
- * Only non-sensitive dimensions are accepted. In particular, message text,
- * names, email addresses, phone numbers and form field values are never
- * forwarded to analytics.
+ * Never forward message text, names, emails, phone numbers or form values.
  */
 export function buildAnalyticsEvent(
   eventName: AnalyticsEventName,
-  params: AnalyticsParams = {},
+  params: AnalyticsParams = {}
 ): AnalyticsEvent {
   const event: AnalyticsEvent = { event: eventName };
 
@@ -94,54 +94,55 @@ export function buildAnalyticsEvent(
 }
 
 /**
- * Push an event to Google Tag Manager only after optional analytics consent.
- * A missing browser environment, rejected consent or unavailable storage is
- * treated as opt-out rather than allowing tracking by default.
+ * Push an event to GTM only when analytics consent is explicitly enabled.
+ * Advertising consent remains independent from analytics consent.
  */
 export function trackEvent(
   eventName: AnalyticsEventName,
-  params: AnalyticsParams = {},
+  params: AnalyticsParams = {}
 ): boolean {
   if (typeof window === "undefined") return false;
 
   try {
-    if (window.localStorage.getItem(COOKIE_CONSENT_KEY) !== "accepted") {
-      return false;
-    }
+    const consent = parseCookieConsent(
+      window.localStorage.getItem(COOKIE_CONSENT_KEY)
+    );
+    if (!consent?.analytics) return false;
 
     const target = window as Window & {
       dataLayer?: Array<unknown>;
       gtag?: (...args: unknown[]) => void;
-      __ADS_ANALYTICS_CONSENT_QUEUED?: boolean;
+      __ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED?: boolean;
     };
 
     target.dataLayer = target.dataLayer || [];
+    target.gtag =
+      target.gtag ||
+      function gtag() {
+        target.dataLayer?.push(arguments);
+      };
 
-    // Queue consent mode before the first event in case GTM has not loaded yet.
-    target.gtag = target.gtag || function gtag() {
-      target.dataLayer?.push(arguments);
-    };
-
-    if (!target.__ADS_ANALYTICS_CONSENT_QUEUED) {
+    if (!target.__ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED) {
       target.gtag("consent", "default", {
         analytics_storage: "denied",
         ad_storage: "denied",
         ad_user_data: "denied",
         ad_personalization: "denied",
       });
-      target.gtag("consent", "update", {
-        analytics_storage: "granted",
-        ad_storage: "granted",
-        ad_user_data: "granted",
-        ad_personalization: "granted",
-      });
-      target.__ADS_ANALYTICS_CONSENT_QUEUED = true;
+      target.__ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED = true;
     }
 
-    target.dataLayer.push(buildAnalyticsEvent(eventName, params));
+    target.gtag("consent", "update", {
+      analytics_storage: "granted",
+      ad_storage: consent.advertising ? "granted" : "denied",
+      ad_user_data: consent.advertising ? "granted" : "denied",
+      ad_personalization: consent.advertising ? "granted" : "denied",
+    });
 
+    target.dataLayer.push(buildAnalyticsEvent(eventName, params));
     return true;
   } catch {
+    // Storage unavailable or invalid: fail closed and do not track.
     return false;
   }
 }

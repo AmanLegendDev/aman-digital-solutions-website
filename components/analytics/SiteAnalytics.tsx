@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import {
   COOKIE_CONSENT_CHANGE_EVENT,
   COOKIE_CONSENT_KEY,
-  isCookieConsent,
+  parseCookieConsent,
   type CookieConsent,
 } from "@/lib/cookies/consent";
 
@@ -28,12 +28,15 @@ function validMetaPixelId(value?: string) {
   return Boolean(value && /^\d+$/.test(value));
 }
 
-function getGoogleTagManagerScript(id: string) {
+function getGoogleTagManagerScript(id: string, consent: CookieConsent) {
+  const analytics = consent.analytics ? "granted" : "denied";
+  const advertising = consent.advertising ? "granted" : "denied";
+
   return [
     "window.dataLayer = window.dataLayer || [];",
     "window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};",
     "window.gtag('consent', 'default', {analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",
-    "window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});",
+    `window.gtag('consent', 'update', {analytics_storage:'${analytics}',ad_storage:'${advertising}',ad_user_data:'${advertising}',ad_personalization:'${advertising}'});`,
     "(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer'," +
       JSON.stringify(id) +
       ");",
@@ -45,9 +48,11 @@ function getGoogleAnalyticsScript(id: string) {
     "window.dataLayer = window.dataLayer || [];",
     "window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};",
     "window.gtag('consent', 'default', {analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",
-    "window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted'});",
+    "window.gtag('consent', 'update', {analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});",
     "window.gtag('js', new Date());",
-    "window.gtag('config', " + JSON.stringify(id) + ", {anonymize_ip:true});",
+    "window.gtag('config', " +
+      JSON.stringify(id) +
+      ", {anonymize_ip:true,send_page_view:false});",
     "var analyticsScript=document.createElement('script');",
     "analyticsScript.async=true;",
     "analyticsScript.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(" +
@@ -59,10 +64,20 @@ function getGoogleAnalyticsScript(id: string) {
 
 function getMetaPixelScript(id: string) {
   return [
+    "try {",
+    "var savedConsent = JSON.parse(window.localStorage.getItem('ads-cookie-consent') || 'null');",
+    "if (savedConsent && savedConsent.version === 1 && savedConsent.necessary === true && savedConsent.advertising === true) {",
+    "if (!window.__ADS_META_PIXEL_INITIALIZED) {",
     "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');",
-    "fbq('consent','grant');",
     "fbq('init'," + JSON.stringify(id) + ");",
     "fbq('track','PageView');",
+    "window.__ADS_META_PIXEL_INITIALIZED = true;",
+    "}",
+    "fbq('consent','grant');",
+    "} else if (window.fbq) {",
+    "fbq('consent','revoke');",
+    "}",
+    "} catch (_) { if (window.fbq) fbq('consent','revoke'); }",
   ].join("\n");
 }
 
@@ -74,57 +89,31 @@ export default function SiteAnalytics({
   const [consent, setConsent] = useState<CookieConsent | null>(null);
 
   useEffect(() => {
-    try {
-      const storedConsent = window.localStorage.getItem(
-        COOKIE_CONSENT_KEY
-      );
-
-      setConsent(
-        isCookieConsent(storedConsent) ? storedConsent : null
-      );
-    } catch {
-      setConsent(null);
-    }
-
-    const handleConsentChange = (event: Event) => {
-      const nextConsent = (event as CustomEvent<CookieConsent>).detail;
-      if (isCookieConsent(nextConsent)) setConsent(nextConsent);
+    const readConsent = () => {
+      try {
+        setConsent(
+          parseCookieConsent(
+            window.localStorage.getItem(COOKIE_CONSENT_KEY)
+          )
+        );
+      } catch {
+        setConsent(null);
+      }
     };
 
-    window.addEventListener(
-      COOKIE_CONSENT_CHANGE_EVENT,
-      handleConsentChange
-    );
+    readConsent();
+
+    // The event is only a notification. Saved, validated storage is the
+    // source of truth; never trust event.detail as proof of consent.
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
 
     return () => {
-      window.removeEventListener(
-        COOKIE_CONSENT_CHANGE_EVENT,
-        handleConsentChange
-      );
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
     };
   }, []);
 
   useEffect(() => {
-    if (consent !== "accepted") return;
-
-    const win = window as Window & {
-      gtag?: (...args: unknown[]) => void;
-      fbq?: (...args: unknown[]) => void;
-    };
-
-    // Re-grant consent when a visitor changes their choice after rejecting.
-    win.gtag?.("consent", "update", {
-      analytics_storage: "granted",
-      ad_storage: "granted",
-      ad_user_data: "granted",
-      ad_personalization: "granted",
-    });
-
-    win.fbq?.("consent", "grant");
-  }, [consent]);
-
-  useEffect(() => {
-    if (consent !== "rejected") return;
+    if (!consent) return;
 
     const win = window as Window & {
       gtag?: (...args: unknown[]) => void;
@@ -132,17 +121,20 @@ export default function SiteAnalytics({
     };
 
     win.gtag?.("consent", "update", {
-      analytics_storage: "denied",
-      ad_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
+      analytics_storage: consent.analytics ? "granted" : "denied",
+      ad_storage: consent.advertising ? "granted" : "denied",
+      ad_user_data: consent.advertising ? "granted" : "denied",
+      ad_personalization: consent.advertising ? "granted" : "denied",
     });
 
-    win.fbq?.("consent", "revoke");
+    // Meta Pixel is controlled only by advertising consent. The global
+    // pixel may remain loaded after revocation, but must stop tracking.
+    if (consent.advertising) {
+      win.fbq?.("consent", "grant");
+    } else {
+      win.fbq?.("consent", "revoke");
+    }
   }, [consent]);
-
-  // No optional provider is initialised before explicit acceptance.
-  if (consent !== "accepted") return null;
 
   const gaId = validGoogleAnalyticsId(googleAnalyticsId)
     ? googleAnalyticsId!.trim()
@@ -154,13 +146,16 @@ export default function SiteAnalytics({
     ? facebookPixelId!.trim()
     : undefined;
 
-  const shouldLoadDirectGA = Boolean(gaId) && !gtmId;
+  if (!consent) return null;
+
+  const hasOptionalConsent = consent.analytics || consent.advertising;
+  const shouldLoadDirectGA = Boolean(gaId) && !gtmId && consent.analytics;
 
   return (
     <>
-      {gtmId ? (
+      {gtmId && hasOptionalConsent ? (
         <Script id="google-tag-manager" strategy="afterInteractive">
-          {getGoogleTagManagerScript(gtmId)}
+          {getGoogleTagManagerScript(gtmId, consent)}
         </Script>
       ) : null}
 
@@ -170,7 +165,7 @@ export default function SiteAnalytics({
         </Script>
       ) : null}
 
-      {pixelId ? (
+      {pixelId && consent.advertising ? (
         <Script id="facebook-pixel" strategy="afterInteractive">
           {getMetaPixelScript(pixelId)}
         </Script>
