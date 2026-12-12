@@ -159,10 +159,12 @@ export default function ContactForm() {
          SUCCESS
       =============================================== */
 
-      trackEvent("contact_enquiry_submitted", {
-        form_type: "contact_enquiry",
-        page_path: window.location.pathname,
-      });
+      if (result.recorded) {
+        trackEvent("contact_enquiry_submitted", {
+          form_type: "contact_enquiry",
+          page_path: window.location.pathname,
+        });
+      }
 
       form.reset();
 
