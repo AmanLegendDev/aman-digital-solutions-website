@@ -49,6 +49,7 @@ type Profile = {
   pageViews: number;
   uniquePages: number;
   enquiries: number;
+  activeSeconds: number;
   pages: string[];
 };
 
@@ -199,6 +200,7 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
     { label: "Sessions", value: profile.sessions, icon: Route },
     { label: "Unique pages", value: profile.uniquePages, icon: Users },
     { label: "Enquiries", value: profile.enquiries, icon: MousePointerClick },
+    { label: "Estimated active time", value: profile.activeSeconds, icon: Clock3 },
   ];
 
   return (
@@ -230,7 +232,7 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
         {metrics.map(({ label, value, icon: Icon }) => (
           <div key={label} className="rounded-2xl border border-white/[.08] bg-[#11161C] p-4">
             <div className="flex items-center justify-between text-white/40"><span className="text-xs">{label}</span><Icon size={15} className="text-[#FFC400]" /></div>
-            <p className="mt-3 text-2xl font-bold tabular-nums text-white">{value.toLocaleString("en-IN")}</p>
+            <p className="mt-3 text-2xl font-bold tabular-nums text-white">{label === "Estimated active time" ? duration(value) : value.toLocaleString("en-IN")}</p>
           </div>
         ))}
       </section>
