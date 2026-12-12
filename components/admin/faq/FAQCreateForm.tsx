@@ -359,7 +359,7 @@ const {
 
       {/* PUBLISH */}
       <Section
-        number="04"
+        number="06"
         title="Publishing"
         description="Control visibility and the position of this FAQ wherever the CMS displays it."
       >
