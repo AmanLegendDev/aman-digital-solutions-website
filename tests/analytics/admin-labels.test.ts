@@ -18,6 +18,7 @@ test("accepts and trims an administrator-assigned visitor label", () => {
 test("rejects email addresses, phone numbers and URLs as visitor labels", () => {
   for (const label of [
     "customer@example.com",
+    "Lead name: customer@example.com",
     "+91 98765 43210",
     "https://example.com",
   ]) {
