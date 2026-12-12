@@ -6,6 +6,7 @@ import { connectDB } from "@/lib/db/connect";
 
 import Project from "@/models/Project";
 import Service from "@/models/Service";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
 import ProjectAdminList from "@/components/admin/projects/ProjectAdminList";
 import type { AdminProjectData } from "@/components/admin/projects/ProjectAdminCard";
@@ -100,13 +101,13 @@ const projects =
         project.shortDescription,
 
       overview:
-        project.overview,
+        sanitizeBlogContent(project.overview || "").html,
 
       challenge:
-        project.challenge || undefined,
+        project.challenge ? sanitizeBlogContent(project.challenge).html : undefined,
 
       solution:
-        project.solution || undefined,
+        project.solution ? sanitizeBlogContent(project.solution).html : undefined,
 
       features:
         (project.features || []).map(
