@@ -21,6 +21,7 @@ type ContactActionResult =
   | {
       success: true;
       message: string;
+      recorded: boolean;
     }
   | {
       success: false;
@@ -318,6 +319,7 @@ export async function createContactEnquiry(
       // Pretend success so bots do not learn they were detected.
       return {
         success: true,
+        recorded: false,
         message:
           "Your project enquiry has been sent successfully.",
       };
@@ -497,6 +499,7 @@ export async function createContactEnquiry(
 
     return {
       success: true,
+      recorded: true,
       message:
         "Your project enquiry has been sent successfully.",
     };
