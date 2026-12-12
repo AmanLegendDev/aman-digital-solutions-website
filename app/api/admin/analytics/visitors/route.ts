@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       }
 
       const cursorValue = request.nextUrl.searchParams.get("cursor");
-      let eventMatch = match;
+      let cursorCondition: Record<string, unknown> | null = null;
 
       if (cursorValue) {
         const [dateValue, idValue] = cursorValue.split("~");
@@ -75,14 +75,16 @@ export async function GET(request: NextRequest) {
         ) {
           return NextResponse.json({ success: false, error: "Invalid activity cursor." }, { status: 400 });
         }
-        eventMatch = {
-          ...match,
+        cursorCondition = {
           $or: [
             { createdAt: { $gt: cursorDate } },
             { createdAt: cursorDate, _id: { $gt: new mongoose.Types.ObjectId(idValue) } },
           ],
         };
       }
+      const eventMatch = cursorCondition
+        ? { ...match, $or: cursorCondition.$or }
+        : match;
 
       const [summaryRows, sessionRows, eventCount, labelRecord, eventRows] = await Promise.all([
         AnalyticsEvent.aggregate([
