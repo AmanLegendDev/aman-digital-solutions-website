@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
       }
 
       const cursorValue = request.nextUrl.searchParams.get("cursor");
-      let eventMatch: Record<string, unknown> = { ...match };
+      let eventMatch = match;
 
       if (cursorValue) {
         const [dateValue, idValue] = cursorValue.split("~");
@@ -239,7 +239,7 @@ export async function GET(request: NextRequest) {
     const labels = await AnalyticsVisitorLabel.find({
       visitorId: { $in: visitors.map((visitor: { visitorId: string }) => visitor.visitorId) },
     }).select({ _id: 0, visitorId: 1, label: 1 }).lean();
-    const labelByVisitor = new Map(labels.map((item) => [item.visitorId, item.label]));
+    const labelByVisitor = new Map<string, string>(labels.map((item) => [item.visitorId, item.label] as const));
 
     return NextResponse.json({
       success: true,
