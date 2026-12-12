@@ -26,7 +26,7 @@ function dateTime(value: string) {
   return new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium" });
 }
 
-export default function AnonymousVisitorProfilePage({ params }: { params: { visitorId: string } }) {
+export default function AnonymousVisitorProfilePage({ params }: { params: Promise<{ visitorId: string }> }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,15 +35,15 @@ export default function AnonymousVisitorProfilePage({ params }: { params: { visi
   useEffect(() => {
     async function load() {
       try {
-        const response = await fetch("/api/admin/analytics/visitors?visitorId=" + encodeURIComponent(params.visitorId), { cache: "no-store" });
+        const { visitorId } = await params;\n        const response = await fetch("/api/admin/analytics/visitors?visitorId=" + encodeURIComponent(visitorId), { cache: "no-store" });
         const result = await response.json();
         if (!response.ok || !result.success) throw new Error(result.error || "Could not load visitor.");
         setProfile(result.visitor);
         setEvents(result.events || []);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Could not load visitor.");
+        if (active) setError(err instanceof Error ? err.message : "Could not load visitor.");
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     void load();
@@ -66,7 +66,7 @@ export default function AnonymousVisitorProfilePage({ params }: { params: { visi
         <Link href="/admin/analytics/visitors" className="mb-5 inline-flex items-center gap-2 text-xs text-white/45 hover:text-[#FFC400]"><ArrowLeft size={14}/> All visitors</Link>
         <p className="text-[10px] font-semibold uppercase tracking-[.22em] text-[#FFC400]">Anonymous visitor profile</p>
         <h1 className="mt-2 break-all font-mono text-xl font-bold text-white sm:text-2xl">{profile.visitorId}</h1>
-        <p className="mt-2 text-xs text-white/40">First seen: {dateTime(profile.firstSeen)} · Last seen: {dateTime(profile.lastSeen)}</p>
+        <p className="mt-2 text-xs text-white/40">First activity in retained window: {dateTime(profile.firstSeen)} · Last seen: {dateTime(profile.lastSeen)}</p>
       </header>
 
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
