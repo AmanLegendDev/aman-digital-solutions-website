@@ -13,7 +13,6 @@ const AnalyticsVisitorLabelSchema = new Schema<IAnalyticsVisitorLabel>(
       type: String,
       required: true,
       unique: true,
-      index: true,
       maxlength: 36,
     },
     label: {
