@@ -18,6 +18,7 @@ import Footer from "@/components/agency/footer/Footer";
 import ReviewsSection from "@/components/agency/reviews/ReviewsSection";
 
 import FAQ from "@/models/FAQ";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import { connectDB } from "@/lib/db/connect";
 
 
@@ -200,7 +201,7 @@ export default async function HomePage() {
                   "Answer",
 
                 text:
-                  faq.answer.trim(),
+                  sanitizeBlogContent(faq.answer.trim()).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
               },
             })),
         }
