@@ -17,8 +17,8 @@ const imageSchema = z.object({
 });
 
 const businessHourSchema = z.object({
-  day: z.string().trim().min(1),
-  isOpen: z.boolean(),
+  day: z.string().trim().optional().default(""),
+  isOpen: z.boolean().optional().default(true),
   openTime: z.string().trim().optional(),
   closeTime: z.string().trim().optional(),
 });
@@ -62,9 +62,9 @@ export const siteSettingsSchema =
       .max(1000)
       .optional(),
 
-    logo: imageSchema.optional(),
+    logo: imageSchema.nullable().optional(),
 
-    favicon: imageSchema.optional(),
+    favicon: imageSchema.nullable().optional(),
 
     contact: contactSchema.optional().default({}),
 
@@ -86,8 +86,7 @@ export const siteSettingsSchema =
       .trim()
       .optional(),
 
-    defaultOgImage:
-      imageSchema.optional(),
+    defaultOgImage: imageSchema.nullable().optional(),
 
     footerText: z
       .string()
@@ -154,10 +153,10 @@ export const siteSettingsSchema =
       .max(160)
       .optional(),
 
-    defaultCanonicalBaseUrl: z
-      .string()
-      .trim()
-      .url(),
+    defaultCanonicalBaseUrl: z.preprocess(
+      (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+      z.string().trim().url().optional().default("https://www.amandigitalsolutions.com")
+    ),
   });
 
 export type SiteSettingsInput =
