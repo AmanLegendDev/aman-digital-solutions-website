@@ -17,6 +17,7 @@ export type FAQData = {
   slug: string;
 
   answer: string;
+  answerHtml?: string;
 
   category?: string;
 
