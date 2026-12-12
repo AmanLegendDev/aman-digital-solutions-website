@@ -38,6 +38,8 @@ type AnalyticsData = {
   conversionPages: { pagePath: string; enquiries: number; visitors: number }[];
   landingPages: { pagePath: string; sessions: number; visitors: number }[];
   exitPages: { pagePath: string; sessions: number; visitors: number }[];
+  scrollDepth: { percentScrolled: number; events: number; visitors: number; pages: number }[];
+  contentViews: { type: string; slug: string; views: number; visitors: number }[];
   comparison: {
     available: boolean;
     from: string | null;
@@ -308,6 +310,41 @@ export default function AdminAnalyticsPage() {
                   ))}
                 </div>
               ) : <p className="text-xs text-white/35">No page views recorded yet.</p>}
+            </div>
+          </section>
+
+          <section className="grid gap-5 xl:grid-cols-2">
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Scroll depth</h2>
+              <p className="mt-1 text-xs text-white/35">Visitors reaching each recorded page milestone</p>
+              {data.scrollDepth.length ? (
+                <div className="mt-5 space-y-4">
+                  {data.scrollDepth.map((item) => (
+                    <div key={item.percentScrolled} className="grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                      <span className="font-bold tabular-nums text-[#FFE18A]">{item.percentScrolled}%</span>
+                      <div className="h-2 overflow-hidden rounded-full bg-white/[.07]"><div className="h-full rounded-full bg-[#FFC400]/75" style={{ width: Math.min(100, item.visitors / Math.max(1, data.totals.visitors) * 100) + "%" }} /></div>
+                      <span className="text-right font-semibold tabular-nums text-white">{item.visitors}<span className="block text-[9px] font-normal text-white/30">{item.events} events</span></span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="mt-5 text-xs text-white/35">No scroll milestones recorded yet.</p>}
+              <p className="mt-5 text-[10px] leading-5 text-white/30">A visitor may generate multiple milestone events on different pages. Counts show distinct visitors per milestone, not a single-page completion rate.</p>
+            </div>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-[#11161C] p-5 sm:p-6">
+              <h2 className="font-bold text-white">Service, project & blog interest</h2>
+              <p className="mt-1 text-xs text-white/35">Detail-page views by recorded content slug</p>
+              {data.contentViews.length ? (
+                <div className="mt-5 space-y-3">
+                  {data.contentViews.map((item) => (
+                    <div key={item.type + item.slug} className="grid grid-cols-[54px_minmax(0,1fr)_auto] items-center gap-3 text-xs">
+                      <span className="rounded-md bg-white/[.05] px-2 py-1 text-center text-[9px] uppercase text-white/50">{item.type}</span>
+                      <span className="truncate text-white/70">{item.slug}</span>
+                      <span className="text-right font-semibold tabular-nums text-white">{item.views}<span className="block text-[9px] font-normal text-white/30">{item.visitors} visitors</span></span>
+                    </div>
+                  ))}
+                </div>
+              ) : <p className="mt-5 text-xs text-white/35">No service, project or blog detail views recorded yet.</p>}
             </div>
           </section>
 
