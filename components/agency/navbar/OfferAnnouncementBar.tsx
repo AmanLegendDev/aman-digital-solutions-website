@@ -14,7 +14,15 @@ function formatPrice(price?: number) {
 }
 
 function readableContent(value?: string) {
-  return (value ?? "").replace(/<br\\s*\\/?\\s*>/gi, "\\n").replace(/<\\/(p|h[1-6]|li)>/gi, "\\n").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+  return (value ?? "")
+    .replace(/<br\s*\/?\s*>/gi, "\n")
+    .replace(/<\/(p|h[1-6]|li)>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
 }
 
 export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
