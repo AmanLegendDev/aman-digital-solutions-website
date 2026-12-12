@@ -20,6 +20,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "outbound_click",
   "file_download",
   "scroll_depth",
+  "page_engagement",
 ] as const;
 
 const safeText = z.string().trim().min(1).max(100);
@@ -66,6 +67,7 @@ const allowedProperties: Record<(typeof ANALYTICS_EVENT_NAMES)[number], string[]
   outbound_click: ["outbound_domain"],
   file_download: ["file_extension"],
   scroll_depth: ["percent_scrolled"],
+  page_engagement: ["active_seconds"],
 };
 
 export function hasOnlyAllowedAnalyticsProperties(
