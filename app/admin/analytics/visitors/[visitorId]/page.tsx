@@ -33,6 +33,7 @@ type SessionSummary = {
   lastSeen: string;
   events: number;
   pageViews: number;
+  activeSeconds: number;
   entryPage: string;
   exitPage: string;
   source?: string;
@@ -246,15 +247,17 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
         <div className="mb-5 flex items-center justify-between gap-3"><div><h2 className="font-bold text-white">Sessions</h2><p className="mt-1 text-xs text-white/35">Latest {sessions.length} sessions · up to 100 shown</p></div><Route size={18} className="text-[#FFC400]" /></div>
         {sessions.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-xs">
-              <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/35"><th className="pb-3 pr-4">Session</th><th className="pb-3 pr-4">Start</th><th className="pb-3 pr-4">Observed span</th><th className="pb-3 pr-4">Entry page</th><th className="pb-3 pr-4">Exit page</th><th className="pb-3">Events</th></tr></thead>
+            <table className="w-full min-w-[820px] text-left text-xs">
+              <thead><tr className="border-b border-white/10 text-[10px] uppercase tracking-wider text-white/35"><th className="pb-3 pr-4">Session</th><th className="pb-3 pr-4">Start</th><th className="pb-3 pr-4">Observed span</th><th className="pb-3 pr-4">Active estimate</th><th className="pb-3 pr-4">Entry page</th><th className="pb-3 pr-4">Exit page</th><th className="pb-3 pr-4">Source</th><th className="pb-3">Events</th></tr></thead>
               <tbody>{sessions.map((item) => (
                 <tr key={item.sessionId} className="border-b border-white/[.05] last:border-0">
                   <td className="py-3 pr-4 font-mono text-[#FFE18A]/75">{item.sessionId.slice(0, 8)}…</td>
                   <td className="py-3 pr-4 whitespace-nowrap text-white/55">{dateTime(item.firstSeen)}</td>
                   <td className="py-3 pr-4 text-white/65">{duration(item.observedDurationSeconds)}</td>
+                  <td className="py-3 pr-4 text-[#FFE18A]/75">{duration(item.activeSeconds)}</td>
                   <td className="max-w-[160px] truncate py-3 pr-4 font-mono text-white/55">{item.entryPage}</td>
                   <td className="max-w-[160px] truncate py-3 pr-4 font-mono text-white/55">{item.exitPage}</td>
+                  <td className="max-w-[160px] truncate py-3 pr-4 text-white/45">{item.source || "Direct / unknown"}</td>
                   <td className="py-3 text-white/65">{item.events} <span className="text-white/30">/ {item.pageViews} views</span></td>
                 </tr>
               ))}</tbody>
