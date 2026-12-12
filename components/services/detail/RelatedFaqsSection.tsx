@@ -13,6 +13,7 @@ export type RelatedFaqData = {
   question: string;
   slug: string;
   answer: string;
+  answerHtml?: string;
 };
 
 type RelatedFaqsSectionProps = {
@@ -148,9 +149,10 @@ export default function RelatedFaqsSection({
                   <div className="min-h-0 overflow-hidden">
                     <div className="border-t border-white/[0.06] px-5 pb-6 pt-5 sm:px-6">
                       <div className="sm:pl-8">
-                        <p className="max-w-3xl text-xs leading-7 text-neutral-500">
-                          {faq.answer}
-                        </p>
+                        <div
+                          className="max-w-3xl text-xs leading-7 text-neutral-500 [&_p]:mb-3 [&_p:last-child]:mb-0 [&_h2]:mt-4 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-3 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white"
+                          dangerouslySetInnerHTML={{ __html: faq.answerHtml || faq.answer }}
+                        />
 
                         {/* FAQ DETAIL LINK */}
                         <Link
