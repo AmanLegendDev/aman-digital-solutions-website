@@ -26,7 +26,7 @@ const richFields: Record<AdminContentType, string[]> = {
   locations: ["description"],
   offers: ["description", "termsAndConditions"],
   pricing: [],
-  testimonials: ["quote"],
+  testimonials: [],
 };
 
 const imageFields = ["image", "coverImage", "cardImage", "heroImage", "ogImage"];
