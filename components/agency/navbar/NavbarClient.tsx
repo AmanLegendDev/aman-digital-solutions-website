@@ -84,11 +84,11 @@ export default function NavbarClient({ siteName, tagline, logoUrl, logoAlt, what
     try { window.localStorage.setItem(offerDismissKey, "1"); } catch { /* Storage may be unavailable. */ }
   }
 
-  const showOffer = pathname === "/" && offer && offerReady && offerVisible;
+  const showOffer = pathname === "/" && Boolean(offer) && offerReady && offerVisible;
 
   return (
     <>
-      {showOffer && <OfferAnnouncementBar offer={offer} onDismiss={dismissOffer} />}
+      {showOffer && offer && <OfferAnnouncementBar offer={offer} onDismiss={dismissOffer} />}
 
       <header className={["fixed left-1/2 top-3 z-50 w-[calc(100%-1.25rem)] -translate-x-1/2 sm:top-4 sm:w-[calc(100%-2rem)]", "transition-[top] duration-300"].join(" ")}>
         <DesktopNav scrolled={scrolled} siteName={siteName} tagline={tagline} logoUrl={logoUrl} logoAlt={logoAlt} whatsappUrl={whatsappUrl} services={services} />
