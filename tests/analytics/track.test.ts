@@ -1,9 +1,57 @@
+
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildAnalyticsEvent, trackEvent } from "../../lib/analytics/track";
+import {
+  buildAnalyticsEvent,
+  trackEvent,
+} from "../../lib/analytics/track";
 
-test("builds a GTM dataLayer event with only allow-listed dimensions", () => {
+function withMockWindow(
+  storedConsent: string | null,
+  callback: (queue: unknown[]) => void
+) {
+  const originalWindow = globalThis.window;
+  const queue: unknown[] = [];
+
+  const fakeWindow = {
+    localStorage: {
+      getItem: () => storedConsent,
+    },
+    dataLayer: queue,
+  };
+
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    writable: true,
+    value: fakeWindow,
+  });
+
+  try {
+    callback(queue);
+  } finally {
+    if (originalWindow) {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        writable: true,
+        value: originalWindow,
+      });
+    } else {
+      delete (globalThis as unknown as { window?: Window }).window;
+    }
+  }
+}
+
+function consent(analytics: boolean, advertising: boolean) {
+  return JSON.stringify({
+    version: 1,
+    necessary: true,
+    analytics,
+    advertising,
+  });
+}
+
+test("builds a GTM event with only allow-listed dimensions", () => {
   const event = buildAnalyticsEvent("ami_message_sent", {
     message_length_bucket: "51-150",
     conversation_message_count: 4,
@@ -54,64 +102,109 @@ test("preserves a boolean offer-claim dimension", () => {
   });
 });
 
+test("does not enqueue analytics when analytics consent is disabled", () => {
+  withMockWindow(consent(false, true), (queue) => {
+    assert.equal(
+      trackEvent("page_view", { page_path: "/" }),
+      false
+    );
 
-test("does not enqueue analytics before optional-cookie consent", () => {
-  const originalWindow = globalThis.window;
-  const queue: unknown[] = [];
-  const fakeWindow = {
-    localStorage: { getItem: () => "rejected" },
-    dataLayer: queue,
-  };
-
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    writable: true,
-    value: fakeWindow,
-  });
-
-  try {
-    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
     assert.equal(queue.length, 0);
-  } finally {
-    if (originalWindow) {
-      Object.defineProperty(globalThis, "window", {
-        configurable: true,
-        writable: true,
-        value: originalWindow,
-      });
-    } else {
-      delete (globalThis as unknown as { window?: Window }).window;
-    }
-  }
+  });
 });
 
-test("enqueues analytics after optional-cookie consent", () => {
-  const originalWindow = globalThis.window;
-  const queue: Array<Record<string, unknown>> = [];
-  const fakeWindow = {
-    localStorage: { getItem: () => "accepted" },
-    dataLayer: queue,
-  };
+test("does not enqueue analytics when consent is missing", () => {
+  withMockWindow(null, (queue) => {
+    assert.equal(
+      trackEvent("page_view", { page_path: "/" }),
+      false
+    );
 
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    writable: true,
-    value: fakeWindow,
+    assert.equal(queue.length, 0);
+  });
+});
+
+test("does not enqueue analytics for legacy consent values", () => {
+  withMockWindow("accepted", (queue) => {
+    assert.equal(
+      trackEvent("page_view", { page_path: "/" }),
+      false
+    );
+
+    assert.equal(queue.length, 0);
+  });
+});
+
+test("enqueues analytics when analytics is enabled and advertising is disabled", () => {
+  withMockWindow(consent(true, false), (queue) => {
+    assert.equal(
+      trackEvent("ami_open", { page_path: "/" }),
+      true
+    );
+
+    assert.equal(queue.length, 3);
+
+    const consentUpdate = Array.from(
+      queue[1] as IArguments
+    );
+
+    assert.deepEqual(consentUpdate, [
+      "consent",
+      "update",
+      {
+        analytics_storage: "granted",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      },
+    ]);
+
+    assert.deepEqual(queue[2], {
+      event: "ami_open",
+      page_path: "/",
+    });
+  });
+});
+
+test("grants advertising consent only when advertising is enabled", () => {
+  withMockWindow(consent(true, true), (queue) => {
+    assert.equal(
+      trackEvent("page_view", { page_path: "/" }),
+      true
+    );
+
+    const consentUpdate = Array.from(
+      queue[1] as IArguments
+    );
+
+    assert.deepEqual(consentUpdate, [
+      "consent",
+      "update",
+      {
+        analytics_storage: "granted",
+        ad_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      },
+    ]);
+  });
+});
+
+test("does not collect private message content or contact details", () => {
+  const event = buildAnalyticsEvent("ami_message_sent", {
+    message_length_bucket: "51-150",
+    conversation_message_count: 2,
+    page_path: "/",
+    message: "My private message",
+    name: "Customer Name",
+    email: "customer@example.com",
+    phone: "+911234567890",
   });
 
-  try {
-    assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
-    assert.equal(queue.length, 3);
-    assert.deepEqual(queue[2], { event: "ami_open", page_path: "/" });
-  } finally {
-    if (originalWindow) {
-      Object.defineProperty(globalThis, "window", {
-        configurable: true,
-        writable: true,
-        value: originalWindow,
-      });
-    } else {
-      delete (globalThis as unknown as { window?: Window }).window;
-    }
-  }
+  assert.deepEqual(event, {
+    event: "ami_message_sent",
+    message_length_bucket: "51-150",
+    conversation_message_count: 2,
+    page_path: "/",
+  });
 });
