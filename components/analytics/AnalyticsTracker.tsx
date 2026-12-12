@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   COOKIE_CONSENT_CHANGE_EVENT,
   COOKIE_CONSENT_KEY,
+  parseCookieConsent,
   type CookieConsent,
 } from "@/lib/cookies/consent";
 import { trackEvent } from "@/lib/analytics/track";
@@ -50,20 +51,28 @@ function handleDocumentClick(event: MouseEvent) {
 
   const pagePath = window.location.pathname;
   const clickLocation = getClickLocation(anchor);
-  const linkText = (anchor.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80);
 
   if (/^tel:/i.test(rawHref)) {
-    trackEvent("phone_click", { click_location: clickLocation, page_path: pagePath });
+    trackEvent("phone_click", {
+      click_location: clickLocation,
+      page_path: pagePath,
+    });
     return;
   }
 
   if (/(wa\.me|api\.whatsapp\.com|whatsapp:\/\/)/i.test(rawHref)) {
-    trackEvent("whatsapp_click", { click_location: clickLocation, page_path: pagePath });
+    trackEvent("whatsapp_click", {
+      click_location: clickLocation,
+      page_path: pagePath,
+    });
     return;
   }
 
   if (/^mailto:/i.test(rawHref)) {
-    trackEvent("email_click", { click_location: clickLocation, page_path: pagePath });
+    trackEvent("email_click", {
+      click_location: clickLocation,
+      page_path: pagePath,
+    });
     return;
   }
 
@@ -79,7 +88,6 @@ function handleDocumentClick(event: MouseEvent) {
 
   if (destinationPath.replace(/\/+$/, "") === "/start-a-project") {
     trackEvent("start_project_click", {
-      link_text: linkText,
       click_location: clickLocation,
       page_path: pagePath,
     });
@@ -88,20 +96,25 @@ function handleDocumentClick(event: MouseEvent) {
   if (serviceMatch) {
     trackEvent("service_card_click", {
       service_slug: serviceMatch[1],
-      link_text: linkText,
       page_path: pagePath,
     });
   }
 
-  if (anchor.hasAttribute("download") || /\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(destination.pathname)) {
-    const extension = destination.pathname.split(".").pop()?.toLowerCase() || "file";
-    trackEvent("file_download", { file_extension: extension, page_path: pagePath });
+  if (
+    anchor.hasAttribute("download") ||
+    /\.(pdf|docx?|xlsx?|pptx?|zip)$/i.test(destination.pathname)
+  ) {
+    const extension =
+      destination.pathname.split(".").pop()?.toLowerCase() || "file";
+    trackEvent("file_download", {
+      file_extension: extension,
+      page_path: pagePath,
+    });
   }
 
   if (destination.origin === window.location.origin) {
     if (destinationPath && destinationPath !== pagePath) {
       trackEvent("navigation_click", {
-        link_text: linkText,
         destination_path: destinationPath,
         page_path: pagePath,
       });
@@ -123,8 +136,11 @@ export default function AnalyticsTracker() {
   useEffect(() => {
     const readConsent = () => {
       try {
-        const stored = window.localStorage.getItem(COOKIE_CONSENT_KEY);
-        setConsent(stored === "accepted" || stored === "rejected" ? stored : null);
+        setConsent(
+          parseCookieConsent(
+            window.localStorage.getItem(COOKIE_CONSENT_KEY)
+          )
+        );
       } catch {
         setConsent(null);
       }
@@ -139,18 +155,23 @@ export default function AnalyticsTracker() {
   }, []);
 
   useEffect(() => {
+    if (!consent?.analytics) return;
+
     document.addEventListener("click", handleDocumentClick, true);
     return () => {
       document.removeEventListener("click", handleDocumentClick, true);
     };
-  }, []);
+  }, [consent?.analytics]);
 
   useEffect(() => {
-    if (!pathname || !isPublicPath(pathname) || consent !== "accepted") return;
+    if (!consent?.analytics) {
+      lastTrackedPath.current = null;
+      return;
+    }
+    if (!pathname || !isPublicPath(pathname)) return;
     if (lastTrackedPath.current === pathname) return;
 
     lastTrackedPath.current = pathname;
-
     trackEvent("page_view", {
       page_path: pathname,
       page_location: window.location.origin + pathname,
@@ -181,10 +202,12 @@ export default function AnalyticsTracker() {
         page_path: pathname,
       });
     }
-  }, [pathname, consent]);
+  }, [pathname, consent?.analytics]);
 
   useEffect(() => {
-    if (!pathname || !isPublicPath(pathname) || consent !== "accepted") return;
+    if (!consent?.analytics || !pathname || !isPublicPath(pathname)) {
+      return;
+    }
 
     const milestones = [25, 50, 75, 90];
     const reported = new Set<number>();
@@ -192,12 +215,11 @@ export default function AnalyticsTracker() {
     const handleScroll = () => {
       const scrollableHeight =
         document.documentElement.scrollHeight - window.innerHeight;
-
       if (scrollableHeight <= 0) return;
 
       const percent = Math.min(
         100,
-        Math.round((window.scrollY / scrollableHeight) * 100),
+        Math.round((window.scrollY / scrollableHeight) * 100)
       );
 
       for (const milestone of milestones) {
@@ -217,7 +239,7 @@ export default function AnalyticsTracker() {
     return () => {
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [pathname, consent]);
+  }, [pathname, consent?.analytics]);
 
   return null;
 }
