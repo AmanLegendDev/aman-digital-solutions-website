@@ -137,7 +137,7 @@ async function getPublishedFAQs(): Promise<FAQData[]> {
         faq.slug,
 
       answer:
-        faq.answer.trim(),
+        sanitizeBlogContent(faq.answer.trim()).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim(),
 
       answerHtml:
         sanitizeBlogContent(faq.answer.trim()).html,
