@@ -3,20 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  Check,
-  ChevronLeft,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Check, ChevronLeft, Sparkles, X } from "lucide-react";
 import type { ActiveOffer } from "@/lib/offers/getActiveOffer";
 
 type Props = { offer: ActiveOffer; onDismiss: () => void };
 
 function formatPrice(price?: number) {
   if (typeof price !== "number") return null;
-
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
@@ -62,7 +55,6 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
     };
-
     window.addEventListener("keydown", onKeyDown);
 
     return () => {
@@ -97,27 +89,37 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
         }}
         className="fixed right-0 top-[42%] z-40 flex w-[min(340px,calc(100vw-0.75rem))] items-stretch gap-2"
       >
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label={`Open offer preview: ${offer.title}`}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          className="flex w-[50px] shrink-0 flex-col items-center justify-center gap-3 rounded-2xl border border-[#FFD400]/25 bg-[#101820] py-4 text-[#FFD65A] shadow-[0_16px_45px_rgba(0,0,0,0.38)] outline-none transition-colors hover:bg-[#18232d] focus-visible:ring-2 focus-visible:ring-[#FFD400]"
-        >
-          <Sparkles size={17} strokeWidth={1.8} />
-          <span className="rotate-180 text-[9px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl]">
-            Special offer
-          </span>
-          <ChevronLeft size={14} className="opacity-70" />
-        </button>
+        <div className="flex w-[50px] shrink-0 flex-col items-center rounded-2xl border border-[#FFD400]/25 bg-[#101820] py-2 text-[#FFD65A] shadow-[0_16px_45px_rgba(0,0,0,0.38)]">
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-label={`Open offer preview: ${offer.title}`}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            className="flex min-h-[112px] w-full flex-1 flex-col items-center justify-center gap-3 rounded-xl outline-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFD400]"
+          >
+            <Sparkles size={17} strokeWidth={1.8} />
+            <span className="rotate-180 text-[9px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl]">
+              Special offer
+            </span>
+            <ChevronLeft size={14} className="opacity-70" />
+          </button>
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Dismiss offer permanently"
+            title="Hide this offer"
+            className="mt-1 flex h-7 w-7 items-center justify-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
+          >
+            <X size={13} />
+          </button>
+        </div>
 
         <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-[#FFD400]/20 bg-[#09131D]/95 p-4 shadow-[0_18px_55px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#FFD400]/[0.09] blur-3xl"
           />
-
           <div className="relative">
             <div className="flex items-start justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFD400]/25 bg-[#FFD400]/[0.08] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.16em] text-[#FFD65A]">
@@ -148,12 +150,8 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
               </span>
               <span className="mt-3 flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5">
-                  {price ? (
-                    <strong className="text-sm text-[#FFD400]">{price}</strong>
-                  ) : null}
-                  {original ? (
-                    <del className="text-[10px] text-white/35">{original}</del>
-                  ) : null}
+                  {price ? <strong className="text-sm text-[#FFD400]">{price}</strong> : null}
+                  {original ? <del className="text-[10px] text-white/35">{original}</del> : null}
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-[#FFD400]">
                   Quick preview <ArrowUpRight size={12} />
@@ -205,18 +203,12 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
               >
                 {offer.title}
               </h2>
-              <p className="mt-3 text-sm leading-7 text-white/55">
-                {offer.shortDescription}
-              </p>
+              <p className="mt-3 text-sm leading-7 text-white/55">{offer.shortDescription}</p>
 
               {price ? (
                 <div className="mt-5 flex flex-wrap items-baseline gap-3">
-                  <strong className="text-3xl font-semibold text-[#FFD400]">
-                    {price}
-                  </strong>
-                  {original ? (
-                    <del className="text-sm text-white/35">{original}</del>
-                  ) : null}
+                  <strong className="text-3xl font-semibold text-[#FFD400]">{price}</strong>
+                  {original ? <del className="text-sm text-white/35">{original}</del> : null}
                   {offer.discountLabel ? (
                     <span className="rounded-full bg-[#FFD400]/10 px-2.5 py-1 text-[10px] font-bold text-[#FFD65A]">
                       {offer.discountLabel}
@@ -233,19 +225,11 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
 
               {offer.highlights.length > 0 ? (
                 <div className="mt-6">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">
-                    Offer highlights
-                  </h3>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Offer highlights</h3>
                   <ul className="mt-3 space-y-2">
                     {offer.highlights.map((item, index) => (
-                      <li
-                        key={index}
-                        className="flex gap-2 text-xs leading-5 text-white/65"
-                      >
-                        <Check
-                          size={14}
-                          className="mt-0.5 shrink-0 text-[#FFD400]"
-                        />
+                      <li key={index} className="flex gap-2 text-xs leading-5 text-white/65">
+                        <Check size={14} className="mt-0.5 shrink-0 text-[#FFD400]" />
                         {item}
                       </li>
                     ))}
@@ -255,19 +239,11 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
 
               {offer.includedFeatures.length > 0 ? (
                 <div className="mt-6">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">
-                    What's included
-                  </h3>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">What's included</h3>
                   <ul className="mt-3 space-y-2">
                     {offer.includedFeatures.map((item, index) => (
-                      <li
-                        key={index}
-                        className="flex gap-2 text-xs leading-5 text-white/65"
-                      >
-                        <Check
-                          size={14}
-                          className="mt-0.5 shrink-0 text-[#FFD400]"
-                        />
+                      <li key={index} className="flex gap-2 text-xs leading-5 text-white/65">
+                        <Check size={14} className="mt-0.5 shrink-0 text-[#FFD400]" />
                         {item}
                       </li>
                     ))}
@@ -277,9 +253,7 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
 
               {offer.termsAndConditions ? (
                 <div className="mt-6 border-t border-white/[0.08] pt-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">
-                    Terms & conditions
-                  </h3>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Terms & conditions</h3>
                   <p className="mt-2 whitespace-pre-line text-[11px] leading-6 text-white/40">
                     {readableContent(offer.termsAndConditions)}
                   </p>
