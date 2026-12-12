@@ -65,8 +65,8 @@ export async function GET(request: NextRequest) {
 
       const cursorValue = request.nextUrl.searchParams.get("cursor");
       const cursorCondition: Array<{
-        createdAt: Date | { $gt: Date };
-        _id?: { $gt: mongoose.Types.ObjectId };
+        createdAt: Date | { $lt: Date };
+        _id?: { $lt: mongoose.Types.ObjectId };
       }> | null = (() => {
         if (!cursorValue) return null;
         const [dateValue, idValue] = cursorValue.split("~");
