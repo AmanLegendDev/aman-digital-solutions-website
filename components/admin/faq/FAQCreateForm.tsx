@@ -16,6 +16,7 @@ import { faqSchema } from "@/schemas/faq.schema";
 import type { z } from "zod";
 
 import { createFAQ } from "@/actions/faq.actions";
+import Editor from "@/components/editor/Editor";
 
 type FormValues = z.input<typeof faqSchema>;
 
@@ -269,11 +270,9 @@ const {
             Answer *
           </label>
 
-          <textarea
-            {...register("answer")}
-            rows={10}
-            placeholder="Write a clear answer that solves the customer's question..."
-            className={`${textareaClass} min-h-[260px]`}
+          <Editor
+            value={watch("answer")}
+            onChange={(html) => setValue("answer", html, { shouldDirty: true, shouldValidate: true })}
           />
 
           <FieldError
