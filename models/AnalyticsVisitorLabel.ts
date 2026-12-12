@@ -29,6 +29,12 @@ const AnalyticsVisitorLabelSchema = new Schema<IAnalyticsVisitorLabel>(
   }
 );
 
+// Keep admin-only aliases no longer than the underlying 180-day event retention.
+AnalyticsVisitorLabelSchema.index(
+  { updatedAt: 1 },
+  { expireAfterSeconds: 60 * 60 * 24 * 180 }
+);
+
 const AnalyticsVisitorLabel: Model<IAnalyticsVisitorLabel> =
   mongoose.models.AnalyticsVisitorLabel ||
   mongoose.model<IAnalyticsVisitorLabel>(
