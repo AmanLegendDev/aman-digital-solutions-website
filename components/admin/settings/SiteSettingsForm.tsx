@@ -502,7 +502,7 @@ export default function SiteSettingsForm() {
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className={labelClass}>
-                Site name *
+                Site name (optional)
               </label>
 
               <input
@@ -1016,7 +1016,7 @@ export default function SiteSettingsForm() {
 
           <div>
             <label className={labelClass}>
-              Canonical base URL *
+              Canonical base URL (optional)
             </label>
 
             <input
