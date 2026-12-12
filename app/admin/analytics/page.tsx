@@ -36,6 +36,12 @@ type AnalyticsData = {
   funnel: { step: string; eventName: string; count: number; visitors: number }[];
   pageEngagement: { pagePath: string; activeSeconds: number; eventCount: number; visitors: number; averageSecondsPerRecordedVisit: number }[];
   conversionPages: { pagePath: string; enquiries: number; visitors: number }[];
+  comparison: {
+    available: boolean;
+    from: string | null;
+    to: string | null;
+    totals: { pageViews: number; visitors: number; sessions: number; enquiries: number } | null;
+  };
 };
 
 function localDateValue(date: Date) {
@@ -183,6 +189,37 @@ export default function AdminAnalyticsPage() {
             <MetricCard label="Page views" value={data.totals.pageViews} detail="Recorded page_view events" icon={Eye} />
             <MetricCard label="Sessions" value={data.totals.sessions} detail="30-minute inactivity sessions" icon={Activity} />
             <MetricCard label="Enquiry conversions" value={data.totals.enquiries} detail="Successful enquiry events received" icon={MousePointerClick} />
+          </section>
+
+          <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <div><h2 className="font-bold text-white">Period comparison</h2><p className="mt-1 text-xs text-white/35">Selected period vs the immediately preceding equal-length period</p></div>
+              {data.comparison.available && data.comparison.from && data.comparison.to
+                ? <span className="text-[10px] text-white/35">{new Date(data.comparison.from).toLocaleDateString("en-IN")} – {new Date(data.comparison.to).toLocaleDateString("en-IN")}</span>
+                : <span className="text-[10px] text-white/35">Previous period outside 180-day retention</span>}
+            </div>
+            {data.comparison.available && data.comparison.totals ? (
+              <div className="grid gap-3 sm:grid-cols-4">
+                {([
+                  ["Visitors", data.totals.visitors, data.comparison.totals.visitors],
+                  ["Page views", data.totals.pageViews, data.comparison.totals.pageViews],
+                  ["Sessions", data.totals.sessions, data.comparison.totals.sessions],
+                  ["Enquiries", data.totals.enquiries, data.comparison.totals.enquiries],
+                ] as const).map(([label, currentValue, previousValue]) => {
+                  const delta = previousValue > 0 ? ((currentValue - previousValue) / previousValue) * 100 : null;
+                  return (
+                    <div key={label} className="rounded-xl border border-white/[.06] bg-white/[.02] p-3">
+                      <p className="text-[10px] text-white/40">{label}</p>
+                      <p className="mt-2 text-lg font-bold tabular-nums text-white">{currentValue.toLocaleString("en-IN")}</p>
+                      <p className={"mt-1 text-[10px] " + (delta === null ? "text-white/35" : delta >= 0 ? "text-emerald-300/80" : "text-rose-300/80")}>
+                        {delta === null ? (currentValue > 0 ? "New · no previous baseline" : "No previous activity") : (delta > 0 ? "+" : "") + delta.toFixed(1) + "% vs previous"}
+                        <span className="ml-1 text-white/30">({previousValue.toLocaleString("en-IN")})</span>
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : <p className="text-xs text-white/40">Choose a shorter date range to compare against a previous period still covered by retained events.</p>}
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
