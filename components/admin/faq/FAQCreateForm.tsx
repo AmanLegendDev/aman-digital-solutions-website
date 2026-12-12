@@ -298,11 +298,6 @@ const {
           value={watch("image")}
           onChange={(value) => setValue("image", value, { shouldDirty: true, shouldValidate: true })}
         />
-        <input
-          {...register("image.alt")}
-          placeholder="Describe the FAQ image"
-          className={inputClass + " mt-4"}
-        />
       </Section>
 
       {/* ORGANIZATION */}
