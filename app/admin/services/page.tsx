@@ -7,6 +7,7 @@ import {
 
 import { connectDB } from "@/lib/db/connect";
 import Service from "@/models/Service";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
 import ServiceAdminList from "@/components/admin/services/ServiceAdminList";
 
@@ -102,7 +103,7 @@ async function getServices(): Promise<
       service.shortDescription,
 
     description:
-      service.description,
+      sanitizeBlogContent(service.description || "").html,
 
     icon:
       service.icon ||
