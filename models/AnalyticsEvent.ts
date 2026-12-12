@@ -1,6 +1,7 @@
 import mongoose, { Document, Model, Schema } from "mongoose";
 
 export interface IAnalyticsEvent extends Document {
+  eventId?: string;
   visitorId: string;
   sessionId: string;
   eventName: string;
@@ -19,6 +20,7 @@ export interface IAnalyticsEvent extends Document {
 
 const AnalyticsEventSchema = new Schema<IAnalyticsEvent>(
   {
+    eventId: { type: String, maxlength: 36 },
     visitorId: { type: String, required: true, maxlength: 36, index: true },
     sessionId: { type: String, required: true, maxlength: 36, index: true },
     eventName: { type: String, required: true, maxlength: 64, index: true },
@@ -44,6 +46,7 @@ AnalyticsEventSchema.index(
   { createdAt: 1 },
   { expireAfterSeconds: 60 * 60 * 24 * 180 }
 );
+AnalyticsEventSchema.index({ eventId: 1 }, { unique: true, sparse: true });
 AnalyticsEventSchema.index({ createdAt: -1, eventName: 1 });
 AnalyticsEventSchema.index({ createdAt: -1, visitorId: 1 });
 AnalyticsEventSchema.index({ createdAt: -1, sessionId: 1 });
