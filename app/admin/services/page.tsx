@@ -240,7 +240,7 @@ export default async function AdminServicesPage() {
         <header className="border-b border-[#252525] pb-8">
           <div className="flex items-center justify-between gap-4">
             <Link
-              href="/admin"
+              href="/admin/dashboard"
               className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#666] transition-colors hover:text-white"
             >
               <ArrowLeft size={13} />
