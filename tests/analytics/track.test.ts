@@ -1,4 +1,3 @@
-
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -9,14 +8,17 @@ import {
 
 function withMockWindow(
   storedConsent: string | null,
-  callback: (queue: unknown[]) => void
+  callback: (queue: unknown[]) => void,
+  storageThrows = false
 ) {
   const originalWindow = globalThis.window;
   const queue: unknown[] = [];
-
   const fakeWindow = {
     localStorage: {
-      getItem: () => storedConsent,
+      getItem: () => {
+        if (storageThrows) throw new Error("Storage unavailable");
+        return storedConsent;
+      },
     },
     dataLayer: queue,
   };
@@ -69,10 +71,23 @@ test("builds a GTM event with only allow-listed dimensions", () => {
   });
 });
 
+test("does not forward arbitrary link text that may contain personal data", () => {
+  const event = buildAnalyticsEvent("navigation_click", {
+    link_text: "Customer name customer@example.com",
+    destination_path: "/services",
+    page_path: "/",
+  });
+
+  assert.deepEqual(event, {
+    event: "navigation_click",
+    destination_path: "/services",
+    page_path: "/",
+  });
+});
+
 test("drops invalid values and trims analytics strings", () => {
   const event = buildAnalyticsEvent("navigation_click", {
-    link_text: "  View services  ",
-    destination_path: "/services",
+    destination_path: "  /services  ",
     page_path: "/",
     email: "private@example.com",
     percent_scrolled: Number.NaN,
@@ -80,7 +95,6 @@ test("drops invalid values and trims analytics strings", () => {
 
   assert.deepEqual(event, {
     event: "navigation_click",
-    link_text: "View services",
     destination_path: "/services",
     page_path: "/",
   });
@@ -104,50 +118,38 @@ test("preserves a boolean offer-claim dimension", () => {
 
 test("does not enqueue analytics when analytics consent is disabled", () => {
   withMockWindow(consent(false, true), (queue) => {
-    assert.equal(
-      trackEvent("page_view", { page_path: "/" }),
-      false
-    );
-
+    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
     assert.equal(queue.length, 0);
   });
 });
 
 test("does not enqueue analytics when consent is missing", () => {
   withMockWindow(null, (queue) => {
-    assert.equal(
-      trackEvent("page_view", { page_path: "/" }),
-      false
-    );
-
+    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
     assert.equal(queue.length, 0);
   });
 });
 
 test("does not enqueue analytics for legacy consent values", () => {
   withMockWindow("accepted", (queue) => {
-    assert.equal(
-      trackEvent("page_view", { page_path: "/" }),
-      false
-    );
-
+    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
     assert.equal(queue.length, 0);
   });
 });
 
+test("fails closed when browser storage cannot be read", () => {
+  withMockWindow(null, (queue) => {
+    assert.equal(trackEvent("page_view", { page_path: "/" }), false);
+    assert.equal(queue.length, 0);
+  }, true);
+});
+
 test("enqueues analytics when analytics is enabled and advertising is disabled", () => {
   withMockWindow(consent(true, false), (queue) => {
-    assert.equal(
-      trackEvent("ami_open", { page_path: "/" }),
-      true
-    );
-
+    assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
     assert.equal(queue.length, 3);
 
-    const consentUpdate = Array.from(
-      queue[1] as IArguments
-    );
-
+    const consentUpdate = Array.from(queue[1] as IArguments);
     assert.deepEqual(consentUpdate, [
       "consent",
       "update",
@@ -168,14 +170,8 @@ test("enqueues analytics when analytics is enabled and advertising is disabled",
 
 test("grants advertising consent only when advertising is enabled", () => {
   withMockWindow(consent(true, true), (queue) => {
-    assert.equal(
-      trackEvent("page_view", { page_path: "/" }),
-      true
-    );
-
-    const consentUpdate = Array.from(
-      queue[1] as IArguments
-    );
+    assert.equal(trackEvent("page_view", { page_path: "/" }), true);
+    const consentUpdate = Array.from(queue[1] as IArguments);
 
     assert.deepEqual(consentUpdate, [
       "consent",
