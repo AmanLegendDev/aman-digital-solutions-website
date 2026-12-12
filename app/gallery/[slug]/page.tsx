@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { connectDB } from "@/lib/db/connect";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import Gallery from "@/models/Gallery";
 import Project from "@/models/Project";
 
@@ -179,8 +180,9 @@ export async function generateMetadata({
   const description =
     gallery.seoDescription ||
     gallery.shortDescription ||
-    gallery.description ||
-    `Explore the ${gallery.title} gallery by Aman Digital Solutions.`;
+    (gallery.description
+      ? sanitizeBlogContent(gallery.description).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim()
+      : `Explore the ${gallery.title} gallery by Aman Digital Solutions.`);
 
   /* -------------------------------------------------------
      CANONICAL
