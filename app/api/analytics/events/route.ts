@@ -21,14 +21,14 @@ function safeReferrer(value?: string) {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
-    return (url.origin + url.pathname).slice(0, 240);
+    return url.origin.slice(0, 240);
   } catch {
     return undefined;
   }
 }
 
 function cleanUtm(value: string | undefined) {
-  return value?.replace(/[<>]/g, "").trim().slice(0, 100) || undefined;
+  const cleaned = value?.replace(/[<>]/g, "").trim().slice(0, 100) || "";\n  if (!cleaned || /(?:@|https?:\\/\\/|\\+?\\d[\\d\\s().-]{7,})/.test(cleaned)) return undefined;\n  return cleaned;
 }
 
 export async function POST(request: NextRequest) {
