@@ -80,6 +80,18 @@ function duration(seconds: number) {
   return minutes ? minutes + "m " + remaining + "s" : remaining + "s";
 }
 
+function getSessionSource(session: SessionSummary) {
+  if (session.source) return session.source;
+  if (session.referrer) {
+    try {
+      return new URL(session.referrer).hostname;
+    } catch {
+      return "Referral";
+    }
+  }
+  return "Direct / unknown";
+}
+
 export default function AnonymousVisitorProfilePage({ params }: { params: Promise<{ visitorId: string }> }) {
   const [visitorId, setVisitorId] = useState("");
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -257,7 +269,7 @@ export default function AnonymousVisitorProfilePage({ params }: { params: Promis
                   <td className="py-3 pr-4 text-[#FFE18A]/75">{duration(item.activeSeconds)}</td>
                   <td className="max-w-[160px] truncate py-3 pr-4 font-mono text-white/55">{item.entryPage}</td>
                   <td className="max-w-[160px] truncate py-3 pr-4 font-mono text-white/55">{item.exitPage}</td>
-                  <td className="max-w-[160px] truncate py-3 pr-4 text-white/45">{item.source || "Direct / unknown"}</td>
+                  <td className="max-w-[160px] truncate py-3 pr-4 text-white/45">{getSessionSource(item)}</td>
                   <td className="py-3 text-white/65">{item.events} <span className="text-white/30">/ {item.pageViews} views</span></td>
                 </tr>
               ))}</tbody>
