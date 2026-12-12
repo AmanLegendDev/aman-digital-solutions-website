@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -10,7 +9,6 @@ import {
   parseCookieConsent,
   type CookieConsent,
 } from "@/lib/cookies/consent";
-
 import { trackEvent } from "@/lib/analytics/track";
 
 function isPublicPath(pathname: string) {
@@ -32,9 +30,7 @@ function getClickLocation(anchor: HTMLAnchorElement) {
 function getSafeReferrer() {
   try {
     if (!document.referrer) return "";
-
     const referrer = new URL(document.referrer);
-
     return (referrer.origin + referrer.pathname).slice(0, 180);
   } catch {
     return "";
@@ -45,24 +41,16 @@ function handleDocumentClick(event: MouseEvent) {
   if (!isPublicPath(window.location.pathname)) return;
 
   const target = event.target;
-
   if (!(target instanceof Element)) return;
 
   const anchor = target.closest("a");
-
   if (!(anchor instanceof HTMLAnchorElement)) return;
 
   const rawHref = anchor.getAttribute("href")?.trim();
-
   if (!rawHref || rawHref.startsWith("#")) return;
 
   const pagePath = window.location.pathname;
   const clickLocation = getClickLocation(anchor);
-
-  const linkText = (anchor.textContent || "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 80);
 
   if (/^tel:/i.test(rawHref)) {
     trackEvent("phone_click", {
@@ -89,7 +77,6 @@ function handleDocumentClick(event: MouseEvent) {
   }
 
   let destination: URL;
-
   try {
     destination = new URL(rawHref, window.location.href);
   } catch {
@@ -97,16 +84,10 @@ function handleDocumentClick(event: MouseEvent) {
   }
 
   const destinationPath = destination.pathname.slice(0, 180);
+  const serviceMatch = destinationPath.match(/^\/services\/([^/]+)\/?$/);
 
-  const serviceMatch = destinationPath.match(
-    /^\/services\/([^/]+)\/?$/
-  );
-
-  if (
-    destinationPath.replace(/\/+$/, "") === "/start-a-project"
-  ) {
+  if (destinationPath.replace(/\/+$/, "") === "/start-a-project") {
     trackEvent("start_project_click", {
-      link_text: linkText,
       click_location: clickLocation,
       page_path: pagePath,
     });
@@ -115,7 +96,6 @@ function handleDocumentClick(event: MouseEvent) {
   if (serviceMatch) {
     trackEvent("service_card_click", {
       service_slug: serviceMatch[1],
-      link_text: linkText,
       page_path: pagePath,
     });
   }
@@ -126,7 +106,6 @@ function handleDocumentClick(event: MouseEvent) {
   ) {
     const extension =
       destination.pathname.split(".").pop()?.toLowerCase() || "file";
-
     trackEvent("file_download", {
       file_extension: extension,
       page_path: pagePath,
@@ -136,12 +115,10 @@ function handleDocumentClick(event: MouseEvent) {
   if (destination.origin === window.location.origin) {
     if (destinationPath && destinationPath !== pagePath) {
       trackEvent("navigation_click", {
-        link_text: linkText,
         destination_path: destinationPath,
         page_path: pagePath,
       });
     }
-
     return;
   }
 
@@ -153,12 +130,9 @@ function handleDocumentClick(event: MouseEvent) {
 
 export default function AnalyticsTracker() {
   const pathname = usePathname();
-
   const [consent, setConsent] = useState<CookieConsent | null>(null);
-
   const lastTrackedPath = useRef<string | null>(null);
 
-  // Read and listen for granular consent changes.
   useEffect(() => {
     const readConsent = () => {
       try {
@@ -173,52 +147,31 @@ export default function AnalyticsTracker() {
     };
 
     readConsent();
-
-    window.addEventListener(
-      COOKIE_CONSENT_CHANGE_EVENT,
-      readConsent
-    );
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
 
     return () => {
-      window.removeEventListener(
-        COOKIE_CONSENT_CHANGE_EVENT,
-        readConsent
-      );
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
     };
   }, []);
 
-  // Register click tracking only while analytics consent is enabled.
   useEffect(() => {
     if (!consent?.analytics) return;
 
-    document.addEventListener(
-      "click",
-      handleDocumentClick,
-      true
-    );
-
+    document.addEventListener("click", handleDocumentClick, true);
     return () => {
-      document.removeEventListener(
-        "click",
-        handleDocumentClick,
-        true
-      );
+      document.removeEventListener("click", handleDocumentClick, true);
     };
   }, [consent?.analytics]);
 
-  // Track page views and content views on route changes.
   useEffect(() => {
     if (!consent?.analytics) {
       lastTrackedPath.current = null;
       return;
     }
-
     if (!pathname || !isPublicPath(pathname)) return;
-
     if (lastTrackedPath.current === pathname) return;
 
     lastTrackedPath.current = pathname;
-
     trackEvent("page_view", {
       page_path: pathname,
       page_location: window.location.origin + pathname,
@@ -226,10 +179,7 @@ export default function AnalyticsTracker() {
       page_referrer: getSafeReferrer(),
     });
 
-    const serviceMatch = pathname.match(
-      /^\/services\/([^/]+)\/?$/
-    );
-
+    const serviceMatch = pathname.match(/^\/services\/([^/]+)\/?$/);
     if (serviceMatch) {
       trackEvent("service_view", {
         service_slug: serviceMatch[1],
@@ -237,10 +187,7 @@ export default function AnalyticsTracker() {
       });
     }
 
-    const projectMatch = pathname.match(
-      /^\/projects\/([^/]+)\/?$/
-    );
-
+    const projectMatch = pathname.match(/^\/projects\/([^/]+)\/?$/);
     if (projectMatch) {
       trackEvent("project_view", {
         project_slug: projectMatch[1],
@@ -248,10 +195,7 @@ export default function AnalyticsTracker() {
       });
     }
 
-    const blogMatch = pathname.match(
-      /^\/blog\/([^/]+)\/?$/
-    );
-
+    const blogMatch = pathname.match(/^\/blog\/([^/]+)\/?$/);
     if (blogMatch) {
       trackEvent("blog_view", {
         blog_slug: blogMatch[1],
@@ -260,37 +204,27 @@ export default function AnalyticsTracker() {
     }
   }, [pathname, consent?.analytics]);
 
-  // Track scroll milestones only with analytics consent.
   useEffect(() => {
-    if (
-      !consent?.analytics ||
-      !pathname ||
-      !isPublicPath(pathname)
-    ) {
+    if (!consent?.analytics || !pathname || !isPublicPath(pathname)) {
       return;
     }
 
     const milestones = [25, 50, 75, 90];
-
     const reported = new Set<number>();
 
     const handleScroll = () => {
       const scrollableHeight =
         document.documentElement.scrollHeight - window.innerHeight;
-
       if (scrollableHeight <= 0) return;
 
       const percent = Math.min(
         100,
-        Math.round(
-          (window.scrollY / scrollableHeight) * 100
-        )
+        Math.round((window.scrollY / scrollableHeight) * 100)
       );
 
       for (const milestone of milestones) {
         if (percent >= milestone && !reported.has(milestone)) {
           reported.add(milestone);
-
           trackEvent("scroll_depth", {
             percent_scrolled: milestone,
             page_path: pathname,
@@ -299,12 +233,7 @@ export default function AnalyticsTracker() {
       }
     };
 
-    window.addEventListener(
-      "scroll",
-      handleScroll,
-      { passive: true }
-    );
-
+    window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
 
     return () => {
