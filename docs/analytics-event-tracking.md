@@ -35,3 +35,18 @@ The browser storage value is the source of truth. Consent-change events are noti
 The code sends only allow-listed event dimensions. It does not send arbitrary link text, AMI message content, names, email addresses, phone numbers, project descriptions, budget answers or other submitted form values. Admin, login and the Google Reviews Lab paths are excluded from page-view and scroll tracking.
 
 Calls, WhatsApp conversations and email delivery are not observable from a click event; those events mean only that the corresponding link was pressed. Meta Pixel is controlled by advertising consent, independently of analytics consent.
+
+## First-party MongoDB analytics
+
+In addition to the GTM dataLayer, consented events are posted to `/api/analytics/events`. The browser creates a random visitor ID in localStorage and a session ID in sessionStorage only after validated analytics consent. A session expires after 30 minutes of inactivity. When analytics consent is absent or revoked, the browser-side IDs are cleared and no further first-party events are sent.
+
+The ingestion endpoint:
+- accepts same-origin JSON only, with an 8 KB body limit and a best-effort per-instance rate limit;
+- validates event names, UUID identifiers, event-specific property allowlists and URL-free page paths;
+- strips query strings and fragments from page paths and referrers;
+- stores no IP address, full user-agent, form values, message text, names, email addresses or phone numbers;
+- uses the server receipt time and MongoDB TTL index to remove event documents after 180 days.
+
+The protected `/api/admin/analytics` endpoint aggregates consented events for up to 90 days. The admin dashboard is available at `/admin/analytics` and shows unique visitors, page views, sessions, enquiry events, daily page views, top pages, event counts and UTM sources.
+
+The in-memory rate limiter is only a best-effort control on serverless infrastructure. Before public launch, configure a Vercel Firewall rate-limit rule for `/api/analytics/events`. The first-party dashboard remains separate from CRM/contact records. Conversion counts represent successful events received by the analytics endpoint; they are not deduplicated by form submission ID.

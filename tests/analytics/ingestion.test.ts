@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  analyticsEventSchema,
+  hasOnlyAllowedAnalyticsProperties,
+} from "../../schemas/analytics.schema";
+
+const validEvent = {
+  visitorId: "550e8400-e29b-41d4-a716-446655440000",
+  sessionId: "550e8400-e29b-41d4-a716-446655440001",
+  eventName: "page_view" as const,
+  pagePath: "/services/web-development",
+};
+
+test("accepts a minimal consented page view payload", () => {
+  assert.equal(analyticsEventSchema.safeParse(validEvent).success, true);
+});
+
+test("rejects invalid visitor and session identifiers", () => {
+  const result = analyticsEventSchema.safeParse({
+    ...validEvent,
+    visitorId: "not-a-uuid",
+  });
+  assert.equal(result.success, false);
+});
+
+test("rejects page paths containing query strings or fragments", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      pagePath: "/contact?email=private@example.com",
+    }).success,
+    false
+  );
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      pagePath: "/contact#form",
+    }).success,
+    false
+  );
+});
+
+test("rejects unknown payload fields", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      email: "private@example.com",
+    }).success,
+    false
+  );
+});
+
+test("allows only event-specific, approved properties", () => {
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_view", { page_title: "Home" }),
+    true
+  );
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_view", { email: "person@example.com" }),
+    false
+  );
+});
+
+test("rejects oversized property names and values", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      properties: { ["x".repeat(50)]: "value" },
+    }).success,
+    false
+  );
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      properties: { page_title: "x".repeat(101) },
+    }).success,
+    false
+  );
+});

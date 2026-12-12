@@ -136,11 +136,16 @@ export default function AnalyticsTracker() {
   useEffect(() => {
     const readConsent = () => {
       try {
-        setConsent(
-          parseCookieConsent(
-            window.localStorage.getItem(COOKIE_CONSENT_KEY)
-          )
+        const savedConsent = parseCookieConsent(
+          window.localStorage.getItem(COOKIE_CONSENT_KEY)
         );
+        setConsent(savedConsent);
+
+        if (!savedConsent?.analytics) {
+          window.localStorage.removeItem("ads-analytics-visitor-id");
+          window.sessionStorage.removeItem("ads-analytics-session-id");
+          window.sessionStorage.removeItem("ads-analytics-session-activity");
+        }
       } catch {
         setConsent(null);
       }

@@ -93,6 +93,78 @@ export function buildAnalyticsEvent(
   return event;
 }
 
+const VISITOR_ID_KEY = "ads-analytics-visitor-id";
+const SESSION_ID_KEY = "ads-analytics-session-id";
+const SESSION_ACTIVITY_KEY = "ads-analytics-session-activity";
+const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
+
+function createAnalyticsId() {
+  return window.crypto.randomUUID();
+}
+
+function sendFirstPartyEvent(
+  eventName: AnalyticsEventName,
+  params: AnalyticsParams
+) {
+  // This function is called only after persisted analytics consent is verified.
+  const storedVisitorId = window.localStorage.getItem(VISITOR_ID_KEY);
+  const visitorId = storedVisitorId || createAnalyticsId();
+  if (!storedVisitorId) window.localStorage.setItem(VISITOR_ID_KEY, visitorId);
+
+  const now = Date.now();
+  const storedSessionId = window.sessionStorage.getItem(SESSION_ID_KEY);
+  const lastActivity = Number(window.sessionStorage.getItem(SESSION_ACTIVITY_KEY) || 0);
+  const sessionId =
+    storedSessionId && Number.isFinite(lastActivity) && now - lastActivity < SESSION_TIMEOUT_MS
+      ? storedSessionId
+      : createAnalyticsId();
+
+  window.sessionStorage.setItem(SESSION_ID_KEY, sessionId);
+  window.sessionStorage.setItem(SESSION_ACTIVITY_KEY, String(now));
+
+  const pagePath = typeof params.page_path === "string"
+    ? params.page_path.split(/[?#]/, 1)[0].slice(0, 180)
+    : window.location.pathname.slice(0, 180);
+
+  const properties: Record<string, string | number | boolean> = {};
+  const safeEvent = buildAnalyticsEvent(eventName, params);
+  for (const [key, value] of Object.entries(safeEvent)) {
+    if (key === "event" || key === "page_path" || key === "page_location" ||
+      key === "page_referrer" || key === "page_title") continue;
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      properties[key] = value;
+    }
+  }
+
+  const search = new URLSearchParams(window.location.search);
+  const utm = {
+    source: search.get("utm_source")?.slice(0, 100) || undefined,
+    medium: search.get("utm_medium")?.slice(0, 100) || undefined,
+    campaign: search.get("utm_campaign")?.slice(0, 100) || undefined,
+    term: search.get("utm_term")?.slice(0, 100) || undefined,
+    content: search.get("utm_content")?.slice(0, 100) || undefined,
+  };
+
+  const payload = {
+    visitorId,
+    sessionId,
+    eventName,
+    pagePath: pagePath.startsWith("/") ? pagePath : "/",
+    referrer: document.referrer || undefined,
+    utm: Object.values(utm).some(Boolean) ? utm : undefined,
+    properties: Object.keys(properties).length ? properties : undefined,
+  };
+
+  void fetch("/api/analytics/events", {
+    method: "POST",
+    credentials: "same-origin",
+    mode: "same-origin",
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).catch(() => undefined);
+}
+
 /**
  * Push an event to GTM only when analytics consent is explicitly enabled.
  * Advertising consent remains independent from analytics consent.
@@ -140,6 +212,7 @@ export function trackEvent(
     });
 
     target.dataLayer.push(buildAnalyticsEvent(eventName, params));
+    sendFirstPartyEvent(eventName, params);
     return true;
   } catch {
     // Storage unavailable or invalid: fail closed and do not track.
