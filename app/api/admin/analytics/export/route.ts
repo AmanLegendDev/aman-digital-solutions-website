@@ -70,6 +70,7 @@ export async function GET(request: NextRequest) {
       {
         $project: {
           _id: 0,
+          eventId: 1,
           visitorId: 1,
           sessionId: 1,
           eventName: 1,
@@ -94,6 +95,7 @@ export async function GET(request: NextRequest) {
           for await (const event of cursor) {
             const row = [
               event.createdAt instanceof Date ? event.createdAt.toISOString() : event.createdAt,
+              event.eventId,
               event.visitorId,
               event.visitorLabel,
               event.sessionId,
