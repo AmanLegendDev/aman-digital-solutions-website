@@ -96,7 +96,7 @@ const configs: Record<AdminContentType, {
     fields: [
       { key: "name", label: "Client name" }, { key: "slug", label: "Slug" },
       { key: "image", label: "Client image", type: "image", wide: true },
-      { key: "quote", label: "Testimonial", type: "richtext", wide: true },
+      { key: "quote", label: "Testimonial", type: "textarea", wide: true },
       { key: "role", label: "Role" }, { key: "company", label: "Company" }, { key: "location", label: "Location" },
       { key: "rating", label: "Rating (1–5)", type: "number" }, { key: "displayOrder", label: "Display order", type: "number" },
       { key: "featured", label: "Featured", type: "boolean" }, { key: "published", label: "Published", type: "boolean" },
