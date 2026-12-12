@@ -2,7 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { Types, type Model } from "mongoose";
-import sanitizeHtml from "sanitize-html";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -27,12 +27,6 @@ const richFields: Record<AdminContentType, string[]> = {
   offers: ["description", "termsAndConditions"],
   pricing: [],
   testimonials: ["quote"],
-};
-
-const safeHtmlOptions: sanitizeHtml.IOptions = {
-  allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "h2", "h3", "h4", "blockquote", "a"],
-  allowedAttributes: { a: ["href", "target", "rel"] },
-  allowedSchemes: ["http", "https", "mailto"],
 };
 
 const imageFields = ["image", "coverImage", "cardImage", "heroImage", "ogImage"];
@@ -61,7 +55,7 @@ export async function getAdminContentItems(type: AdminContentType) {
   const sanitized = items.map((item: Record<string, any>) => {
     const record = { ...item };
     for (const field of richFields[type]) {
-      if (typeof record[field] === "string") record[field] = sanitizeHtml(record[field], safeHtmlOptions);
+      if (typeof record[field] === "string") record[field] = sanitizeBlogContent(record[field]).html;
     }
     return record;
   });
@@ -84,7 +78,7 @@ export async function updateAdminContentItem(type: AdminContentType, id: string,
 
     if (typeof value === "string") {
       if (value.length > 50000) return { success: false, error: "A field is too long." };
-      updates[key] = sanitizeHtml(value.trim(), safeHtmlOptions);
+      updates[key] = richFields[type].includes(key) ? sanitizeBlogContent(value.trim()).html : value.trim();
       continue;
     }
 
