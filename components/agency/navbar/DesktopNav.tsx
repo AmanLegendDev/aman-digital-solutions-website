@@ -74,20 +74,20 @@ export default function DesktopNav({
         <Link
           href="/"
           aria-label={`${siteName} home`}
-          className="group flex shrink-0 items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
+          className="group flex min-w-0 shrink-0 items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
         >
           <Image
             src={logoUrl}
             alt={logoAlt}
-            width={156}
-            height={46}
+            width={176}
+            height={52}
             priority
-            sizes="156px"
-            className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.025]"
+            sizes="176px"
+            className="h-12 w-auto max-w-[176px] object-contain transition-transform duration-300 group-hover:scale-[1.025]"
           />
-          <span className="ml-3 hidden xl:block">
-            <span className="block text-[13px] font-semibold tracking-tight text-white">{siteName}</span>
-            <span className="mt-1 block text-[8px] font-medium tracking-[0.12em] text-white/40">{tagline}</span>
+          <span className="ml-3 hidden min-w-0 lg:block">
+            <span className="block bg-gradient-to-r from-white via-[#FFE08A] to-[#FFC400] bg-clip-text text-[15px] font-bold tracking-[-0.035em] text-transparent">{siteName}</span>
+            <span className="mt-1 block truncate text-[8px] font-semibold uppercase tracking-[0.16em] text-white/45">{tagline}</span>
           </span>
         </Link>
 
@@ -243,7 +243,7 @@ export default function DesktopNav({
       <AnimatePresence>
         {fullMenuOpen && (
           <motion.div
-            className="fixed inset-0 z-[90] hidden overflow-y-auto bg-[#060709] text-white md:block"
+            className="fixed inset-0 z-[90] hidden overflow-x-clip overflow-y-auto bg-[#060709] text-white md:block"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -254,15 +254,18 @@ export default function DesktopNav({
               animate={{ y: 0, scale: 1 }}
               exit={{ y: 12, scale: 0.99 }}
               transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              className="relative mx-auto flex min-h-full w-full max-w-[1600px] flex-col px-8 py-7 lg:px-14"
+              className="relative mx-auto flex min-h-full w-full min-w-0 max-w-[1600px] flex-col overflow-x-clip px-5 py-6 sm:px-8 sm:py-7 lg:px-14"
             >
               <div className="pointer-events-none absolute -left-40 top-10 h-[520px] w-[520px] rounded-full bg-[#FFC400]/[0.055] blur-[150px]" />
               <div className="pointer-events-none absolute -right-40 bottom-0 h-[480px] w-[480px] rounded-full bg-[#1E5A73]/[0.12] blur-[150px]" />
 
-              <div className="relative flex items-center justify-between border-b border-white/10 pb-6">
-                <Link href="/" onClick={closeAll} className="flex items-center gap-3">
-                  <Image src={logoUrl} alt={logoAlt} width={150} height={44} className="h-10 w-auto object-contain" />
-                  <span className="hidden text-[10px] uppercase tracking-[0.2em] text-white/35 xl:block">{tagline}</span>
+              <div className="relative flex min-w-0 items-center justify-between gap-4 border-b border-white/10 pb-6">
+                <Link href="/" onClick={closeAll} className="flex min-w-0 items-center gap-4 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]">
+                  <Image src={logoUrl} alt={logoAlt} width={176} height={52} className="h-12 w-auto max-w-[176px] shrink-0 object-contain" />
+                  <span className="hidden min-w-0 sm:block">
+                    <span className="block bg-gradient-to-r from-white via-[#FFE08A] to-[#FFC400] bg-clip-text text-base font-bold tracking-[-0.035em] text-transparent">{siteName}</span>
+                    <span className="mt-1 block max-w-[320px] truncate text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">{tagline}</span>
+                  </span>
                 </Link>
                 <button
                   type="button"
@@ -275,8 +278,8 @@ export default function DesktopNav({
                 </button>
               </div>
 
-              <div className="relative grid flex-1 content-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:gap-20">
-                <section>
+              <div className="relative grid min-w-0 flex-1 content-center gap-10 py-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+                <section className="min-w-0">
                   <span className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.24em] text-[#FFC400]">
                     <span className="h-px w-7 bg-[#FFC400]" /> Navigate / ADS
                   </span>
@@ -307,7 +310,7 @@ export default function DesktopNav({
                   </nav>
                 </section>
 
-                <aside className="flex flex-col justify-between gap-8 rounded-[30px] border border-white/10 bg-white/[0.025] p-6 lg:p-8">
+                <aside className="min-w-0 overflow-hidden flex flex-col justify-between gap-8 rounded-[30px] border border-white/10 bg-white/[0.025] p-6 lg:p-8">
                   <div>
                     <span className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#FFC400]">Explore capabilities</span>
                     <h3 className="mt-3 text-2xl font-semibold tracking-tight">Find the right starting point.</h3>
