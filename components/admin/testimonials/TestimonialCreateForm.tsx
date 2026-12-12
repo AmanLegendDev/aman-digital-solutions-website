@@ -10,6 +10,7 @@ import { testimonialSchema } from "@/schemas/testimonial.schema";
 import type { z } from "zod";
 
 import { createTestimonial } from "@/actions/testimonial.actions";
+import Editor from "@/components/editor/Editor";
 
 import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
@@ -300,11 +301,9 @@ export default function TestimonialCreateForm() {
             Testimonial *
           </label>
 
-          <textarea
-            {...register("quote")}
-            rows={8}
-            placeholder="Enter the client's genuine feedback about working with Aman Digital Solutions..."
-            className={textareaClass}
+          <Editor
+            value={watch("quote")}
+            onChange={(html) => setValue("quote", html, { shouldDirty: true, shouldValidate: true })}
           />
 
           <div className="mt-2 flex items-center justify-between">
