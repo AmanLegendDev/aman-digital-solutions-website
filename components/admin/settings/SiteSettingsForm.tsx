@@ -1043,9 +1043,7 @@ export default function SiteSettingsForm() {
           <CloudinaryImageUploader
             label="Default OG image"
             description="Fallback image for social sharing when a page has no custom OG image."
-            value={watch(
-              "defaultOgImage"
-            )}
+            value={watch("defaultOgImage") ?? undefined}
             onChange={(value) =>
               setValue(
                 "defaultOgImage",
