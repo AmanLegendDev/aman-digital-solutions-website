@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Eye, MousePointerClick, Users, RefreshCw, CalendarDays, Globe2 } from "lucide-react";
+import Link from "next/link";
+import { Activity, Eye, MousePointerClick, Users, RefreshCw, CalendarDays, Globe2, Download, UserRoundSearch } from "lucide-react";
 
 type AnalyticsData = {
   success: boolean;
@@ -80,7 +81,7 @@ export default function AdminAnalyticsPage() {
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-[10px] text-white/45">From<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} className="mt-1 block rounded-lg border border-white/10 bg-[#11161C] px-3 py-2 text-xs text-white" /></label>
           <label className="text-[10px] text-white/45">To<input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} className="mt-1 block rounded-lg border border-white/10 bg-[#11161C] px-3 py-2 text-xs text-white" /></label>
-          <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-[37px] items-center gap-2 rounded-lg border border-[#FFC400]/25 bg-[#FFC400]/10 px-3 text-xs font-semibold text-[#FFE18A] transition hover:bg-[#FFC400]/15 disabled:opacity-50"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh</button>
+          <Link href="/admin/analytics/visitors" className="inline-flex h-[37px] items-center gap-2 rounded-lg border border-white/10 px-3 text-xs font-semibold text-white/75 transition hover:border-[#FFC400]/35 hover:text-[#FFE18A]"><UserRoundSearch size={13} /> Visitors</Link>\n          <a href={"/api/admin/analytics/export?" + new URLSearchParams({ from: new Date(from + "T00:00:00.000Z").toISOString(), to: new Date(to + "T23:59:59.999Z").toISOString() }).toString()} className="inline-flex h-[37px] items-center gap-2 rounded-lg border border-[#FFC400]/30 bg-[#FFC400]/10 px-3 text-xs font-semibold text-[#FFE18A] transition hover:bg-[#FFC400]/15"><Download size={13} /> Export full report</a>\n          <button type="button" onClick={() => void load()} disabled={loading} className="inline-flex h-[37px] items-center gap-2 rounded-lg border border-[#FFC400]/25 bg-[#FFC400]/10 px-3 text-xs font-semibold text-[#FFE18A] transition hover:bg-[#FFC400]/15 disabled:opacity-50"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Refresh</button>
         </div>
       </header>
 
