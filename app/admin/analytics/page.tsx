@@ -60,6 +60,13 @@ function formatDuration(seconds: number) {
   return minutes ? minutes + "m " + remaining + "s" : remaining + "s";
 }
 
+function formatDuration(seconds: number) {
+  const safe = Math.max(0, Math.round(seconds || 0));
+  const minutes = Math.floor(safe / 60);
+  const remaining = safe % 60;
+  return minutes ? minutes + "m " + remaining + "s" : remaining + "s";
+}
+
 function MetricCard({ label, value, detail, icon: Icon }: {
   label: string;
   value: number;
