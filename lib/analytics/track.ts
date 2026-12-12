@@ -1,4 +1,3 @@
-
 import {
   COOKIE_CONSENT_KEY,
   parseCookieConsent,
@@ -41,9 +40,9 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   service_view: ["service_slug", "page_path"],
   project_view: ["project_slug", "page_path"],
   blog_view: ["blog_slug", "page_path"],
-  start_project_click: ["link_text", "click_location", "page_path"],
+  start_project_click: ["click_location", "page_path"],
   project_request_submitted: ["form_type", "page_path", "offer_claimed"],
-  service_card_click: ["service_slug", "link_text", "page_path"],
+  service_card_click: ["service_slug", "page_path"],
   phone_click: ["click_location", "page_path"],
   whatsapp_click: ["click_location", "page_path"],
   email_click: ["click_location", "page_path"],
@@ -56,7 +55,7 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   ],
   ami_action_click: ["action_type", "action_label", "page_path"],
   contact_enquiry_submitted: ["form_type", "page_path"],
-  navigation_click: ["link_text", "destination_path", "page_path"],
+  navigation_click: ["destination_path", "page_path"],
   outbound_click: ["outbound_domain", "page_path"],
   file_download: ["file_extension", "page_path"],
   scroll_depth: ["percent_scrolled", "page_path"],
@@ -68,7 +67,7 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
  */
 export function buildAnalyticsEvent(
   eventName: AnalyticsEventName,
-  params: AnalyticsParams = {},
+  params: AnalyticsParams = {}
 ): AnalyticsEvent {
   const event: AnalyticsEvent = { event: eventName };
 
@@ -100,7 +99,7 @@ export function buildAnalyticsEvent(
  */
 export function trackEvent(
   eventName: AnalyticsEventName,
-  params: AnalyticsParams = {},
+  params: AnalyticsParams = {}
 ): boolean {
   if (typeof window === "undefined") return false;
 
@@ -108,7 +107,6 @@ export function trackEvent(
     const consent = parseCookieConsent(
       window.localStorage.getItem(COOKIE_CONSENT_KEY)
     );
-
     if (!consent?.analytics) return false;
 
     const target = window as Window & {
@@ -118,7 +116,6 @@ export function trackEvent(
     };
 
     target.dataLayer = target.dataLayer || [];
-
     target.gtag =
       target.gtag ||
       function gtag() {
@@ -132,7 +129,6 @@ export function trackEvent(
         ad_user_data: "denied",
         ad_personalization: "denied",
       });
-
       target.__ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED = true;
     }
 
@@ -144,9 +140,9 @@ export function trackEvent(
     });
 
     target.dataLayer.push(buildAnalyticsEvent(eventName, params));
-
     return true;
   } catch {
+    // Storage unavailable or invalid: fail closed and do not track.
     return false;
   }
 }
