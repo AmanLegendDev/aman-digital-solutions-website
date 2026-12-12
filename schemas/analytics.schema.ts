@@ -20,6 +20,7 @@ export const ANALYTICS_EVENT_NAMES = [
   "outbound_click",
   "file_download",
   "scroll_depth",
+  "page_engagement",
 ] as const;
 
 const safeText = z.string().trim().min(1).max(100);
@@ -37,6 +38,7 @@ const utmSchema = z.object({
 }).strict().optional();
 
 export const analyticsEventSchema = z.object({
+  eventId: z.string().uuid().optional(),
   visitorId: z.string().uuid(),
   sessionId: z.string().uuid(),
   eventName: z.enum(ANALYTICS_EVENT_NAMES),
@@ -66,15 +68,27 @@ const allowedProperties: Record<(typeof ANALYTICS_EVENT_NAMES)[number], string[]
   outbound_click: ["outbound_domain"],
   file_download: ["file_extension"],
   scroll_depth: ["percent_scrolled"],
+  page_engagement: ["active_seconds"],
 };
 
 export function hasOnlyAllowedAnalyticsProperties(
   eventName: (typeof ANALYTICS_EVENT_NAMES)[number],
   properties?: Record<string, string | number | boolean>
 ) {
-  if (!properties) return true;
+  if (!properties) return eventName !== "page_engagement" && eventName !== "scroll_depth";
   const allowed = allowedProperties[eventName];
-  return Object.keys(properties).every((key) => allowed.includes(key));
+  if (!Object.keys(properties).every((key) => allowed.includes(key))) return false;
+
+  if (eventName === "page_engagement") {
+    const seconds = properties.active_seconds;
+    return typeof seconds === "number" && Number.isInteger(seconds) && seconds >= 1 && seconds <= 86400;
+  }
+
+  if (eventName === "scroll_depth") {
+    return [25, 50, 75, 90].includes(Number(properties.percent_scrolled));
+  }
+
+  return true;
 }
 
 export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>;

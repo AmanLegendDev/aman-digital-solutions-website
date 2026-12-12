@@ -23,6 +23,7 @@ export const ANALYTICS_EVENTS = [
   "outbound_click",
   "file_download",
   "scroll_depth",
+  "page_engagement",
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
@@ -59,6 +60,7 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   outbound_click: ["outbound_domain", "page_path"],
   file_download: ["file_extension", "page_path"],
   scroll_depth: ["percent_scrolled", "page_path"],
+  page_engagement: ["active_seconds", "page_path"],
 };
 
 /**
@@ -146,6 +148,7 @@ function sendFirstPartyEvent(
   };
 
   const payload = {
+    eventId: createAnalyticsId(),
     visitorId,
     sessionId,
     eventName,

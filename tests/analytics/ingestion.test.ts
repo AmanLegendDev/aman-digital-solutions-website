@@ -79,3 +79,21 @@ test("rejects oversized property names and values", () => {
     false
   );
 });
+
+test("accepts page engagement events with numeric active seconds", () => {
+  assert.equal(
+    analyticsEventSchema.safeParse({
+      ...validEvent,
+      eventName: "page_engagement",
+      properties: { active_seconds: 25 },
+    }).success,
+    true
+  );
+});
+
+test("rejects unapproved page engagement properties", () => {
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("page_engagement", { message: "private content" }),
+    false
+  );
+});
