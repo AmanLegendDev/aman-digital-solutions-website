@@ -1,4 +1,3 @@
-
 "use client";
 
 import Script from "next/script";
@@ -29,10 +28,7 @@ function validMetaPixelId(value?: string) {
   return Boolean(value && /^\d+$/.test(value));
 }
 
-function getGoogleTagManagerScript(
-  id: string,
-  consent: CookieConsent
-) {
+function getGoogleTagManagerScript(id: string, consent: CookieConsent) {
   const analytics = consent.analytics ? "granted" : "denied";
   const advertising = consent.advertising ? "granted" : "denied";
 
@@ -68,10 +64,13 @@ function getGoogleAnalyticsScript(id: string) {
 
 function getMetaPixelScript(id: string) {
   return [
+    "if (!window.__ADS_META_PIXEL_INITIALIZED) {",
     "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');",
-    "fbq('consent','grant');",
     "fbq('init'," + JSON.stringify(id) + ");",
     "fbq('track','PageView');",
+    "window.__ADS_META_PIXEL_INITIALIZED = true;",
+    "}",
+    "fbq('consent','grant');",
   ].join("\n");
 }
 
@@ -97,32 +96,12 @@ export default function SiteAnalytics({
 
     readConsent();
 
-    const handleConsentChange = (event: Event) => {
-      const nextConsent = (
-        event as CustomEvent<CookieConsent>
-      ).detail;
-
-      if (
-        nextConsent &&
-        typeof nextConsent.analytics === "boolean" &&
-        typeof nextConsent.advertising === "boolean"
-      ) {
-        setConsent(nextConsent);
-      } else {
-        readConsent();
-      }
-    };
-
-    window.addEventListener(
-      COOKIE_CONSENT_CHANGE_EVENT,
-      handleConsentChange
-    );
+    // The event is only a notification. Saved, validated storage is the
+    // source of truth; never trust event.detail as proof of consent.
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
 
     return () => {
-      window.removeEventListener(
-        COOKIE_CONSENT_CHANGE_EVENT,
-        handleConsentChange
-      );
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
     };
   }, []);
 
@@ -134,7 +113,6 @@ export default function SiteAnalytics({
       fbq?: (...args: unknown[]) => void;
     };
 
-    // Google Consent Mode: analytics and advertising are independent.
     win.gtag?.("consent", "update", {
       analytics_storage: consent.analytics ? "granted" : "denied",
       ad_storage: consent.advertising ? "granted" : "denied",
@@ -142,7 +120,8 @@ export default function SiteAnalytics({
       ad_personalization: consent.advertising ? "granted" : "denied",
     });
 
-    // Meta Pixel is controlled only by advertising consent.
+    // Meta Pixel is controlled only by advertising consent. The global
+    // pixel may remain loaded after revocation, but must stop tracking.
     if (consent.advertising) {
       win.fbq?.("consent", "grant");
     } else {
@@ -153,48 +132,34 @@ export default function SiteAnalytics({
   const gaId = validGoogleAnalyticsId(googleAnalyticsId)
     ? googleAnalyticsId!.trim()
     : undefined;
-
   const gtmId = validGoogleTagManagerId(googleTagManagerId)
     ? googleTagManagerId!.trim()
     : undefined;
-
   const pixelId = validMetaPixelId(facebookPixelId)
     ? facebookPixelId!.trim()
     : undefined;
 
   if (!consent) return null;
 
-  const hasOptionalConsent =
-    consent.analytics || consent.advertising;
-
-  const shouldLoadDirectGA =
-    Boolean(gaId) && !gtmId && consent.analytics;
+  const hasOptionalConsent = consent.analytics || consent.advertising;
+  const shouldLoadDirectGA = Boolean(gaId) && !gtmId && consent.analytics;
 
   return (
     <>
       {gtmId && hasOptionalConsent ? (
-        <Script
-          id="google-tag-manager"
-          strategy="afterInteractive"
-        >
+        <Script id="google-tag-manager" strategy="afterInteractive">
           {getGoogleTagManagerScript(gtmId, consent)}
         </Script>
       ) : null}
 
       {shouldLoadDirectGA && gaId ? (
-        <Script
-          id="google-analytics"
-          strategy="afterInteractive"
-        >
+        <Script id="google-analytics" strategy="afterInteractive">
           {getGoogleAnalyticsScript(gaId)}
         </Script>
       ) : null}
 
       {pixelId && consent.advertising ? (
-        <Script
-          id="facebook-pixel"
-          strategy="afterInteractive"
-        >
+        <Script id="facebook-pixel" strategy="afterInteractive">
           {getMetaPixelScript(pixelId)}
         </Script>
       ) : null}
