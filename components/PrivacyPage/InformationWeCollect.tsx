@@ -36,7 +36,7 @@ const informationTypes = [
     icon: MonitorSmartphone,
     title: "Technical information",
     description:
-      "Basic technical information needed to operate and secure the website may be processed automatically. Optional analytics or advertising technologies may collect device, browser and interaction data only after you accept optional cookies.",
+      "Basic technical information needed to operate and secure the website may be processed automatically. If you enable analytics cookies, we create random first-party visitor and session identifiers and record limited website events such as page views and selected link interactions. Analytics records are retained for up to 180 days. We do not place contact details, form contents, message text, raw IP addresses or full user-agent strings in the analytics database.",
   },
   {
     icon: ClipboardList,

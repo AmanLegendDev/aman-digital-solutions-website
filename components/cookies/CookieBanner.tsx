@@ -153,7 +153,7 @@ export default function CookieBanner({
                 Analytics
               </span>
               <span className="mt-2 block text-xs leading-5 text-white/50">
-                Helps us understand website usage and improve our services.
+                Uses random first-party visitor and session IDs to measure page views and selected site interactions. Analytics records are kept for up to 180 days; form contents and contact details are excluded.
               </span>
             </span>
             <input

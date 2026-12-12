@@ -648,7 +648,7 @@ export async function POST(
     ) {
       // Bot detected: respond as if it worked.
       return NextResponse.json(
-        { success: true, requestId: "received" },
+        { success: true, recorded: false, requestId: "received" },
         { status: 200 },
       );
     }
@@ -1154,6 +1154,7 @@ try {
     return NextResponse.json(
       {
         success: true,
+        recorded: true,
         requestId:
           createdRequest.requestId,
 

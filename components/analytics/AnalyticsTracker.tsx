@@ -136,11 +136,16 @@ export default function AnalyticsTracker() {
   useEffect(() => {
     const readConsent = () => {
       try {
-        setConsent(
-          parseCookieConsent(
-            window.localStorage.getItem(COOKIE_CONSENT_KEY)
-          )
+        const savedConsent = parseCookieConsent(
+          window.localStorage.getItem(COOKIE_CONSENT_KEY)
         );
+        setConsent(savedConsent);
+
+        if (!savedConsent?.analytics) {
+          window.localStorage.removeItem("ads-analytics-visitor-id");
+          window.sessionStorage.removeItem("ads-analytics-session-id");
+          window.sessionStorage.removeItem("ads-analytics-session-activity");
+        }
       } catch {
         setConsent(null);
       }
@@ -238,6 +243,73 @@ export default function AnalyticsTracker() {
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
+    };
+  }, [pathname, consent?.analytics]);
+
+
+  useEffect(() => {
+    if (!consent?.analytics || !pathname || !isPublicPath(pathname)) return;
+
+    // Approximate active tab time: count visible time while a page has had
+    // activity recently. This is not a claim that a person was continuously attentive.
+    let accumulatedMs = 0;
+    let lastTickAt = Date.now();
+    let lastInteractionAt = Date.now();
+    let flushed = false;
+
+    const tick = () => {
+      const now = Date.now();
+      const elapsed = Math.max(0, Math.min(15000, now - lastTickAt));
+      if (!document.hidden && now - lastInteractionAt <= 30000) {
+        accumulatedMs += elapsed;
+      }
+      lastTickAt = now;
+    };
+
+    const handleActivity = () => {
+      lastInteractionAt = Date.now();
+    };
+
+    const flush = () => {
+      if (flushed) return;
+      tick();
+      const activeSeconds = Math.floor(accumulatedMs / 1000);
+      if (activeSeconds >= 5) {
+        trackEvent("page_engagement", {
+          active_seconds: activeSeconds,
+          page_path: pathname,
+        });
+      }
+      accumulatedMs = 0;
+      flushed = true;
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        flush();
+      } else {
+        flushed = false;
+        lastTickAt = Date.now();
+        lastInteractionAt = Date.now();
+      }
+    };
+
+    const interval = window.setInterval(tick, 5000);
+    const activityEvents = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+    for (const eventName of activityEvents) {
+      window.addEventListener(eventName, handleActivity, { passive: true });
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("pagehide", flush);
+
+    return () => {
+      window.clearInterval(interval);
+      for (const eventName of activityEvents) {
+        window.removeEventListener(eventName, handleActivity);
+      }
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("pagehide", flush);
+      flush();
     };
   }, [pathname, consent?.analytics]);
 
