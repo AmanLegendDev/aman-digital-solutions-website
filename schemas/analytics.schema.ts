@@ -38,6 +38,7 @@ const utmSchema = z.object({
 }).strict().optional();
 
 export const analyticsEventSchema = z.object({
+  eventId: z.string().uuid().optional(),
   visitorId: z.string().uuid(),
   sessionId: z.string().uuid(),
   eventName: z.enum(ANALYTICS_EVENT_NAMES),
@@ -76,7 +77,18 @@ export function hasOnlyAllowedAnalyticsProperties(
 ) {
   if (!properties) return true;
   const allowed = allowedProperties[eventName];
-  return Object.keys(properties).every((key) => allowed.includes(key));
+  if (!Object.keys(properties).every((key) => allowed.includes(key))) return false;
+
+  if (eventName === "page_engagement") {
+    const seconds = properties.active_seconds;
+    return typeof seconds === "number" && Number.isInteger(seconds) && seconds >= 1 && seconds <= 86400;
+  }
+
+  if (eventName === "scroll_depth") {
+    return [25, 50, 75, 90].includes(Number(properties.percent_scrolled));
+  }
+
+  return true;
 }
 
 export type AnalyticsEventInput = z.infer<typeof analyticsEventSchema>;
