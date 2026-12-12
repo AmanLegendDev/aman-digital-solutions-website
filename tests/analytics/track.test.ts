@@ -51,7 +51,7 @@ function withMockWindow(
     writable: true,
     value: { referrer: "" },
   });
-  globalThis.fetch = (() => Promise.resolve({ ok: true })) as typeof fetch;
+  globalThis.fetch = (() => Promise.resolve(new Response(null, { status: 204 }))) as typeof fetch;
 
   try {
     callback(queue);
