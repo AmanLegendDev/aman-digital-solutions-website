@@ -17,6 +17,7 @@ import type { z } from "zod";
 
 import { createFAQ } from "@/actions/faq.actions";
 import Editor from "@/components/editor/Editor";
+import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
 type FormValues = z.input<typeof faqSchema>;
 
@@ -119,6 +120,7 @@ const {
     question: "",
     slug: "",
     answer: "",
+    image: undefined,
 
     category: "",
     relatedService: "",
@@ -284,6 +286,23 @@ const {
             later be used in FAQ sections and structured FAQ content.
           </p>
         </div>
+      </Section>
+
+      <Section
+        number="03"
+        title="FAQ image"
+        description="Upload a visual for the FAQ card using Cloudinary. This image is optional but helps the CMS stay visually consistent."
+      >
+        <CloudinaryImageUploader
+          label="FAQ cover image"
+          value={watch("image")}
+          onChange={(value) => setValue("image", value, { shouldDirty: true, shouldValidate: true })}
+        />
+        <input
+          {...register("image.alt")}
+          placeholder="Describe the FAQ image"
+          className={inputClass + " mt-4"}
+        />
       </Section>
 
       {/* ORGANIZATION */}
