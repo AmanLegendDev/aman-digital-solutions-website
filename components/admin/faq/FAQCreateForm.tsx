@@ -302,7 +302,7 @@ const {
 
       {/* ORGANIZATION */}
       <Section
-        number="03"
+        number="04"
         title="Organization"
         description="Categorize the FAQ and optionally connect it directly to a service or project."
       >
@@ -359,7 +359,7 @@ const {
 
       {/* PUBLISH */}
       <Section
-        number="06"
+        number="05"
         title="Publishing"
         description="Control visibility and the position of this FAQ wherever the CMS displays it."
       >
@@ -419,7 +419,7 @@ const {
 
       {/* SEO */}
       <Section
-        number="05"
+        number="06"
         title="SEO"
         description="Set search metadata while keeping it directly relevant to the question and answer."
       >
