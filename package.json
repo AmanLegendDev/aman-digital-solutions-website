@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "seed:admin": "tsx scripts/seed-admin.ts",
-    "test": "node --import tsx --test tests/security/read-json-request.test.ts tests/security/rate-limit.test.ts tests/content/business-information.test.ts tests/analytics/track.test.ts tests/admin/admin-crm-status.test.ts"
+    "test": "node --import tsx --test tests/security/read-json-request.test.ts tests/security/rate-limit.test.ts tests/content/business-information.test.ts tests/analytics/track.test.ts tests/admin/admin-crm-status.test.ts tests/analytics/ingestion.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.1",

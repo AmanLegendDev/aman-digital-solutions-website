@@ -12,14 +12,32 @@ function withMockWindow(
   storageThrows = false
 ) {
   const originalWindow = globalThis.window;
+  const originalDocument = globalThis.document;
+  const originalFetch = globalThis.fetch;
   const queue: unknown[] = [];
-  const fakeWindow = {
-    localStorage: {
-      getItem: () => {
-        if (storageThrows) throw new Error("Storage unavailable");
-        return storedConsent;
-      },
+  const localValues = new Map<string, string>();
+  const sessionValues = new Map<string, string>();
+
+  if (storedConsent) localValues.set("ads-cookie-consent", storedConsent);
+
+  const storage = (values: Map<string, string>) => ({
+    getItem: (key: string) => {
+      if (storageThrows) throw new Error("Storage unavailable");
+      return values.get(key) ?? null;
     },
+    setItem: (key: string, value: string) => {
+      if (storageThrows) throw new Error("Storage unavailable");
+      values.set(key, value);
+    },
+    removeItem: (key: string) => values.delete(key),
+    clear: () => values.clear(),
+  });
+
+  const fakeWindow = {
+    localStorage: storage(localValues),
+    sessionStorage: storage(sessionValues),
+    crypto: { randomUUID: () => "123e4567-e89b-42d3-a456-426614174000" },
+    location: { pathname: "/", search: "" },
     dataLayer: queue,
   };
 
@@ -28,6 +46,12 @@ function withMockWindow(
     writable: true,
     value: fakeWindow,
   });
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    writable: true,
+    value: { referrer: "" },
+  });
+  globalThis.fetch = (() => Promise.resolve(new Response(null, { status: 204 }))) as typeof fetch;
 
   try {
     callback(queue);
@@ -41,6 +65,16 @@ function withMockWindow(
     } else {
       delete (globalThis as unknown as { window?: Window }).window;
     }
+    if (originalDocument) {
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        writable: true,
+        value: originalDocument,
+      });
+    } else {
+      delete (globalThis as unknown as { document?: Document }).document;
+    }
+    globalThis.fetch = originalFetch;
   }
 }
 
