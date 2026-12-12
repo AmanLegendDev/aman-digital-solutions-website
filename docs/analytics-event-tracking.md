@@ -1,6 +1,6 @@
 # Website analytics event tracking
 
-ADS emits consent-aware custom events to Google Tag Manager's dataLayer after a visitor accepts optional cookies.
+ADS emits consent-aware custom events to Google Tag Manager's dataLayer only after a visitor's optional consent has been saved and verified in browser storage.
 
 ## Events
 
@@ -21,14 +21,17 @@ The application pushes objects with an event key and allow-listed parameters to 
 
 1. Confirm the Google tag for the configured GA4 Measurement ID is present and published.
 2. Configure the Google tag not to send an automatic page view (send_page_view: false) if using the application's explicit page_view event, to avoid duplicate page views.
-3. Create a Custom Event trigger that matches the events above (or use one trigger per event).
-4. Create a GA4 Event tag using the built-in {{Event}} variable as the event name and pass the required data-layer variables as event parameters.
-5. Preview the container, accept optional cookies on the site, verify the events in GTM Preview / GA4 DebugView, then publish the container.
+3. Configure each GA4 and advertising tag with the appropriate GTM consent requirements. Analytics tags must require analytics consent; advertising tags must require advertising consent. Do not rely only on the fact that the container was loaded.
+4. Create a Custom Event trigger that matches the events above (or use one trigger per event).
+5. Create a GA4 Event tag using the built-in {{Event}} variable as the event name and pass only the required allow-listed data-layer variables as event parameters.
+6. Preview the container, test analytics-only, advertising-only, both accepted, both rejected and consent revocation. Verify the events in GTM Preview / GA4 DebugView before publishing.
 
-The code alone cannot configure or publish the GTM container. The GA4 Event tags and triggers must exist in GTM for the events to appear in GA4 reports.
+The code alone cannot configure or publish the GTM container. The GA4 Event tags and triggers must exist in GTM for the events to appear in GA4 reports. GTM consent checks must be configured on the individual tags.
 
 ## Privacy and scope
 
-Tracking is disabled unless the visitor accepts optional cookies. The code sends only allow-listed event dimensions. It does not send AMI message content, names, email addresses, phone numbers, project descriptions, budget answers or other submitted form values. Admin, login and the Google Reviews Lab paths are excluded from page-view and scroll tracking.
+The browser storage value is the source of truth. Consent-change events are notifications only; analytics consumers re-read and validate saved preferences. If storage is blocked or preferences cannot be verified, optional tracking remains disabled.
 
-Calls, WhatsApp conversations and email delivery are not observable from a click event; those events mean only that the corresponding link was pressed.
+The code sends only allow-listed event dimensions. It does not send arbitrary link text, AMI message content, names, email addresses, phone numbers, project descriptions, budget answers or other submitted form values. Admin, login and the Google Reviews Lab paths are excluded from page-view and scroll tracking.
+
+Calls, WhatsApp conversations and email delivery are not observable from a click event; those events mean only that the corresponding link was pressed. Meta Pixel is controlled by advertising consent, independently of analytics consent.
