@@ -47,6 +47,13 @@ export async function GET(request: NextRequest) {
     const match = { createdAt: { $gte: range.from, $lte: range.to } };
     const ownOrigin = new URL(request.url).origin;
 
+    const periodMs = range.to.getTime() - range.from.getTime();
+    const previousTo = new Date(range.from.getTime() - 1);
+    const previousFrom = new Date(previousTo.getTime() - periodMs);
+    const retentionStart = new Date(range.to.getTime() - MAX_RANGE_DAYS * DAY_MS);
+    const comparisonAvailable = previousFrom >= retentionStart;
+    const previousMatch = { createdAt: { $gte: previousFrom, $lte: previousTo } };
+
     const sourceExpression = {
       $let: {
         vars: {
@@ -79,6 +86,7 @@ export async function GET(request: NextRequest) {
       sessionMetricRows,
       pageEngagementRows,
       conversionPageRows,
+      comparisonRows,
     ] = await Promise.all([
       AnalyticsEvent.aggregate([
         { $match: match },
@@ -230,6 +238,25 @@ export async function GET(request: NextRequest) {
         { $sort: { enquiries: -1 } },
         { $limit: 10 },
       ]).allowDiskUse(true),
+      comparisonAvailable
+        ? AnalyticsEvent.aggregate([
+            { $match: previousMatch },
+            { $group: {
+              _id: null,
+              pageViews: { $sum: { $cond: [{ $eq: ["$eventName", "page_view"] }, 1, 0] } },
+              visitors: { $addToSet: "$visitorId" },
+              sessions: { $addToSet: "$sessionId" },
+              enquiries: { $sum: { $cond: [{ $in: ["$eventName", ["contact_enquiry_submitted", "project_request_submitted"]] }, 1, 0] } },
+            } },
+            { $project: {
+              _id: 0,
+              pageViews: 1,
+              visitors: { $size: "$visitors" },
+              sessions: { $size: "$sessions" },
+              enquiries: 1,
+            } },
+          ]).allowDiskUse(true)
+        : Promise.resolve([]),
     ]);
 
     const eventCounts = new Map<string, { count: number; visitors: number }>(events.map((event: { eventName: string; count: number; visitors: number }) => [event.eventName, event] as const));
@@ -253,6 +280,12 @@ export async function GET(request: NextRequest) {
       topSources,
       pageEngagement: pageEngagementRows,
       conversionPages: conversionPageRows,
+      comparison: {
+        available: comparisonAvailable,
+        from: comparisonAvailable ? previousFrom.toISOString() : null,
+        to: comparisonAvailable ? previousTo.toISOString() : null,
+        totals: comparisonRows[0] ?? null,
+      },
       newReturning: newReturningRows[0] ?? { newVisitors: 0, returningVisitors: 0 },
       sessionMetrics: sessionMetricRows[0] ?? {
         sessions: 0,
