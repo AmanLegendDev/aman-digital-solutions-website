@@ -88,7 +88,7 @@ export async function GET(request: NextRequest) {
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         controller.enqueue(encoder.encode(
-          "timestamp_utc,visitor_id,visitor_label,session_id,event_name,page_path,referrer,utm_source,utm_medium,utm_campaign,utm_term,utm_content,event_properties\r\n"
+          "timestamp_utc,event_id,visitor_id,visitor_label,session_id,event_name,page_path,referrer,utm_source,utm_medium,utm_campaign,utm_term,utm_content,event_properties\r\n"
         ));
 
         try {
