@@ -148,6 +148,7 @@ function sendFirstPartyEvent(
   };
 
   const payload = {
+    eventId: createAnalyticsId(),
     visitorId,
     sessionId,
     eventName,
