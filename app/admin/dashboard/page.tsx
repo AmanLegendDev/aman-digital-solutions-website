@@ -90,7 +90,6 @@ export default async function AdminDashboardPage() {
           <Metric label="Offers" value={offers} href="/admin/offers" icon={Tags} detail="Promotions and campaigns" />
           <Metric label="Pricing plans" value={pricing} href="/admin/pricing" icon={Wallet} detail="Packages and pricing" />
           <Metric label="Testimonials" value={testimonials} href="/admin/testimonials" icon={MessageSquareQuote} detail="Client feedback" />
-          <Metric label="Site settings" value={1} href="/admin/settings" icon={Wrench} detail="Business configuration" />
         </div>
       </section>
 
