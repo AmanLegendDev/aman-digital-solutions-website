@@ -40,7 +40,7 @@ export const analyticsEventSchema = z.object({
   visitorId: z.string().uuid(),
   sessionId: z.string().uuid(),
   eventName: z.enum(ANALYTICS_EVENT_NAMES),
-  pagePath: z.string().trim().min(1).max(180).regex(/^\/(?!\/)[^?#]*$/),
+  pagePath: z.string().trim().min(1).max(180).regex(/^\/(?!\/)[^?#]*$/).refine((value) => !/(?:@|\+?\d[\d\s().-]{7,})/.test(value), "Unsafe page path."),
   referrer: z.string().max(240).optional(),
   utm: utmSchema,
   properties: propertiesSchema,
