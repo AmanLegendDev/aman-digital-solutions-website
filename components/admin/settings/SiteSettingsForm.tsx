@@ -548,7 +548,7 @@ export default function SiteSettingsForm() {
             <CloudinaryImageUploader
               label="Website logo"
               description="Your main website logo."
-              value={watch("logo")}
+              value={watch("logo") ?? undefined}
               onChange={(value) =>
                 setValue(
                   "logo",
@@ -564,7 +564,7 @@ export default function SiteSettingsForm() {
             <CloudinaryImageUploader
               label="Favicon"
               description="Small browser/tab icon."
-              value={watch("favicon")}
+              value={watch("favicon") ?? undefined}
               onChange={(value) =>
                 setValue(
                   "favicon",
