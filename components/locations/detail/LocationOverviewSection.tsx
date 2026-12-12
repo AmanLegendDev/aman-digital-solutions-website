@@ -1,3 +1,4 @@
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import {
   ArrowUpRight,
   Building2,
@@ -21,6 +22,8 @@ export default function LocationOverviewSection({
   country,
   address,
 }: LocationOverviewSectionProps) {
+  const safeDescription = sanitizeBlogContent(description || "").html;
+
   return (
     <section
       id="location-overview"
@@ -105,9 +108,10 @@ export default function LocationOverviewSection({
               {/* DESCRIPTION */}
 
               <div className="mt-8 max-w-3xl">
-                <p className="whitespace-pre-line text-sm leading-7 text-neutral-500 sm:text-base sm:leading-8">
-                  {description}
-                </p>
+                <div
+                  className="text-sm leading-7 text-neutral-500 sm:text-base sm:leading-8 [&_p]:mb-5 [&_p:last-child]:mb-0 [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_a]:text-[#FFC400] [&_strong]:text-white"
+                  dangerouslySetInnerHTML={{ __html: safeDescription }}
+                />
               </div>
 
               {/* LOCATION DETAILS */}

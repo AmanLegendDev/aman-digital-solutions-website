@@ -248,9 +248,10 @@ export default function FAQListSection({
                         >
                           <div className="px-5 pb-6 sm:px-7 sm:pb-7">
                             <div className="ml-0 border-l border-[#FFC400]/20 pl-5 sm:ml-8">
-                              <p className="max-w-3xl text-sm leading-7 text-neutral-500 sm:text-[15px] sm:leading-8">
-                                {faq.answer}
-                              </p>
+                              <div
+                                className="max-w-3xl text-sm leading-7 text-neutral-500 sm:text-[15px] sm:leading-8 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-5 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white"
+                                dangerouslySetInnerHTML={{ __html: faq.answerHtml || faq.answer }}
+                              />
 
                               {/* CATEGORY */}
 

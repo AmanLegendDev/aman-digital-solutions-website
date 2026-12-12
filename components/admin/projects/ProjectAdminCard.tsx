@@ -228,7 +228,7 @@ export default function ProjectAdminCard({
           CARD
       =================================================== */}
 
-      <article className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#080808] transition hover:border-white/[0.13]">
+      <article className="group overflow-hidden rounded-2xl border border-[#FFC400]/25 bg-gradient-to-br from-[#28210D] via-[#191A1D] to-[#111216] shadow-[0_12px_30px_rgba(0,0,0,.22)] transition hover:border-[#FFC400]/50 hover:shadow-[0_16px_36px_rgba(255,196,0,.08)]">
 
         {/* COVER */}
 
@@ -530,9 +530,7 @@ export default function ProjectAdminCard({
                         Overview
                       </p>
 
-                      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                        {project.overview}
-                      </p>
+                      <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.overview }} />
                     </div>
 
                     {project.challenge && (
@@ -541,11 +539,7 @@ export default function ProjectAdminCard({
                           Challenge
                         </p>
 
-                        <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                          {
-                            project.challenge
-                          }
-                        </p>
+                        <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.challenge }} />
                       </div>
                     )}
 
@@ -555,11 +549,7 @@ export default function ProjectAdminCard({
                           Solution
                         </p>
 
-                        <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-neutral-400">
-                          {
-                            project.solution
-                          }
-                        </p>
+                        <div className="mt-3 text-sm leading-7 text-neutral-400 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: project.solution }} />
                       </div>
                     )}
                   </div>

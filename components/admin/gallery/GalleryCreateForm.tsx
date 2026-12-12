@@ -17,6 +17,7 @@ import { gallerySchema } from "@/schemas/gallery.schema";
 import type { z } from "zod";
 
 import { createGallery } from "@/actions/gallery.actions";
+import Editor from "@/components/editor/Editor";
 
 import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
@@ -289,11 +290,9 @@ const {
               Description
             </label>
 
-            <textarea
-              {...register("description")}
-              rows={6}
-              placeholder="Describe what this gallery contains and what visitors are looking at..."
-              className={textareaClass}
+            <Editor
+              value={watch("description")}
+              onChange={(html) => setValue("description", html, { shouldDirty: true, shouldValidate: true })}
             />
 
             <FieldError

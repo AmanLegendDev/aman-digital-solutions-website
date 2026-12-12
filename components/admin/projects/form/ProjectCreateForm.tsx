@@ -19,6 +19,7 @@ import type { z } from "zod";
 import { createProject } from "@/actions/project.actions";
 
 import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
+import Editor from "@/components/editor/Editor";
 
 type FormValues = z.input<typeof projectSchema>;
 
@@ -389,11 +390,9 @@ defaultValues: {
               Project overview *
             </label>
 
-            <textarea
-              {...register("overview")}
-              rows={7}
-              placeholder="Explain the project, its purpose, audience and business context..."
-              className={textareaClass}
+            <Editor
+              value={watch("overview") ?? ""}
+              onChange={(html) => setValue("overview", html, { shouldDirty: true, shouldValidate: true })}
             />
 
             <FieldError
@@ -415,11 +414,9 @@ defaultValues: {
               Challenge
             </label>
 
-            <textarea
-              {...register("challenge")}
-              rows={6}
-              placeholder="What problem or limitation existed before the project?"
-              className={textareaClass}
+            <Editor
+              value={watch("challenge") ?? ""}
+              onChange={(html) => setValue("challenge", html, { shouldDirty: true, shouldValidate: true })}
             />
           </div>
 
@@ -428,11 +425,9 @@ defaultValues: {
               Solution
             </label>
 
-            <textarea
-              {...register("solution")}
-              rows={7}
-              placeholder="What did we build and how did it solve the problem?"
-              className={textareaClass}
+            <Editor
+              value={watch("solution") ?? ""}
+              onChange={(html) => setValue("solution", html, { shouldDirty: true, shouldValidate: true })}
             />
           </div>
         </div>

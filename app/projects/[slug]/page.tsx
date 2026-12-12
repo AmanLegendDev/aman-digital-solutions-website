@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { Types } from "mongoose";
 
 import { connectDB } from "@/lib/db/connect";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import Project from "@/models/Project";
 import Service from "@/models/Service";
 import FAQ from "@/models/FAQ";
@@ -347,7 +348,7 @@ export default async function ProjectPage({
 
       slug: faq.slug,
 
-      answer: faq.answer,
+      answer: sanitizeBlogContent(faq.answer || "").html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
     }));
 
   /* =======================================================

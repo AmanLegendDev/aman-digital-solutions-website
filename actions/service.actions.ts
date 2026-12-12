@@ -9,6 +9,10 @@ import { connectDB } from "@/lib/db/connect";
 import FAQ from "@/models/FAQ";
 import Project from "@/models/Project";
 import Service from "@/models/Service";
+import Location from "@/models/Location";
+import PricingPlan from "@/models/PricingPlan";
+import Offer from "@/models/Offer";
+import ProjectRequest from "@/models/ProjectRequest";
 
 import {
   serviceSchema,
@@ -309,5 +313,39 @@ export async function getServiceRelationOptions(): Promise<ServiceRelationOption
       error:
         "Unable to load related FAQs and projects.",
     };
+  }
+}
+
+export async function deleteService(serviceId: string): Promise<{ success: boolean; error?: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user || session.user.role !== "admin") return { success: false, error: "Unauthorized." };
+  if (!/^[a-f0-9]{24}$/i.test(serviceId)) return { success: false, error: "Invalid service." };
+
+  try {
+    await connectDB();
+    const [projectCount, faqCount, locationCount, pricingCount, offerCount, requestCount] = await Promise.all([
+      Project.countDocuments({ services: serviceId }),
+      FAQ.countDocuments({ relatedService: serviceId }),
+      Location.countDocuments({ services: serviceId }),
+      PricingPlan.countDocuments({ serviceId }),
+      Offer.countDocuments({ serviceId }),
+      ProjectRequest.countDocuments({ serviceIds: serviceId }),
+    ]);
+
+    const references = projectCount + faqCount + locationCount + pricingCount + offerCount + requestCount;
+    if (references > 0) {
+      return { success: false, error: `This service is linked to ${references} other record(s). Remove those relationships first to protect your website content.` };
+    }
+
+    const deleted = await Service.deleteOne({ _id: serviceId });
+    if (!deleted.deletedCount) return { success: false, error: "Service not found." };
+    revalidatePath("/admin/services");
+    revalidatePath("/services");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+    return { success: true };
+  } catch (error) {
+    console.error("DELETE_SERVICE_ERROR", error);
+    return { success: false, error: "Unable to delete this service right now." };
   }
 }

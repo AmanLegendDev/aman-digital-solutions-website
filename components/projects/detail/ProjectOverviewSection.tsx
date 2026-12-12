@@ -1,3 +1,4 @@
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import {
   ArrowRight,
   Lightbulb,
@@ -17,9 +18,11 @@ type ProjectOverviewSectionProps = {
 export default function ProjectOverviewSection({
   project,
 }: ProjectOverviewSectionProps) {
-  const hasChallenge = Boolean(
-    project.challenge?.trim()
-  );
+  const safeOverview = sanitizeBlogContent(project.overview || "").html;
+  const safeChallenge = sanitizeBlogContent(project.challenge || "").html;
+  const safeSolution = sanitizeBlogContent(project.solution || "").html;
+
+  const hasChallenge = Boolean(project.challenge?.trim());
 
   const hasSolution = Boolean(
     project.solution?.trim()
@@ -90,9 +93,10 @@ export default function ProjectOverviewSection({
             {/* CONTENT */}
 
             <div>
-              <p className="max-w-4xl text-lg leading-8 tracking-[-0.015em] text-neutral-300 sm:text-xl sm:leading-9 lg:text-[1.45rem] lg:leading-9">
-                {project.overview}
-              </p>
+              <div
+                className="max-w-4xl text-base leading-8 tracking-[-0.015em] text-neutral-300 sm:text-lg sm:leading-9 lg:text-[1.2rem] [&_p]:mb-5 [&_p:last-child]:mb-0 [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_a]:text-[#FFC400] [&_strong]:text-white"
+                dangerouslySetInnerHTML={{ __html: safeOverview }}
+              />
             </div>
           </div>
         </div>
@@ -135,9 +139,7 @@ export default function ProjectOverviewSection({
                     What needed to be solved.
                   </h3>
 
-                  <p className="mt-4 text-sm leading-7 text-neutral-500">
-                    {project.challenge}
-                  </p>
+                  <div className="mt-4 text-sm leading-7 text-neutral-500 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_h2]:mt-5 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: safeChallenge }} />
                 </div>
 
                 <span
@@ -179,9 +181,7 @@ export default function ProjectOverviewSection({
                     How we approached it.
                   </h3>
 
-                  <p className="mt-4 text-sm leading-7 text-neutral-500">
-                    {project.solution}
-                  </p>
+                  <div className="mt-4 text-sm leading-7 text-neutral-500 [&_p]:mb-4 [&_p:last-child]:mb-0 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_h2]:mt-5 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: safeSolution }} />
                 </div>
 
                 <span

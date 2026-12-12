@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 
 import { connectDB } from "@/lib/db/connect";
 import FAQ from "@/models/FAQ";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
 import FAQIntro from "./FAQIntro";
 import FAQAccordion from "./FAQAccordion";
@@ -34,7 +35,7 @@ async function getFAQs() {
     id: faq._id.toString(),
     question: faq.question,
     slug: faq.slug,
-    answer: faq.answer,
+    answer: sanitizeBlogContent(faq.answer || "").html,
     category: faq.category ?? null,
     featured: faq.featured,
   }));

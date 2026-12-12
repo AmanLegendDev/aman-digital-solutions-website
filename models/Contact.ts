@@ -19,6 +19,9 @@ export interface IContact extends Document {
 
   message: string;
 
+  adminNotes?: string;
+  followUpAt?: Date;
+
   status:
     | "new"
     | "contacted"
@@ -81,6 +84,9 @@ const ContactSchema = new Schema<IContact>(
       trim: true,
       maxlength: 5000,
     },
+
+    adminNotes: { type: String, trim: true, maxlength: 5000 },
+    followUpAt: { type: Date, index: true },
 
     status: {
       type: String,
