@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
     const sourceExpression = {
       $let: {
         vars: {
-          utmSource: { $ifNull: ["$utm.source", ""] },
+          utmSource: { $ifNull: ["$utmSource", ""] },
           referrer: { $ifNull: ["$referrer", ""] },
         },
         in: {
@@ -131,14 +131,22 @@ export async function GET(request: NextRequest) {
       ]).allowDiskUse(true),
       AnalyticsEvent.aggregate([
         { $match: { ...match, eventName: "page_view" } },
+        { $sort: { createdAt: 1, _id: 1 } },
+        { $group: {
+          _id: "$sessionId",
+          visitorId: { $first: "$visitorId" },
+          utmSource: { $first: { $ifNull: ["$utm.source", ""] } },
+          utmMedium: { $first: { $ifNull: ["$utm.medium", ""] } },
+          referrer: { $first: { $ifNull: ["$referrer", ""] } },
+        } },
         { $addFields: {
           sourceLabel: sourceExpression,
-          mediumLabel: { $ifNull: ["$utm.medium", "Unspecified"] },
+          mediumLabel: { $cond: [{ $ne: ["$utmMedium", ""] }, "$utmMedium", "Unspecified"] },
         } },
         { $group: {
           _id: { source: "$sourceLabel", medium: "$mediumLabel" },
           visitors: { $addToSet: "$visitorId" },
-          sessions: { $addToSet: "$sessionId" },
+          sessions: { $addToSet: "$_id" },
         } },
         { $project: {
           _id: 0,
@@ -152,7 +160,12 @@ export async function GET(request: NextRequest) {
       ]).allowDiskUse(true),
       AnalyticsEvent.aggregate([
         { $match: { createdAt: { $gte: new Date(range.to.getTime() - MAX_RANGE_DAYS * DAY_MS), $lte: range.to } } },
-        { $group: { _id: "$visitorId", firstSeen: { $min: "$createdAt" } } },
+        { $group: {
+          _id: "$visitorId",
+          firstSeen: { $min: "$createdAt" },
+          activeInRange: { $max: { $cond: [{ $gte: ["$createdAt", range.from] }, 1, 0] } },
+        } },
+        { $match: { activeInRange: 1 } },
         { $group: {
           _id: null,
           newVisitors: { $sum: { $cond: [{ $gte: ["$firstSeen", range.from] }, 1, 0] } },
