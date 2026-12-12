@@ -36,7 +36,7 @@ const purposes = [
     icon: BarChart3,
     title: "Understand website usage",
     description:
-      "Optional analytics and advertising measurement are used only after you accept optional cookies. You can reject these technologies without affecting core website functionality.",
+      "First-party analytics uses random visitor and session identifiers to understand page views, traffic sources and selected website interactions. It runs only after you enable analytics cookies, and event records are retained for up to 180 days. Advertising technologies remain separately controlled by advertising consent. You can reject either category without affecting core website functionality.",
   },
   {
     icon: Scale,
