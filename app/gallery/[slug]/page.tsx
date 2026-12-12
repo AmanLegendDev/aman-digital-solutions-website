@@ -181,7 +181,7 @@ export async function generateMetadata({
     gallery.seoDescription ||
     gallery.shortDescription ||
     (gallery.description
-      ? sanitizeBlogContent(gallery.description).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\\s+/g, " ").trim()
+      ? sanitizeBlogContent(gallery.description).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim()
       : `Explore the ${gallery.title} gallery by Aman Digital Solutions.`);
 
   /* -------------------------------------------------------
