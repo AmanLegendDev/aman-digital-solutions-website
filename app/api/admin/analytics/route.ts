@@ -87,6 +87,7 @@ export async function GET(request: NextRequest) {
       pageEngagementRows,
       conversionPageRows,
       comparisonRows,
+      sessionPageRows,
     ] = await Promise.all([
       AnalyticsEvent.aggregate([
         { $match: match },
@@ -238,6 +239,30 @@ export async function GET(request: NextRequest) {
         { $sort: { enquiries: -1 } },
         { $limit: 10 },
       ]).allowDiskUse(true),
+      AnalyticsEvent.aggregate([
+        { $match: { ...match, eventName: "page_view" } },
+        { $sort: { createdAt: 1, _id: 1 } },
+        { $group: {
+          _id: "$sessionId",
+          visitorId: { $first: "$visitorId" },
+          entryPage: { $first: "$pagePath" },
+          exitPage: { $last: "$pagePath" },
+        } },
+        { $facet: {
+          landingPages: [
+            { $group: { _id: "$entryPage", sessions: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
+            { $project: { _id: 0, pagePath: "$_id", sessions: 1, visitors: { $size: "$visitors" } } },
+            { $sort: { sessions: -1 } },
+            { $limit: 8 },
+          ],
+          exitPages: [
+            { $group: { _id: "$exitPage", sessions: { $sum: 1 }, visitors: { $addToSet: "$visitorId" } } },
+            { $project: { _id: 0, pagePath: "$_id", sessions: 1, visitors: { $size: "$visitors" } } },
+            { $sort: { sessions: -1 } },
+            { $limit: 8 },
+          ],
+        } },
+      ]).allowDiskUse(true),
       comparisonAvailable
         ? AnalyticsEvent.aggregate([
             { $match: previousMatch },
@@ -280,6 +305,8 @@ export async function GET(request: NextRequest) {
       topSources,
       pageEngagement: pageEngagementRows,
       conversionPages: conversionPageRows,
+      landingPages: sessionPageRows[0]?.landingPages ?? [],
+      exitPages: sessionPageRows[0]?.exitPages ?? [],
       comparison: {
         available: comparisonAvailable,
         from: comparisonAvailable ? previousFrom.toISOString() : null,
