@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
 
   // Refuse URL-like values in arbitrary dimensions. Only compact, allow-listed
   // metadata is accepted; no form values, message bodies, emails or phone data.
-  for ( (const [key, value] of Object.entries(properties)) ) {
+  for (const [key, value] of Object.entries(properties)) {
     if (typeof value === "string" && (
       /(?:@|https?:\/\/|\+?\d[\d\s().-]{7,})/.test(value)
     )) {
