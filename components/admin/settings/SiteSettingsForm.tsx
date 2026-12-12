@@ -502,7 +502,7 @@ export default function SiteSettingsForm() {
           <div className="grid gap-5 md:grid-cols-2">
             <div>
               <label className={labelClass}>
-                Site name *
+                Site name (optional)
               </label>
 
               <input
@@ -548,7 +548,7 @@ export default function SiteSettingsForm() {
             <CloudinaryImageUploader
               label="Website logo"
               description="Your main website logo."
-              value={watch("logo")}
+              value={watch("logo") ?? undefined}
               onChange={(value) =>
                 setValue(
                   "logo",
@@ -564,7 +564,7 @@ export default function SiteSettingsForm() {
             <CloudinaryImageUploader
               label="Favicon"
               description="Small browser/tab icon."
-              value={watch("favicon")}
+              value={watch("favicon") ?? undefined}
               onChange={(value) =>
                 setValue(
                   "favicon",
@@ -1016,7 +1016,7 @@ export default function SiteSettingsForm() {
 
           <div>
             <label className={labelClass}>
-              Canonical base URL *
+              Canonical base URL (optional)
             </label>
 
             <input
@@ -1043,9 +1043,7 @@ export default function SiteSettingsForm() {
           <CloudinaryImageUploader
             label="Default OG image"
             description="Fallback image for social sharing when a page has no custom OG image."
-            value={watch(
-              "defaultOgImage"
-            )}
+            value={watch("defaultOgImage") ?? undefined}
             onChange={(value) =>
               setValue(
                 "defaultOgImage",

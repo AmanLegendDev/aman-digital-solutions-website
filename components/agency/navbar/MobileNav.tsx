@@ -2,393 +2,193 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
+  ChevronRight,
   MessageCircle,
+  Sparkles,
   X,
 } from "lucide-react";
 
 import {
   NAV_CTA,
   NAV_ITEMS,
+  groupNavigationServices,
+  type NavigationService,
 } from "./NavItems";
 
 type MobileNavProps = {
   open: boolean;
   onClose: () => void;
   siteName: string;
-  tagline: string;
   logoUrl: string;
   logoAlt: string;
   whatsappUrl?: string;
-};
-
-const drawerVariants = {
-  closed: {
-    opacity: 0,
-    y: -8,
-  },
-
-  open: {
-    opacity: 1,
-    y: 0,
-  },
+  services: NavigationService[];
 };
 
 export default function MobileNav({
   open,
   onClose,
   siteName,
-  tagline,
   logoUrl,
   logoAlt,
   whatsappUrl,
+  services,
 }: MobileNavProps) {
+  const serviceGroups = groupNavigationServices(services);
+  const reduceMotion = useReducedMotion();
+  const panelTransition = reduceMotion
+    ? { duration: 0.01 }
+    : { duration: 0.36, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] };
+
   return (
     <AnimatePresence>
       {open && (
         <>
-          {/* =================================================
-              BACKDROP
-          ================================================= */}
-
           <motion.button
             type="button"
             aria-label="Close navigation"
             onClick={onClose}
-            className="
-              fixed
-              inset-0
-              z-[60]
-              bg-black/70
-              md:hidden
-            "
+            className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm md:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.12 }}
+            transition={reduceMotion ? { duration: 0.01 } : { duration: 0.24 }}
           />
-
-          {/* =================================================
-              DRAWER
-          ================================================= */}
 
           <motion.aside
             id="mobile-navigation"
             aria-label="Mobile navigation"
-            initial="closed"
-            animate="open"
-            exit="closed"
-            variants={drawerVariants}
-            transition={{
-              duration: 0.16,
-              ease: "easeOut",
-            }}
-            className="
-              fixed
-              inset-x-2
-              top-2
-              bottom-2
-              z-[70]
-              overflow-hidden
-              rounded-[26px]
-              border
-              border-[#252525]
-              bg-[#080808]
-              shadow-[0_25px_70px_rgba(0,0,0,0.65)]
-              md:hidden
-            "
+            initial={{ x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "-100%" }}
+            transition={panelTransition}
+            style={{ willChange: "transform" }}
+            className="fixed inset-y-0 left-0 z-[70] flex h-[100dvh] w-full flex-col overflow-hidden border-r border-white/10 bg-[#070809] shadow-[25px_0_100px_rgba(0,0,0,0.6)] md:hidden"
           >
-            <div className="flex h-full min-h-0 flex-col px-4 py-4">
-              {/* =================================================
-                  TOP BAR
-              ================================================= */}
+            <div className="pointer-events-none absolute -left-32 top-20 h-72 w-72 rounded-full bg-[#FFC400]/[0.08] blur-[100px]" />
+            <div className="pointer-events-none absolute -right-32 bottom-20 h-72 w-72 rounded-full bg-[#1E5A73]/[0.12] blur-[100px]" />
 
-              <div className="flex shrink-0 items-center justify-between border-b border-[#202020] pb-4">
-                {/* BRAND */}
-
-                <Link
-                  href="/"
-                  onClick={onClose}
-                  aria-label={`${siteName} home`}
-                  className="
-                    flex
-                    min-w-0
-                    items-center
-                    rounded-2xl
-                    outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#FFC400]
-                  "
-                >
-                  <Image
-                    src={logoUrl}
-                    alt={logoAlt}
-                    width={145}
-                    height={42}
-                    priority
-                    sizes="145px"
-                    className="
-                      h-9
-                      w-auto
-                      shrink-0
-                      object-contain
-                    "
-                  />
-
-                  <div className="ml-2.5 min-w-0">
-                    <span className="block truncate text-[12px] font-semibold leading-tight tracking-[-0.015em] text-white">
-                      {siteName}
-                    </span>
-
-                    <span className="mt-1 block truncate text-[7px] font-medium leading-none tracking-[0.025em] text-neutral-500">
-                      {tagline}
-                    </span>
-                  </div>
-                </Link>
-
-                {/* CLOSE */}
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close navigation menu"
-                  className="
-                    flex
-                    h-10
-                    w-10
-                    shrink-0
-                    items-center
-                    justify-center
-                    rounded-full
-                    border
-                    border-[#292929]
-                    bg-[#111111]
-                    text-[#A1A1A1]
-                    transition-colors
-                    duration-150
-                    hover:border-[#FFC400]/40
-                    hover:text-[#FFC400]
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#FFC400]
-                  "
-                >
-                  <X
-                    aria-hidden="true"
-                    size={18}
-                  />
-                </button>
+            <div className="relative flex shrink-0 items-center justify-between border-b border-white/[0.08] px-5 pb-4 pt-[max(1.2rem,env(safe-area-inset-top))]">
+              <div className="flex min-w-0 items-center gap-3">
+                <Image src={logoUrl} alt={logoAlt} width={112} height={44} priority sizes="112px" className="h-9 w-auto max-w-[112px] shrink-0 object-contain" />
+                <span className="min-w-0 truncate text-[11px] font-semibold tracking-[-0.02em] text-white/85">{siteName}</span>
               </div>
-
-              {/* =================================================
-                  NAVIGATION
-              ================================================= */}
-
-              <nav
-                aria-label="Mobile navigation"
-                className="
-                  min-h-0
-                  flex-1
-                  overflow-y-auto
-                  overscroll-contain
-                  py-4
-                "
+              <motion.button
+                type="button"
+                onClick={onClose}
+                aria-label="Close navigation menu"
+                whileTap={{ scale: 0.9, rotate: -12 }}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white transition hover:border-[#FFC400]/40 hover:text-[#FFC400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
               >
-                <div className="space-y-0.5">
+                <X size={19} />
+              </motion.button>
+            </div>
+
+            <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-8 pt-7">
+              <motion.div
+                initial="hidden"
+                animate="show"
+                variants={{
+                  hidden: {},
+                  show: { transition: { staggerChildren: reduceMotion ? 0 : 0.025, delayChildren: reduceMotion ? 0 : 0.07 } },
+                }}
+              >
+                <motion.div
+                  variants={{ hidden: { opacity: 0, y: reduceMotion ? 0 : 8 }, show: { opacity: 1, y: 0, transition: { duration: reduceMotion ? 0.01 : 0.24, ease: "easeOut" } } }}
+                  className="mb-7"
+                >
+                  <span className="inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.22em] text-[#FFC400]">
+                    <Sparkles size={12} /> The ADS experience
+                  </span>
+                  <h2 className="mt-3 max-w-sm text-[34px] font-semibold leading-[0.98] tracking-[-0.055em] text-white">
+                    Where would you like to <span className="text-[#FFC400]">go?</span>
+                  </h2>
+                </motion.div>
+
+                <nav aria-label="Mobile site navigation" className="grid grid-cols-2 gap-x-4">
                   {NAV_ITEMS.map((item, index) => (
-                    <Link
+                    <motion.div
                       key={item.href}
-                      href={item.href}
-                      onClick={onClose}
-                      className="
-                        group
-                        flex
-                        min-h-[48px]
-                        items-center
-                        justify-between
-                        rounded-xl
-                        px-3
-                        py-2.5
-                        transition-colors
-                        duration-150
-                        hover:bg-[#111111]
-                        focus-visible:outline-none
-                        focus-visible:ring-2
-                        focus-visible:ring-[#FFC400]
-                      "
+                      variants={{ hidden: { opacity: 0, x: reduceMotion ? 0 : -6 }, show: { opacity: 1, x: 0, transition: { duration: reduceMotion ? 0.01 : 0.2, ease: "easeOut" } } }}
                     >
-                      <div className="flex min-w-0 items-center gap-3.5">
-                        <span
-                          aria-hidden="true"
-                          className="
-                            w-5
-                            shrink-0
-                            text-[9px]
-                            font-medium
-                            tabular-nums
-                            text-[#444]
-                            transition-colors
-                            group-hover:text-[#FFC400]
-                          "
-                        >
-                          {String(index + 1).padStart(2, "0")}
+                      <Link
+                        href={item.href}
+                        onClick={onClose}
+                        className="group flex min-h-[54px] items-center justify-between border-b border-white/[0.08] py-3 text-[15px] font-medium tracking-[-0.02em] text-white/75 transition hover:text-[#FFC400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span className="text-[8px] tabular-nums text-white/25">{String(index + 1).padStart(2, "0")}</span>
+                          <span className="truncate">{item.label}</span>
                         </span>
-
-                        <span
-                          className="
-                            truncate
-                            text-[18px]
-                            font-medium
-                            tracking-[-0.02em]
-                            text-[#D8D8D8]
-                            transition-colors
-                            group-hover:text-white
-                          "
-                        >
-                          {item.label}
-                        </span>
-                      </div>
-
-                      <ArrowUpRight
-                        aria-hidden="true"
-                        size={16}
-                        className="
-                          shrink-0
-                          text-[#3F3F3F]
-                          transition-colors
-                          duration-150
-                          group-hover:text-[#FFC400]
-                        "
-                      />
-                    </Link>
+                        <ChevronRight size={14} className="shrink-0 text-white/20 transition group-hover:translate-x-1 group-hover:text-[#FFC400]" />
+                      </Link>
+                    </motion.div>
                   ))}
-                </div>
-              </nav>
+                </nav>
 
-              {/* =================================================
-                  BOTTOM ACTIONS
-              ================================================= */}
+                <motion.section
+                  variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0 } }}
+                  className="mt-8 rounded-[24px] border border-white/[0.09] bg-white/[0.025] p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[8px] font-bold uppercase tracking-[0.2em] text-[#FFC400]">Quick service finder</span>
+                      <h3 className="mt-1 text-[17px] font-semibold tracking-tight text-white">Explore what we do</h3>
+                    </div>
+                    <Link href="/services" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/60 transition hover:border-[#FFC400]/40 hover:text-[#FFC400]" aria-label="View all services">
+                      <ArrowUpRight size={15} />
+                    </Link>
+                  </div>
 
-              <div className="shrink-0 border-t border-[#202020] pt-3">
-                <div className="grid grid-cols-2 gap-2">
-                  {/* WHATSAPP */}
+                  <div className="mt-4 space-y-4">
+                    {serviceGroups.map((group) => (
+                      <div key={group.id}>
+                        <p className="mb-2 text-[8px] font-bold uppercase tracking-[0.17em] text-white/35">{group.label}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {group.services.map((service) => (
+                            <Link
+                              key={service.slug}
+                              href={`/services/${service.slug}`}
+                              onClick={onClose}
+                              className="group flex min-h-10 items-center justify-between gap-1 rounded-xl border border-white/[0.07] bg-black/20 px-2.5 py-2 text-[10px] font-medium leading-4 text-white/65 transition hover:border-[#FFC400]/25 hover:bg-[#FFC400]/[0.06] hover:text-[#FFC400]"
+                            >
+                              <span>{service.title}</span>
+                              <ArrowUpRight size={10} className="shrink-0 opacity-30 group-hover:opacity-100" />
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    {services.length === 0 && (
+                      <p className="text-xs text-white/40">Our service list is being refreshed.</p>
+                    )}
+                  </div>
+                </motion.section>
+              </motion.div>
+            </div>
 
-                  {whatsappUrl && (
-                    <a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={onClose}
-                      aria-label={`Chat with ${siteName} on WhatsApp`}
-                      className="
-                        flex
-                        h-11
-                        items-center
-                        justify-center
-                        gap-2
-                        rounded-xl
-                        border
-                        border-[#292929]
-                        bg-[#111111]
-                        px-3
-                        text-[11px]
-                        font-semibold
-                        text-neutral-300
-                        transition-colors
-                        duration-150
-                        hover:border-[#FFC400]/40
-                        hover:text-[#FFC400]
-                        focus-visible:outline-none
-                        focus-visible:ring-2
-                        focus-visible:ring-[#FFC400]
-                      "
-                    >
-                      <MessageCircle
-                        aria-hidden="true"
-                        size={15}
-                      />
-
-                      <span>WhatsApp</span>
-                    </a>
-                  )}
-
-                  {/* START A PROJECT */}
-
-                  <Link
-                    href={NAV_CTA.href}
+            <div className="relative shrink-0 border-t border-white/[0.08] bg-[#070809]/95 px-5 pb-[max(1.1rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur-xl">
+              <div className="grid grid-cols-2 gap-2">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     onClick={onClose}
-                    className="
-                      flex
-                      h-11
-                      items-center
-                      justify-center
-                      gap-2
-                      rounded-xl
-                      bg-[#FFC400]
-                      px-3
-                      text-[11px]
-                      font-semibold
-                      text-black
-                      transition-colors
-                      duration-150
-                      hover:bg-[#FFD43B]
-                      focus-visible:outline-none
-                      focus-visible:ring-2
-                      focus-visible:ring-[#FFC400]
-                    "
+                    className="flex h-12 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] text-[11px] font-semibold text-white/75 transition hover:border-[#FFC400]/40 hover:text-[#FFC400]"
                   >
-                    Start a Project
-
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      size={14}
-                    />
-                  </Link>
-                </div>
-
-                {/* PRIMARY CTA */}
-
+                    <MessageCircle size={15} /> WhatsApp
+                  </a>
+                )}
                 <Link
                   href={NAV_CTA.href}
                   onClick={onClose}
-                  className="
-                    mt-2
-                    flex
-                    h-12
-                    items-center
-                    justify-between
-                    rounded-xl
-                    bg-[#FFC400]
-                    px-4
-                    text-xs
-                    font-semibold
-                    text-black
-                    transition-colors
-                    duration-150
-                    hover:bg-[#FFD43B]
-                    focus-visible:outline-none
-                    focus-visible:ring-2
-                    focus-visible:ring-[#FFC400]
-                  "
+                  className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FFC400] text-[11px] font-bold text-black transition hover:bg-[#FFD43B]"
                 >
-                  <span>{NAV_CTA.label}</span>
-
-                  <span
-                    aria-hidden="true"
-                    className="
-                      flex
-                      h-8
-                      w-8
-                      items-center
-                      justify-center
-                      rounded-full
-                      bg-black/10
-                    "
-                  >
-                    <ArrowUpRight size={16} />
-                  </span>
+                  Let's Talk <ArrowUpRight size={14} />
                 </Link>
               </div>
             </div>
