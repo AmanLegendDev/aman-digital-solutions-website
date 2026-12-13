@@ -46,6 +46,7 @@ export default function ImmersiveADSExperience() {
   const {scrollYProgress:pp}=useScroll({target:projectsRef,offset:["start start","end end"]});
   const py=useTransform(pp,[0,1],[75,-75]);
   const pr=useTransform(pp,[0,1],[4,-4]);
+  const px=useTransform(pp,[0,1],["3%","-3%"]);
 
   return <main className="ix-world">
     <style>{`
@@ -117,7 +118,7 @@ export default function ImmersiveADSExperience() {
     </div></div></section>
     <section className="ix-projects" id="work" ref={projectsRef}><div className="ix-sticky ix-project-scene"><div className="ix-shell">
       <div className="ix-scene-head"><div><div className="ix-label">03 / SELECTED WORK</div><h2>Real work.<br/><em>Real-world impact.</em></h2></div><div className="ix-scene-side">A FEW THINGS WE’VE<br/>PUT INTO THE WORLD ↗</div></div>
-      <motion.div className="ix-project-stage" style={reduce?undefined:{y:py,rotateX:pr}}><div className="ix-project-track">{projects.map((p,i)=><a href={p.url} target="_blank" rel="noreferrer" className="ix-project-card" key={p.name} style={{"--i":i,"--accent":p.accent} as React.CSSProperties}><div className="ix-project-img" style={{backgroundImage:`linear-gradient(180deg,transparent 40%,rgba(0,0,0,.48)),url('${p.image}')`}}><small>CASE STUDY / 0{i+1}</small><b>↗</b></div><div className="ix-project-info"><small>{p.category}</small><h3>{p.name}</h3><p>{p.description}</p></div></a>)}</div></motion.div>
+      <motion.div className="ix-project-stage" style={reduce?undefined:{y:py,rotateX:pr}}><motion.div className="ix-project-track" style={reduce?undefined:{x:px}}>{projects.map((p,i)=><a href={p.url} target="_blank" rel="noreferrer" className="ix-project-card" key={p.name} style={{"--i":i,"--accent":p.accent} as React.CSSProperties}><div className="ix-project-img" style={{backgroundImage:`linear-gradient(180deg,transparent 40%,rgba(0,0,0,.48)),url('${p.image}')`}}><small>CASE STUDY / 0{i+1}</small><b>↗</b></div><div className="ix-project-info"><small>{p.category}</small><h3>{p.name}</h3><p>{p.description}</p></div></a>)}</motion.div></motion.div>
       <div className="ix-project-bottom"><span>SELECTED DIGITAL EXPERIENCES</span><span>OPEN A PROJECT ↗</span></div>
     </div></div></section>
     <section className="ix-cta"><div className="ix-shell ix-cta-content"><div className="ix-label">04 / YOUR TURN</div><h2>Have an idea?<br/><em>Let’s make it real.</em></h2><p>Tell us what you’re building. We’ll bring the right thinking, design and technology to move it forward.</p><Link href="/start-a-project" className="ix-button">LET’S BUILD SOMETHING <span>↗</span></Link></div></section>
