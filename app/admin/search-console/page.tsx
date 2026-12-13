@@ -5,11 +5,13 @@ import {
   Activity, CheckCircle2, Download, ExternalLink, Eye, MousePointerClick,
   RefreshCw, Search, ShieldCheck, Target, Unplug,
 } from "lucide-react";
+import { buildSearchConsoleCsv } from "@/lib/google-search-console/export-csv";
 
 type MetricRow = { dimension: string; clicks: number; impressions: number; ctr: number; position: number };
 type Report = {
   success: boolean;
   property: string;
+  filters: { country: string; device: string };
   range: { startDate: string; endDate: string; previousStart: string; previousEnd: string; comparisonAvailable?: boolean };
   totals: { clicks: number; impressions: number; ctr: number; position: number };
   comparison: null | { previousTotals: { clicks: number; impressions: number; ctr: number; position: number }; clicksChangePercent: number | null; impressionsChangePercent: number | null; ctrChangePoints: number; positionChange: number };
