@@ -23,7 +23,7 @@ const report: SearchConsoleExportReport = {
   insights: {
     keywordOpportunities: [],
     pageOpportunities: [],
-    decliningPages: [],
+    decliningPages: [{ dimension: "/declining", clicks: 0, impressions: 10, ctr: 0, position: 90, previousClicks: 5, changePercent: -100 }],
     cannibalizationCandidates: [{ query: "example", page: "https://example.com/", clicks: 0, impressions: 10, ctr: 0, position: 12 }],
   },
   rowCoverage: {
@@ -82,5 +82,6 @@ test("includes totals, comparison, selected filters, coverage and empty sections
 test("neutralizes spreadsheet formulas and preserves query/page candidate columns", () => {
   const csv = buildSearchConsoleCsv(report, { country: "", device: "" });
   assert.match(csv, /'=HYPERLINK\(1\)/);
+  assert.match(csv, /"5","-100"/);
   assert.match(csv, /"example","https:\/\/example.com\//);
 });
