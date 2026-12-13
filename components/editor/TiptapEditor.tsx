@@ -45,6 +45,8 @@ import {
 } from "lucide-react";
 
 import Toolbar from "./Toolbar";
+import BubbleMenu from "./BubbleMenu";
+import FloatingMenu from "./FloatingMenu";
 import "./EditorStyles.css";
 
 interface Props {
@@ -360,6 +362,13 @@ export default function TiptapEditor({
         <div className="relative z-30 shrink-0">
           <Toolbar editor={editor} />
         </div>
+
+        {editor && (
+          <>
+            <BubbleMenu editor={editor} />
+            <FloatingMenu editor={editor} />
+          </>
+        )}
 
         {/* EDITOR WRITING AREA */}
 
