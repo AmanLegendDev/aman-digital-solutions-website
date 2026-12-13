@@ -4,7 +4,6 @@ import { getWebPageSchema } from "@/lib/seo/schema";
 
 import Navbar from "@/components/agency/navbar/Navbar";
 import Hero from "@/components/agency/hero/Hero";
-import TrustSection from "@/components/agency/trust/TrustSection";
 import ServicesSection from "@/components/agency/services/ServicesSection";
 import ProjectsSection from "@/components/agency/projects/ProjectsSection";
 import WhyUsSection from "@/components/agency/why-us/WhyUsSection";
@@ -259,15 +258,13 @@ export default async function HomePage() {
       <main id="main-content">
         <Hero />
 
-        <TrustSection />
+        <WhyUsSection />
 
         <ServicesSection />
 
         <ProjectsSection />
 
         <ReviewsSection />
-
-        <WhyUsSection />
 
         <PricingSection />
 
