@@ -254,7 +254,7 @@ export function buildDirectResponse(
     return reply(
       "ABOUT",
       t(
-        `${c.summary} It began in ${c.started}. ${c.work}`,
+        `${c.summary} The company story identifies ${c.started} as its start year. ${c.work}`,
         `${c.summary} Iski shuruat ${c.started} mein hui. ${c.work}`,
       ) + "\n\n[About page](/about)",
       {
