@@ -9,6 +9,8 @@ import StarterKit from "@tiptap/starter-kit";
 import { Placeholder, CharacterCount } from "@tiptap/extensions";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
+import Underline from "@tiptap/extension-underline";
+import Link from "@tiptap/extension-link";
 import Youtube from "@tiptap/extension-youtube";
 import TextAlign from "@tiptap/extension-text-align";
 import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
@@ -43,6 +45,13 @@ export default function Editor({ value = "", onChange }: EditorProps) {
         placeholder: "Start writing your amazing article...",
       }),
       Highlight,
+      Underline,
+      Link.configure({
+        openOnClick: false,
+        autolink: true,
+        linkOnPaste: true,
+        HTMLAttributes: { rel: "noopener noreferrer" },
+      }),
       Image,
       Youtube.configure({ controls: true, nocookie: true }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
