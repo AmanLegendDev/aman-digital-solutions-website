@@ -36,11 +36,15 @@ function csvCell(value: unknown) {
 function downloadCsv(report: Report) {
   const rows: unknown[][] = [["report", "dimension", "clicks", "impressions", "ctr", "average_position"]];
   const add = (name: string, items: MetricRow[]) => items.forEach((row) => rows.push([name, row.dimension, row.clicks, row.impressions, row.ctr, row.position]));
+  add("daily", report.daily);
   add("queries", report.queries);
   add("pages", report.pages);
   add("countries", report.countries);
   add("devices", report.devices);
   add("search_appearance", report.searchAppearance);
+  add("keyword_opportunities", report.insights.keywordOpportunities);
+  add("page_opportunities", report.insights.pageOpportunities);
+  add("declining_pages", report.insights.decliningPages);
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
   const anchor = document.createElement("a");
