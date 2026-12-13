@@ -20,7 +20,7 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
   const pointerX = useRef(0);
   const isDragging = useRef(false);
   const isPaused = useRef(false);
-  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resumeTimer = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const reduceMotion = useReducedMotion();
   const loopItems = [...services, ...services];
