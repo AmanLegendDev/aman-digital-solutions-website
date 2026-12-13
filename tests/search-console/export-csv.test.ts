@@ -59,7 +59,7 @@ function parseCsvLine(line: string) {
 
 test("exports one consistent CSV header and fixed-width rows", () => {
   const csv = buildSearchConsoleCsv(report, { country: "", device: "" }, new Date("2026-12-13T10:00:00.000Z"));
-  const lines = csv.replace(/^\\uFEFF/, "").trimEnd().split("\\r\\n");
+  const lines = csv.replace(/^\uFEFF/, "").trimEnd().split("\r\n");
   const header = parseCsvLine(lines[0]);
 
   assert.equal(header.length, 12);
