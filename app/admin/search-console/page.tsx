@@ -10,15 +10,17 @@ type MetricRow = { dimension: string; clicks: number; impressions: number; ctr: 
 type Report = {
   success: boolean;
   property: string;
-  range: { startDate: string; endDate: string; previousStart: string; previousEnd: string };
+  range: { startDate: string; endDate: string; previousStart: string; previousEnd: string; comparisonAvailable?: boolean };
   totals: { clicks: number; impressions: number; ctr: number; position: number };
-  daily: Array<MetricRow & { date: string }>;
+  comparison: null | { previousTotals: { clicks: number; impressions: number; ctr: number; position: number }; clicksChangePercent: number | null; impressionsChangePercent: number | null; ctrChangePoints: number; positionChange: number };
+  daily: Array<{ date: string; clicks: number; impressions: number; ctr: number; position: number }>;
   queries: MetricRow[];
   pages: MetricRow[];
   countries: MetricRow[];
   devices: MetricRow[];
   searchAppearance: MetricRow[];
-  insights: { keywordOpportunities: MetricRow[]; pageOpportunities: MetricRow[]; decliningPages: Array<MetricRow & { previousClicks: number; changePercent: number }> };
+  insights: { keywordOpportunities: MetricRow[]; pageOpportunities: MetricRow[]; decliningPages: Array<MetricRow & { previousClicks: number; changePercent: number }>; cannibalizationCandidates: Array<{ query: string; page: string; clicks: number; impressions: number; ctr: number; position: number }> };
+  rowCoverage: { queries: { returned: number; mayBeTruncated: boolean }; pages: { returned: number; mayBeTruncated: boolean }; queryPagePairs: { returned: number; mayBeTruncated: boolean } };
   limitations: { rowLimit: number; dataState: string; note: string };
 };
 
@@ -30,7 +32,8 @@ function formatPercent(value: number) { return (value * 100).toFixed(2) + "%"; }
 function formatPosition(value: number) { return value ? value.toFixed(1) : "—"; }
 function csvCell(value: unknown) {
   const text = String(value ?? "");
-  return '"' + text.replace(/"/g, '""') + '"';
+  const safe = /^[=+@\\-\\t\\r]/.test(text) ? "'" + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
 }
 function downloadCsv(report: Report) {
   const rows: unknown[][] = [["report", "dimension", "clicks", "impressions", "ctr", "average_position"]];
@@ -121,6 +124,7 @@ export default function SearchConsolePage() {
   useEffect(() => { if (connected) void loadReport(); }, [connected, loadReport]);
 
   const maxImpressions = Math.max(1, ...(report?.daily.map((row) => row.impressions) ?? [1]));
+  const maxClicks = Math.max(1, ...(report?.daily.map((row) => row.clicks) ?? [1]));
   const disconnect = async () => {
     if (!window.confirm("Disconnect Google Search Console from this admin dashboard?")) return;
     const response = await fetch("/api/admin/search-console/disconnect", { method: "DELETE" });
@@ -162,9 +166,11 @@ export default function SearchConsolePage() {
           <MetricCard label="Average position" value={formatPosition(report.totals.position)} detail="Lower position number is better" icon={Target} />
         </section>
 
+        <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5"><h2 className="font-bold text-white">Period-over-period comparison</h2><p className="mt-1 text-[11px] text-white/35">Current range vs equal-length previous period ({report.range.previousStart} to {report.range.previousEnd}).</p>{report.comparison ? <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[{label:"Clicks",value:report.comparison.clicksChangePercent,unit:"%"},{label:"Impressions",value:report.comparison.impressionsChangePercent,unit:"%"},{label:"CTR",value:report.comparison.ctrChangePoints,unit:" pp"},{label:"Position",value:report.comparison.positionChange,unit:""}].map((item)=><div key={item.label} className="rounded-xl border border-white/[.06] p-4"><p className="text-[10px] text-white/40">{item.label}</p><p className="mt-2 text-xl font-bold text-white">{item.value===null?"No baseline":(item.value>0?"+":"")+item.value.toFixed(1)+item.unit}</p></div>)}</div>:<p className="mt-3 text-xs text-white/40">Previous-period comparison is unavailable for this date range.</p>}</section>
+
         <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-white">Daily search performance</h2><p className="mt-1 text-xs text-white/35">Daily impressions, with clicks shown below each date</p></div><span className="text-[10px] text-white/35">{report.daily.length} days</span></div>
-          {report.daily.length ? <div className="mt-6 space-y-3">{report.daily.map((row) => <div key={row.date} className="grid grid-cols-[76px_minmax(0,1fr)_70px] items-center gap-3 text-[10px]"><span className="tabular-nums text-white/40">{row.date.slice(5)}</span><div className="h-3 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-[#FFC400]" style={{ width: Math.max(1, row.impressions / maxImpressions * 100) + "%" }} /></div><span className="text-right tabular-nums text-white/60">{formatNumber(row.impressions)} imp.</span></div>)}</div> : <p className="mt-5 text-xs text-white/35">No daily data available.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-white">Daily search performance</h2><p className="mt-1 text-xs text-white/35">Daily clicks and impressions, shown on separate scales</p></div><span className="text-[10px] text-white/35">{report.daily.length} days</span></div>
+          {report.daily.length ? <div className="mt-6 space-y-3">{report.daily.map((row) => <div key={row.date} className="grid grid-cols-[54px_minmax(0,1fr)_112px] items-center gap-3 text-[10px]"><span className="tabular-nums text-white/40">{row.date.slice(5)}</span><div className="space-y-1"><div className="h-2 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-[#FFC400]" style={{ width: Math.max(row.impressions ? 1 : 0, row.impressions / maxImpressions * 100) + "%" }} /></div><div className="h-1.5 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-sky-400" style={{ width: Math.max(row.clicks ? 1 : 0, row.clicks / maxClicks * 100) + "%" }} /></div></div><span className="text-right tabular-nums text-white/60">{formatNumber(row.clicks)} clicks<br />{formatNumber(row.impressions)} imp.</span></div>)}</div> : <p className="mt-5 text-xs text-white/35">No daily data available.</p>}
           <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-white/40"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#FFC400]" /> Impressions</span><span>Clicks across period: <strong className="text-white/70">{formatNumber(report.totals.clicks)}</strong></span></div>
         </section>
 
@@ -184,6 +190,8 @@ export default function SearchConsolePage() {
             <DataTable title="Declining pages" subtitle="Pages down at least 30% in clicks versus the immediately preceding equal-length period." rows={report.insights.decliningPages} kind="decline" />
           </div>
         </section>
+
+        <section className="rounded-2xl border border-[#FFC400]/15 bg-[#11161C] p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#FFC400]">Research workflow</p><h2 className="mt-1 text-lg font-bold text-white">Google Trends & content research</h2><p className="mt-2 max-w-3xl text-xs leading-5 text-white/45">Validate seasonality and regional interest in Trends, then compare the idea with actual Search Console queries. Trends values are relative interest, not absolute search volume.</p></div><a href="https://trends.google.com/trends/explore?geo=IN" target="_blank" rel="noreferrer" className="rounded-xl border border-[#FFC400]/25 bg-[#FFC400]/[.08] px-4 py-2.5 text-xs font-semibold text-[#FFE18A]">Open Google Trends ↗</a></div><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">1. Validate demand</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Compare keyword variants for India and review 12-month and 5-year patterns.</p></div><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">2. Map intent</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Choose one primary URL for each service, local, commercial or informational intent.</p></div><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">3. Measure impact</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Record the edit date and compare GSC performance after 28–56 days.</p></div></div><p className="mt-3 text-[10px] text-white/30">Google Trends API access is currently an application-only alpha; no Trends metrics are fabricated or scraped here.</p></section>
 
         <section className="rounded-2xl border border-sky-400/15 bg-sky-400/[.04] p-4 text-xs leading-5 text-sky-100/65"><div className="flex items-start gap-3"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-sky-300" /><div><p className="font-semibold text-sky-100">Data coverage and interpretation</p><p className="mt-1">The Search Analytics API returns up to {report.limitations.rowLimit.toLocaleString("en-IN")} rows per dimension request. Google may omit anonymized or low-volume queries, so this is not a complete list of every search made. CTR and average position are weighted averages; do not add or average these values across rows. Position is an average, not a fixed rank.</p></div></div></section>
       </> : <div className="rounded-2xl border border-white/10 bg-[#11161C] p-10 text-center text-sm text-white/45">No report loaded. Choose a date range and refresh.</div>}
