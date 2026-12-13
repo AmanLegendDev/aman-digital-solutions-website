@@ -23,7 +23,7 @@ describe("project classification", () => {
   });
 
   it("recognises the owner-confirmed projects when the field is missing", () => {
-    for (const title of ["Mechanic Near You", "Car Battery Services Australia", "The Musafir Diaries", "Aarav Gift Gallery", "GR Pest Control"]) {
+    for (const title of ["Mechanic Near You", "Car Battery Services Australia", "Aarav Gift Gallery"]) {
       assert.equal(resolveProjectClassification({ title }).value, "CLIENT_PROJECT", title);
     }
 
@@ -32,6 +32,11 @@ describe("project classification", () => {
     }
 
     assert.equal(resolveProjectClassification({ title: "Digital Menu & Restaurant Ordering System" }).value, "INTERNAL_DEMO");
+
+    // The Musafir Diaries is Aman’s own travel website, not a client project.
+    // GR Pest Control has not been confirmed as client work in this audit.
+    assert.equal(resolveProjectClassification({ title: "The Musafir Diaries" }).value, "UNVERIFIED");
+    assert.equal(resolveProjectClassification({ title: "GR Pest Control" }).value, "UNVERIFIED");
   });
 
   it("never treats an unknown project as client work", () => {
