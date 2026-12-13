@@ -108,7 +108,7 @@ export default function ImmersiveADSExperience() {
         <div className="ix-actions"><Link href="/start-a-project" className="ix-button">START A PROJECT <span>↗</span></Link><a href="#capabilities" className="ix-text-link">Explore what we do ↓</a></div>
         <div className="ix-meta"><span>DESIGN WITH PURPOSE</span><span>ENGINEER WITH CARE</span><span>BUILT TO GROW</span></div>
       </motion.div>
-      <motion.div className="ix-art-wrap" style={reduce?undefined:{y:hy,rotate:hr,scale:hs}}><HeroObject/></motion.div><div className="ix-scroll">SCROLL TO EXPLORE</div>
+      <motion.div className="ix-art-wrap" style={reduce?undefined:{y:hy,rotateY:hr,scale:hs}}><HeroObject/></motion.div><div className="ix-scroll">SCROLL TO EXPLORE</div>
     </section>
     <section className="ix-intro"><div className="ix-shell ix-intro-grid"><div className="ix-label">01 / THE APPROACH</div><div><h2>Not just another website.<br/><em>A better digital feeling.</em></h2><p>Every interaction has a purpose. Every detail earns its place. We bring brand, experience and technology together to create digital work people remember — and businesses can grow with.</p></div></div></section>
     <section className="ix-services" id="capabilities" ref={servicesRef}><div className="ix-sticky"><div className="ix-shell">
