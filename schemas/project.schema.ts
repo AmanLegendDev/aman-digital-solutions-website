@@ -113,6 +113,12 @@ export const projectSchema = z.object({
     .max(100)
     .optional(),
 
+  classification: z
+    .preprocess(
+      (value) => (value === "" || value === null ? undefined : value),
+      z.enum(["CLIENT_PROJECT", "INTERNAL_DEMO", "CONCEPT"]).optional()
+    ),
+
   shortDescription: z
     .string()
     .trim()

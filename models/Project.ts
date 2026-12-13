@@ -61,6 +61,10 @@ export interface IProject extends Document {
   client?: string;
   industry?: string;
 
+  /* Optional on purpose: records created before this field existed
+     have no value and are treated as unverified. */
+  classification?: "CLIENT_PROJECT" | "INTERNAL_DEMO" | "CONCEPT";
+
   shortDescription: string;
   overview: string;
 
@@ -267,6 +271,12 @@ const ProjectSchema =
         type: String,
         trim: true,
         maxlength: 100,
+      },
+
+      classification: {
+        type: String,
+        enum: ["CLIENT_PROJECT", "INTERNAL_DEMO", "CONCEPT"],
+        // No default: existing documents must stay unclassified.
       },
 
       shortDescription: {

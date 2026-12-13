@@ -57,6 +57,7 @@ const VALID_ACTION_TYPES = new Set<AMIActionType>([
   "WHATSAPP",
   "CALL",
   "EMAIL",
+  "ASK",
   "NONE",
 ]);
 
@@ -210,6 +211,14 @@ export function sanitizeAMIAction(input: AMIAction): AMIAction | null {
   if (!label) return null;
 
   const safeAction: AMIAction = { type: input.type, label };
+
+  if (input.type === "ASK") {
+    const prompt = cleanText(input.prompt, 160);
+
+    if (!prompt) return null;
+
+    safeAction.prompt = prompt;
+  }
 
   if (typeof input.href === "string") {
     if (!isSafeAMIHref(input.href)) return null;

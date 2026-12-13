@@ -7,6 +7,8 @@ import Offer from "@/models/Offer";
 import PricingPlan from "@/models/PricingPlan";
 import SiteSettings from "@/models/SiteSettings";
 import Blog from "@/models/Blog";
+import { resolveProjectClassification } from "./classification";
+import type { PortfolioRequest } from "./understanding";
 
 export type AMIRetrievedData = {
   services: Array<Record<string, unknown>>;
@@ -19,7 +21,38 @@ export type AMIRetrievedData = {
   blogs: Array<Record<string, unknown>>;
   gallery: Array<Record<string, unknown>>;
   site: Record<string, unknown> | null;
+  /** Present when projects were retrieved as a (possibly paged) collection. */
+  projectCollection?: ProjectCollectionInfo;
+  /** A single blog with a short plain-text excerpt of its content. */
+  blogDetail?: Record<string, unknown> | null;
   retrievalError?: boolean;
+};
+
+export type ProjectCollectionInfo = {
+  mode: "ALL" | "TOP" | "MORE" | "FILTER" | "DEFAULT";
+  total: number;
+  offset: number;
+  returned: number;
+  nextOffset: number | null;
+  filter?: string;
+  classification?: string;
+  noMatch: boolean;
+};
+
+const PROJECT_PAGE_SIZE = 4;
+const PROJECT_FETCH_LIMIT = 100;
+
+/* Words that count as a match for a topic filter. */
+const FILTER_SYNONYMS: Record<string, string[]> = {
+  ecommerce: ["ecommerce", "e-commerce", "store", "shop", "catalogue", "catalog", "cart", "products", "gift"],
+  restaurant: ["restaurant", "cafe", "food", "menu", "ordering", "kot", "bakery", "dining"],
+  travel: ["travel", "tour", "tours", "trek", "trip", "diaries", "tourism", "destination"],
+  gift: ["gift", "gifts", "birthday"],
+  automotive: ["mechanic", "automotive", "car", "battery", "garage", "vehicle"],
+  bakery: ["bakery", "cake", "bake"],
+  "pest control": ["pest"],
+  australia: ["australia", "australian", "melbourne", "sydney", "victoria"],
+  shimla: ["shimla", "himachal"],
 };
 
 type RetrievalIntent =
@@ -205,13 +238,19 @@ function resultStrings(value: unknown): string[] {
 
 function serializeProject(p: DbRecord) {
   const projectSlug = slug(p.slug);
+  const classification = resolveProjectClassification(p);
 
   return {
     id: id(p._id),
     title: text(p.title, 120),
     slug: projectSlug,
     href: href("/projects/", projectSlug),
-    client: text(p.client, 100),
+    classification: classification.value,
+    classificationLabel: classification.label,
+    classificationVerified: classification.verified,
+    // A client name is only shown for confirmed client work, so a concept
+    // or demo can never appear to have a real client.
+    client: classification.value === "CLIENT_PROJECT" ? text(p.client, 100) : "",
     category: text(p.industry, 80),
     shortDescription: text(p.shortDescription, 300),
     description: text(p.overview, 300),
@@ -317,17 +356,29 @@ export async function retrieveAMIData({
   intent,
   preferredServiceSlug,
   focusProjectSlug,
+  portfolio,
+  contextQuery,
+  focusBlogSlug,
+  blogTopic,
+  wantsLatestBlog,
 }: {
   message: string;
   intent?: RetrievalIntent;
   preferredServiceSlug?: string;
   focusProjectSlug?: string;
+  portfolio?: PortfolioRequest & { offset?: number };
+  /** Words taken from earlier turns (business type, features...). */
+  contextQuery?: string;
+  focusBlogSlug?: string;
+  blogTopic?: string;
+  wantsLatestBlog?: boolean;
 }): Promise<AMIRetrievedData> {
   try {
     await connectDB();
 
     const now = new Date();
     const words = keywords(message);
+    const contextWords = keywords(contextQuery ?? "").filter((w) => !words.includes(w));
 
     const wantsProjects =
       allProjectsRequest(message) ||
@@ -338,6 +389,7 @@ export async function retrieveAMIData({
     const wantsOffers = intent === "OFFER";
     const wantsFAQs = intent === "FAQ" || faqRequest(message);
     const wantsBlogs = intent === "BLOG";
+    const wantsBlogDetail = wantsBlogs && Boolean(focusBlogSlug);
     const wantsGallery = intent === "GALLERY";
 
     const explicitNonServiceRequest =
@@ -361,7 +413,7 @@ export async function retrieveAMIData({
 
     const [
       serviceRecords, projectRecords, faqRecords, reviewRecords, offerRecords,
-      pricingRecords, siteRecord, blogRecords, galleryRecords, focusRecord,
+      pricingRecords, siteRecord, blogRecords, galleryRecords, focusRecord, blogDetailRecord,
     ] = await Promise.all([
       wantsServices
         ? Service.find({ published: true })
@@ -372,9 +424,9 @@ export async function retrieveAMIData({
         : empty,
       wantsProjects && !focusProjectSlug
         ? Project.find({ published: true })
-            .select("title slug client industry shortDescription overview features technologies liveUrl published displayOrder coverImage results")
+            .select("title slug client industry classification featured shortDescription overview features technologies liveUrl published displayOrder coverImage results")
             .sort({ displayOrder: 1 })
-            .limit(allProjectsRequest(message) ? 40 : 8)
+            .limit(PROJECT_FETCH_LIMIT)
             .lean()
         : empty,
       wantsFAQs
@@ -414,7 +466,7 @@ export async function retrieveAMIData({
         ? Blog.find({ published: true })
             .select("title slug excerpt category tags readingTime coverImage publishedAt featured displayOrder")
             .sort({ publishedAt: -1, displayOrder: 1 })
-            .limit(20)
+            .limit(60)
             .lean()
         : empty,
       wantsGallery
@@ -426,7 +478,12 @@ export async function retrieveAMIData({
         : empty,
       focusProjectSlug
         ? Project.findOne({ slug: focusProjectSlug, published: true })
-            .select("title slug client industry shortDescription overview challenge solution features technologies liveUrl published coverImage results")
+            .select("title slug client industry classification shortDescription overview challenge solution features technologies liveUrl published coverImage results")
+            .lean()
+        : Promise.resolve(null),
+      wantsBlogDetail
+        ? Blog.findOne({ slug: focusBlogSlug, published: true })
+            .select("title slug excerpt category tags readingTime content coverImage")
             .lean()
         : Promise.resolve(null),
     ]);
@@ -439,7 +496,12 @@ export async function retrieveAMIData({
       score: score(
         `${s.title ?? ""} ${s.slug ?? ""} ${s.shortDescription ?? ""} ${s.description ?? ""} ${s.category ?? ""} ${(s.keywords ?? []).join(" ")}`,
         words,
-      ),
+      ) +
+        // Earlier turns only break ties; the current message decides.
+        score(
+          `${s.title ?? ""} ${s.shortDescription ?? ""} ${s.category ?? ""} ${(s.keywords ?? []).join(" ")}`,
+          contextWords,
+        ) / 2,
     }));
 
     const bestBase = Math.max(0, ...baseScored.map((i) => i.score));
@@ -468,19 +530,94 @@ export async function retrieveAMIData({
     /* ---------- projects ---------- */
 
     let projects: Array<Record<string, unknown>> = [];
+    let projectCollection: ProjectCollectionInfo | undefined;
 
     if (focusRecord) {
       projects = [serializeProjectDetail(focusRecord as DbRecord)];
-    } else {
-      const scored = (projectRecords as DbRecord[]).map((p) => ({
-        raw: p,
-        data: serializeProject(p),
-        score: score(`${p.title ?? ""} ${p.slug ?? ""} ${p.client ?? ""} ${p.industry ?? ""} ${p.shortDescription ?? ""} ${p.overview ?? ""} ${(p.technologies ?? []).join(" ")}`, words),
-      }));
+    } else if ((projectRecords as DbRecord[]).length > 0) {
+      const request: PortfolioRequest & { offset?: number } = portfolio ?? { mode: "DEFAULT" };
+      const records = projectRecords as DbRecord[];
 
-      scored.sort((a, b) => b.score - a.score || Number(a.raw.displayOrder ?? 9999) - Number(b.raw.displayOrder ?? 9999));
+      const synonyms = request.filter
+        ? FILTER_SYNONYMS[request.filter] ?? [request.filter]
+        : [];
 
-      projects = scored.slice(0, allProjectsRequest(message) ? 40 : 4).map((i) => i.data);
+      const matchesFilter = (p: DbRecord): boolean => {
+        if (request.classification) {
+          if (resolveProjectClassification(p).value !== request.classification) return false;
+        }
+
+        if (synonyms.length === 0) return true;
+
+        const haystack = ` ${normalize(`${p.title ?? ""} ${p.client ?? ""} ${p.industry ?? ""} ${p.shortDescription ?? ""} ${p.overview ?? ""} ${(p.technologies ?? []).join(" ")}`)} `;
+
+        return synonyms.some((word) => haystack.includes(normalize(word)));
+      };
+
+      const matching = records.filter(matchesFilter);
+
+      // Relevance: current message first, earlier context second.
+      const ranked = matching
+        .map((p) => {
+          const haystack = `${p.title ?? ""} ${p.client ?? ""} ${p.industry ?? ""} ${p.shortDescription ?? ""} ${p.overview ?? ""} ${(p.technologies ?? []).join(" ")}`;
+          const verifiedClient = resolveProjectClassification(p).value === "CLIENT_PROJECT";
+
+          return {
+            raw: p,
+            relevance:
+              score(haystack, words) +
+              score(haystack, contextWords) / 2 +
+              // For "best project" prefer featured, real client work with proof.
+              (request.mode === "TOP"
+                ? (p.featured === true ? 3 : 0) +
+                  (verifiedClient ? 3 : 0) +
+                  (p.liveUrl ? 1 : 0) +
+                  (p.coverImage?.url ? 1 : 0) +
+                  (Array.isArray(p.results) && p.results.length > 0 ? 1 : 0)
+                : 0),
+          };
+        })
+        .sort(
+          (a, b) =>
+            b.relevance - a.relevance ||
+            Number(a.raw.displayOrder ?? 9999) - Number(b.raw.displayOrder ?? 9999),
+        );
+
+      // Complete lists keep the admin's display order.
+      const ordered =
+        request.mode === "ALL" || request.mode === "MORE"
+          ? [...matching].sort(
+              (a, b) => Number(a.displayOrder ?? 9999) - Number(b.displayOrder ?? 9999),
+            )
+          : ranked.map((item) => item.raw);
+
+      const offset = request.mode === "MORE" ? Math.max(0, request.offset ?? 0) : 0;
+
+      const pageSize =
+        request.mode === "TOP"
+          ? 1
+          : request.mode === "ALL" || request.mode === "MORE"
+            ? PROJECT_PAGE_SIZE
+            : 3;
+
+      const page = ordered.slice(offset, offset + pageSize);
+      const nextOffset =
+        request.mode === "TOP" || offset + page.length >= ordered.length
+          ? null
+          : offset + page.length;
+
+      projects = page.map(serializeProject);
+
+      projectCollection = {
+        mode: request.mode,
+        total: ordered.length,
+        offset,
+        returned: page.length,
+        nextOffset,
+        filter: request.filter,
+        classification: request.classification,
+        noMatch: matching.length === 0,
+      };
     }
 
     /* ---------- pricing ---------- */
@@ -526,14 +663,43 @@ export async function retrieveAMIData({
 
     /* ---------- blogs ---------- */
 
-    const blogs = (blogRecords as DbRecord[])
-      .map((b) => ({
-        data: serializeBlog(b),
-        score: score(`${b.title ?? ""} ${b.excerpt ?? ""} ${b.category ?? ""} ${(b.tags ?? []).join(" ")}`, words),
-      }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3)
+    const topicWords = keywords(`${blogTopic ?? ""} ${message}`);
+
+    const scoredBlogs = (blogRecords as DbRecord[]).map((b) => ({
+      raw: b,
+      data: serializeBlog(b),
+      relevance:
+        score(`${b.title ?? ""} ${b.excerpt ?? ""} ${b.category ?? ""} ${(b.tags ?? []).join(" ")}`, topicWords) +
+        (blogTopic
+          ? score(`${b.title ?? ""} ${b.category ?? ""} ${(b.tags ?? []).join(" ")}`, keywords(blogTopic)) * 2
+          : 0),
+    }));
+
+    const topicGiven = Boolean(blogTopic) && scoredBlogs.some((b) => b.relevance > 0);
+
+    const blogs = scoredBlogs
+      .filter((b) => (topicGiven ? b.relevance > 0 : true))
+      .sort((a, b) => {
+        if (wantsLatestBlog && !topicGiven) return 0; // already newest first
+        return b.relevance - a.relevance;
+      })
+      .slice(0, wantsLatestBlog && !topicGiven ? 1 : 3)
       .map((i) => i.data);
+
+    const blogDetail = blogDetailRecord
+      ? {
+          ...serializeBlog(blogDetailRecord as DbRecord),
+          // Plain text only, bounded: enough for an accurate summary.
+          contentExcerpt: text(
+            String((blogDetailRecord as DbRecord).content ?? "")
+              .replace(/<script[\s\S]*?<\/script>/gi, " ")
+              .replace(/<style[\s\S]*?<\/style>/gi, " ")
+              .replace(/<[^>]+>/g, " ")
+              .replace(/&nbsp;/g, " "),
+            1800,
+          ),
+        }
+      : null;
 
     /* ---------- gallery (from project gallery images) ---------- */
 
@@ -567,6 +733,8 @@ export async function retrieveAMIData({
       blogs,
       gallery,
       site: serializeSite(siteRecord as DbRecord | null),
+      projectCollection,
+      blogDetail,
       retrievalError: false,
     };
   } catch (error) {

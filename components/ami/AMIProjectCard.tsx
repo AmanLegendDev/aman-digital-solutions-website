@@ -9,6 +9,29 @@ import type { AMIProjectBlock } from "@/lib/ami/types";
 
 type Props = { block: AMIProjectBlock };
 
+const BADGE: Record<string, { label: string; className: string; hint: string }> = {
+  CLIENT_PROJECT: {
+    label: "Client project",
+    className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+    hint: "Built for a real client",
+  },
+  INTERNAL_DEMO: {
+    label: "Internal demo",
+    className: "border-sky-400/30 bg-sky-400/10 text-sky-300",
+    hint: "A self-initiated demo, not a paid client deployment",
+  },
+  CONCEPT: {
+    label: "Concept project",
+    className: "border-violet-400/30 bg-violet-400/10 text-violet-300",
+    hint: "A concept design, not a delivered client project",
+  },
+  UNVERIFIED: {
+    label: "Type not verified",
+    className: "border-white/15 bg-white/[0.05] text-white/50",
+    hint: "We have not confirmed whether this is client work, a demo or a concept",
+  },
+};
+
 export default function AMIProjectCard({ block }: Props) {
   const slug = block.slug?.trim();
 
@@ -19,6 +42,8 @@ export default function AMIProjectCard({ block }: Props) {
       : slug
         ? `/projects/${encodeURIComponent(slug)}`
         : "/projects";
+
+  const badge = block.classification ? BADGE[block.classification] : undefined;
 
   return (
     <article className="group relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#151515] via-[#0c0c0c] to-[#080808] transition duration-300 hover:border-[#FFD400]/35">
@@ -51,6 +76,17 @@ export default function AMIProjectCard({ block }: Props) {
             </h3>
           </div>
         </div>
+
+        {badge && (
+          <p className="mt-3">
+            <span
+              title={badge.hint}
+              className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${badge.className}`}
+            >
+              {badge.label}
+            </span>
+          </p>
+        )}
 
         {block.description && (
           <p className="mt-3 text-sm leading-6 text-white/60">{block.description}</p>

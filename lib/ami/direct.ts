@@ -6,6 +6,12 @@ import type {
 } from "./types";
 import type { AMIRetrievedData } from "./retrieve";
 import { AMI_FACTS } from "./siteFacts";
+import {
+  CLASSIFICATION_DESCRIPTIONS,
+  type ResolvedClassification,
+} from "./classification";
+import { nextDiscoveryQuestion } from "./lead";
+import type { AMIConversationStage, AMILeadProfile } from "./types";
 
 type Rec = Record<string, any>;
 
@@ -47,6 +53,31 @@ function reply(intent: AMIIntent, message: string, o: Opts = {}): AMIResponse {
     needsInput: Boolean(o.ask),
     nextQuestion: o.ask ?? null,
   };
+}
+
+/* What the direct layer knows about the conversation so far. */
+export type DirectContext = {
+  profile: AMILeadProfile;
+  stage: AMIConversationStage;
+  language: "en" | "hi" | "hinglish";
+  /** The visitor has already described a project; answers should use it. */
+  hasProjectContext: boolean;
+  /** Ignore project context (used when the AI provider is unavailable). */
+  ignoreContext?: boolean;
+  /** Offset for "show more" on project collections. */
+  projectOffset?: number;
+};
+
+/* One relevant follow-up question, or none when nothing useful is missing. */
+function followUp(
+  ctx: DirectContext | undefined,
+  en: string,
+  hn: string,
+  hi: boolean,
+): string | undefined {
+  if (!ctx) return hi ? hn : en;
+
+  return nextDiscoveryQuestion(ctx.profile, ctx.stage, ctx.language)?.question;
 }
 
 function fmtDate(iso: unknown): string {
@@ -116,6 +147,8 @@ function projectBlock(p: Rec, withResults = true): AMIResponseBlock {
     title: p.title,
     description: str(p.shortDescription) || undefined,
     industry: str(p.category) || undefined,
+    classification: (str(p.classification) || undefined) as ResolvedClassification | undefined,
+    classificationLabel: str(p.classificationLabel) || undefined,
     imageUrl: str(p.imageUrl) || undefined,
     results: withResults && arr(p.results).length ? (p.results as string[]) : undefined,
     technologies: arr(p.technologies).length ? (p.technologies as string[]).slice(0, 5) : undefined,
@@ -147,8 +180,9 @@ export function buildDirectResponse(
   data: AMIRetrievedData,
   preferredServiceSlug?: string,
   message = "",
+  ctx?: DirectContext,
 ): AMIResponse | null {
-  const hi = HINGLISH.test(message);
+  const hi = HINGLISH.test(message) || ctx?.language === "hinglish" || ctx?.language === "hi";
   const t = (en: string, hn: string) => (hi ? hn : en);
   const msg = message.toLowerCase();
 
@@ -222,8 +256,8 @@ export function buildDirectResponse(
     return reply(
       "ABOUT",
       t(
-        `${c.summary} It began in ${c.started}, with ${c.projects}.`,
-        `${c.summary} Iski shuruat ${c.started} mein hui, aur ${c.projects} ho chuke hain.`,
+        `${c.summary} It began in ${c.started}. ${c.work}`,
+        `${c.summary} Iski shuruat ${c.started} mein hui. ${c.work}`,
       ) + "\n\n[About page](/about)",
       {
         actions: [{ type: "VIEW_PROJECT", label: "See Our Work", href: "/projects" }, START],
@@ -260,31 +294,53 @@ export function buildDirectResponse(
 
   /* ---------- BLOG ---------- */
   if (intent === "BLOG") {
+    // A specific article needs a real summary of its content: let the AI
+    // write it from the retrieved excerpt.
+    if (data.blogDetail) return null;
+
     const blogs = arr(data.blogs);
 
     if (blogs.length === 0) {
       return reply(
         "BLOG",
-        t("You can read our latest guides on the [blog](/blog).", "Hamare latest guides [blog](/blog) par padh sakte ho."),
-        { actions: [{ type: "CONTACT", label: "Contact Us", href: "/contact" }, START] },
+        t(
+          "I couldn't find a published article on that topic yet. You can browse everything on the [blog](/blog), or ask me about the topic directly.",
+          "Is topic par abhi koi published article nahi mila. Poora [blog](/blog) dekh sakte ho, ya mujhse seedha pooch lo.",
+        ),
+        {
+          patch: { lastTopic: "blogs" },
+          actions: [{ type: "CONTACT", label: "Contact Us", href: "/contact" }, START],
+        },
       );
     }
 
+    const single = blogs.length === 1;
+
     return reply(
       "BLOG",
-      t("Here are a few guides from our [blog](/blog) that may help:", "Hamare [blog](/blog) ke ye guides aapke kaam aa sakte hain:"),
+      single
+        ? t("Here's the article that fits best:", "Sabse relevant article ye hai:")
+        : t("Here are the articles that fit best from our [blog](/blog):", "Hamare [blog](/blog) ke sabse relevant articles ye hain:"),
       {
-        blocks: blogs.map((b): AMIResponseBlock => ({
+        blocks: blogs.map((blog): AMIResponseBlock => ({
           type: "blog",
-          title: b.title,
-          excerpt: str(b.excerpt) || undefined,
-          category: str(b.category) || undefined,
-          readingTime: typeof b.readingTime === "number" ? b.readingTime : undefined,
-          imageUrl: str(b.imageUrl) || undefined,
-          href: b.href || undefined,
+          title: blog.title,
+          excerpt: str(blog.excerpt) || undefined,
+          category: str(blog.category) || undefined,
+          readingTime: typeof blog.readingTime === "number" ? blog.readingTime : undefined,
+          imageUrl: str(blog.imageUrl) || undefined,
+          href: blog.href || undefined,
         })),
-        actions: [START],
-        ask: t("Want a guide on a specific topic, like SEO or e-commerce?", "Kisi khaas topic par guide chahiye, jaise SEO ya e-commerce?"),
+        patch: {
+          lastTopic: single ? "blog" : "blogs",
+          ...(single && blogs[0].slug ? { selectedBlogSlug: blogs[0].slug } : {}),
+        },
+        actions: single
+          ? [
+              { type: "ASK", label: "Explain this article", prompt: "Explain this article briefly" },
+              START,
+            ]
+          : [{ type: "ASK", label: "Show another guide", prompt: "Show me more blogs" }, START],
       },
     );
   }
@@ -306,6 +362,11 @@ export function buildDirectResponse(
 
     const m = mentioned(message, entries);
 
+    // The visitor already described their project ("restaurant website with
+    // online ordering"). A generic price list would ignore that, so the AI
+    // answers using the retrieved prices plus the remembered requirement.
+    if (!m && ctx?.hasProjectContext && !ctx.ignoreContext) return null;
+
     if (m && m.kind === "plan") {
       const p = m.rec;
       const features = arr(p.features).slice(0, 8).map((f) => `• ${f}`).join("\n");
@@ -323,7 +384,7 @@ export function buildDirectResponse(
             features: arr(p.features).slice(0, 6).map((f) => str(f)),
             href: "/pricing",
           }],
-          ask: t("What kind of business is this for?", "Ye kis type ke business ke liye chahiye?"),
+          ask: followUp(ctx, "What kind of business is this for?", "Ye kis type ke business ke liye chahiye?", hi),
         },
       );
     }
@@ -343,7 +404,7 @@ export function buildDirectResponse(
             href: s.href || undefined,
           }],
           patch: { selectedServiceSlug: s.slug, serviceSlug: s.slug, service: s.title },
-          ask: t("What kind of business is this for?", "Ye kis type ke business ke liye chahiye?"),
+          ask: followUp(ctx, "What kind of business is this for?", "Ye kis type ke business ke liye chahiye?", hi),
         },
       );
     }
@@ -374,7 +435,7 @@ export function buildDirectResponse(
       {
         blocks: cards,
         actions: [{ type: "VIEW_PRICING", label: "Full Pricing Page", href: "/pricing" }, START],
-        ask: t("Which of these fits what you need?", "Inme se kaunsa aapki zarurat ke hisaab se hai?"),
+        ask: followUp(ctx, "Which of these fits what you need?", "Inme se kaunsa aapki zarurat ke hisaab se hai?", hi),
       },
     );
   }
@@ -433,11 +494,16 @@ export function buildDirectResponse(
     );
   }
 
-   /* ---------- PROJECT DETAILS (named project) ---------- */
+  /* ---------- PROJECT DETAILS (named or remembered project) ---------- */
   if (intent === "PROJECT_DETAILS") {
     const p = arr(data.projects)[0];
 
     if (p && p.detail === true) {
+      const classification = (str(p.classification) || "UNVERIFIED") as ResolvedClassification;
+      const note = CLASSIFICATION_DESCRIPTIONS[classification];
+
+      const asksType = /\b(own project|client project|real client|concept|demo|client kaun|was it a real)\b/i.test(message);
+
       const features = arr(p.features)
         .slice(0, 4)
         .map((f) => `• ${f.title}`)
@@ -448,19 +514,33 @@ export function buildDirectResponse(
         : "";
 
       const tech = arr(p.technologies).length
-        ? `\n**Built with:** ${(p.technologies as string[]).slice(0, 6).join(", ")}`
+        ? `\n**Built with:** ${(p.technologies as string[]).slice(0, 8).join(", ")}`
         : "";
 
       const live = str(p.liveUrl) ? `\n\n[Visit live site](${str(p.liveUrl)})` : "";
 
+      const typeLine =
+        classification === "UNVERIFIED"
+          ? t(
+              "I can't confirm from our records whether this was a client project, a demo or a concept, so I won't label it.",
+              "Hamare records se confirm nahi hota ki ye client project, demo ya concept tha, isliye main label nahi lagaunga.",
+            )
+          : `${str(p.classificationLabel)}. ${note}`;
+
+      const intro = asksType
+        ? `**${p.title}**: ${typeLine}`
+        : `**${p.title}**${p.client ? ` (${p.client})` : ""}\n${typeLine}\n\n${str(p.shortDescription)}`;
+
       return reply(
         "PROJECT_DETAILS",
-        `**${p.title}**${p.client ? ` (${p.client})` : ""}\n${str(p.shortDescription)}${features ? `\n\nKey features:\n${features}` : ""}${results}${tech}${live}`,
+        `${intro}${asksType ? "" : `${features ? `\n\nKey features:\n${features}` : ""}${results}${tech}${live}`}`,
         {
           blocks: [projectBlock(p)],
-          patch: { selectedProjectSlug: p.slug, projectSlug: p.slug },
-          actions: [{ type: "VIEW_PROJECT", label: "All Projects", href: "/projects" }, START],
-          ask: t("Want something similar for your business?", "Aapko apne business ke liye aisa kuch chahiye?"),
+          patch: { selectedProjectSlug: p.slug, projectSlug: p.slug, lastTopic: "project" },
+          actions: [
+            { type: "ASK", label: "Show similar projects", prompt: "Show me similar projects" },
+            START,
+          ],
         },
       );
     }
@@ -468,20 +548,101 @@ export function buildDirectResponse(
     return null;
   }
 
-  /* ---------- PROJECT DISCOVERY ---------- */
+  /* ---------- PROJECT DISCOVERY (single, filtered, paged) ---------- */
   if (intent === "PROJECT_DISCOVERY") {
-    const projects = arr(data.projects).slice(0, 3);
-    if (projects.length === 0) return null;
+    const projects = arr(data.projects);
+    const info = data.projectCollection;
 
-    return reply(
-      "PROJECT_DISCOVERY",
-      t("Here are a few projects we've built:", "Ye hamare kuch banaye hue projects hain:"),
-      {
-        blocks: projects.map((p) => projectBlock(p)),
-        actions: [{ type: "VIEW_PROJECT", label: "All Projects", href: "/projects" }, START],
-        ask: t("What kind of project do you have in mind? I'll show the closest match.", "Aapka kis type ka project hai? Sabse milta-julta dikhata hu."),
-      },
+    if (!info) return null;
+
+    const unlabelled = projects.filter(
+      (p) => p.classification === "CONCEPT" || p.classification === "INTERNAL_DEMO" || p.classification === "UNVERIFIED",
     );
+
+    const note =
+      unlabelled.length > 0
+        ? "\n\n" +
+          t(
+            "Each card shows whether it is a client project, an internal demo or a concept, so you know exactly what you're looking at.",
+            "Har card par likha hai ki wo client project, internal demo ya concept hai, taaki aapko saaf pata rahe.",
+          )
+        : "";
+
+    if (info.noMatch || projects.length === 0) {
+      return reply(
+        "PROJECT_DISCOVERY",
+        t(
+          `I don't have a published ${info.filter ?? "matching"} project that fits that exactly. I can show you the full portfolio, or Aman can discuss a custom build for it.`,
+          `Is type ka koi published project abhi nahi hai${info.filter ? ` (${info.filter})` : ""}. Main poora portfolio dikha sakta hu, ya Aman custom build ke liye baat kar sakte hain.`,
+        ),
+        {
+          patch: { lastTopic: "projects", projectOffset: 0 },
+          actions: [
+            { type: "ASK", label: "Show all projects", prompt: "Show me all projects" },
+            { type: "CONTACT", label: "Talk to Aman", href: "/contact" },
+          ],
+        },
+      );
+    }
+
+    const shown = info.offset + projects.length;
+    const patch: Record<string, unknown> = {
+      lastTopic: projects.length === 1 ? "project" : "projects",
+      projectOffset: info.nextOffset ?? 0,
+      projectFilter: info.filter ?? "",
+      ...(projects.length === 1 ? { selectedProjectSlug: projects[0].slug, projectSlug: projects[0].slug } : {}),
+    };
+
+    const moreAction: AMIAction[] =
+      info.nextOffset !== null
+        ? [{ type: "ASK", label: `Show more (${info.total - shown} left)`, prompt: "Show me more projects" }]
+        : [];
+
+    let text: string;
+    let ask: string | undefined;
+
+    if (info.mode === "TOP") {
+      text = t(
+        "If I had to pick one to start with, it would be this:",
+        "Agar ek hi project dikhana ho to main ye dikhaunga:",
+      );
+      ask = undefined;
+    } else if (info.mode === "ALL") {
+      text = t(
+        `We have ${info.total} published project${info.total === 1 ? "" : "s"}. Here are the first ${projects.length}, and I'll show the rest whenever you like.`,
+        `Humare ${info.total} published project${info.total === 1 ? "" : "s"} hain. Pehle ${projects.length} ye rahe, baaki jab bologe dikha dunga.`,
+      );
+    } else if (info.mode === "MORE") {
+      text =
+        info.nextOffset === null
+          ? t(
+              `Here ${projects.length === 1 ? "is the last one" : "are the last ones"}. That's all ${info.total} published projects.`,
+              `Ye aakhri ${projects.length === 1 ? "project" : "projects"} hain. Total ${info.total} published projects the.`,
+            )
+          : t(
+              `Here are the next ${projects.length} (${shown} of ${info.total}).`,
+              `Ye agle ${projects.length} hain (${info.total} mein se ${shown}).`,
+            );
+    } else if (info.mode === "FILTER") {
+      text = t(
+        `Here ${projects.length === 1 ? "is the project" : "are the projects"} that match${info.filter ? ` "${info.filter}"` : ""}:`,
+        `${info.filter ? `"${info.filter}" se` : "Aapki requirement se"} match karte ${projects.length === 1 ? "project ye hai" : "projects ye hain"}:`,
+      );
+    } else {
+      text = t("Here are a few of our projects:", "Ye hamare kuch projects hain:");
+      ask = followUp(ctx, "What kind of project do you have in mind? I'll show the closest match.", "Aapka kis type ka project hai? Sabse milta-julta dikhata hu.", hi);
+    }
+
+    return reply("PROJECT_DISCOVERY", `${text}${info.mode === "MORE" ? "" : note}`, {
+      blocks: projects.map((p) => projectBlock(p)),
+      patch,
+      actions: [
+        ...moreAction,
+        { type: "VIEW_PROJECT", label: "All Projects", href: "/projects" },
+        ...(info.mode === "ALL" || info.mode === "MORE" ? [] : [START]),
+      ],
+      ask,
+    });
   }
 
   /* ---------- SERVICE DETAILS (+ price) ---------- */
@@ -510,7 +671,7 @@ export function buildDirectResponse(
           href: s.href || undefined,
         }],
         patch: { selectedServiceSlug: s.slug, serviceSlug: s.slug, service: s.title },
-        ask: t("Would you like me to suggest what your project would need?", "Chaho to bataun aapke project ko isme se kya chahiye hoga?"),
+        ask: followUp(ctx, "Would you like me to suggest what your project would need?", "Chaho to bataun aapke project ko isme se kya chahiye hoga?", hi),
       },
     );
   }
@@ -543,7 +704,7 @@ export function buildDirectResponse(
       `${t("You can reach us here:", "Aap yahan humse contact kar sakte ho:")}\n${parts.join("\n")}\n\n[Contact page](/contact)`,
       {
         actions,
-        ask: t("Want to tell me about your project so Aman can reply with the right details?", "Apne project ke baare mein batao, taaki Aman sahi details ke saath reply kare?"),
+        ask: followUp(ctx, "Want to tell me about your project so Aman can reply with the right details?", "Apne project ke baare mein batao, taaki Aman sahi details ke saath reply kare?", hi),
       },
     );
   }
@@ -567,7 +728,6 @@ export function buildDirectResponse(
           location: str(r.location) || undefined,
         })),
         actions: [{ type: "VIEW_PROJECT", label: "See Their Projects", href: "/projects" }, START],
-        ask: t("Want to see the projects behind these reviews?", "In reviews ke peeche ke projects dekhna chahoge?"),
       },
     );
   }
@@ -597,7 +757,6 @@ export function buildDirectResponse(
           href: "/faq",
         })),
         actions: [{ type: "VIEW_FAQ", label: "All FAQs", href: "/faq" }, START],
-        ask: t("Anything else you'd like to know?", "Aur kuch poochna hai?"),
       },
     );
   }

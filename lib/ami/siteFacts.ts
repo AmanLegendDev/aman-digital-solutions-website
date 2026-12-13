@@ -9,7 +9,7 @@ export const AMI_FACTS = {
 
   company: {
     started: "2025",
-    projects: "20+ projects completed for businesses in India and Australia",
+    work: "Our work spans businesses in India and Australia.",
     summary:
       "Aman Digital Solutions is a web development and digital solutions studio based in Shimla, Himachal Pradesh. It builds professional websites, e-commerce stores, custom web applications, SEO and digital growth solutions, and business automation.",
   },
@@ -42,7 +42,7 @@ export function factsForPrompt(): string {
 
   return [
     `FOUNDER: ${f.founder.name}, ${f.founder.role}, based in ${f.founder.location}. Skills: ${f.founder.skills.join(", ")}. Mention hobbies (${f.founder.hobbies.join(", ")}) only if asked personally.`,
-    `COMPANY: ${f.company.summary} Started in ${f.company.started}; ${f.company.projects}.`,
+    `COMPANY: ${f.company.summary} Started in ${f.company.started}. ${f.company.work} Never state a number of completed projects.`,
     `ABOUT AMI: ${f.ami} Never claim ADS has no AI chatbot; AMI itself is one. ADS can also integrate AI features into client projects.`,
     `APP DEVELOPMENT: Aman also takes app projects, but it is not a listed service. Scope is discussed directly with Aman.`,
     `PAYMENT: ${f.terms.payment}`,

@@ -10,6 +10,11 @@ import type {
 
 import { sanitizeAMIContext } from "./context";
 import { isSafeImageUrl, isSafeLiveUrl } from "./urls";
+import {
+  CLASSIFICATION_LABELS,
+  parseClassification,
+  type ResolvedClassification,
+} from "./classification";
 
 /* =========================================================
    AMI RESPONSE VALIDATION
@@ -46,6 +51,7 @@ const VALID_ACTIONS = new Set<AMIActionType>([
   "WHATSAPP",
   "CALL",
   "EMAIL",
+  "ASK",
   "NONE",
 ]);
 
@@ -110,6 +116,31 @@ function cleanList(value: unknown, maxItems: number, maxLen: number): string[] |
   return list.length > 0 ? list : undefined;
 }
 
+/* Only a known classification is kept; the label always comes from our own
+   table, never from model text. */
+function classificationFields(value: unknown): {
+  classification?: ResolvedClassification;
+  classificationLabel?: string;
+} {
+  const parsed = parseClassification(value);
+
+  if (parsed) {
+    return {
+      classification: parsed,
+      classificationLabel: CLASSIFICATION_LABELS[parsed],
+    };
+  }
+
+  if (value === "UNVERIFIED") {
+    return {
+      classification: "UNVERIFIED",
+      classificationLabel: CLASSIFICATION_LABELS.UNVERIFIED,
+    };
+  }
+
+  return {};
+}
+
 function sanitizeContextPatch(value: unknown): AMIConversationContext {
   return sanitizeAMIContext(value);
 }
@@ -145,6 +176,14 @@ function sanitizeAction(value: unknown): AMIAction | null {
     const href = cleanText(raw.href, 2048);
 
     if (href) action.href = href;
+  }
+
+  if (raw.type === "ASK") {
+    const prompt = cleanText(raw.prompt, 160);
+
+    if (!prompt) return null;
+
+    action.prompt = prompt;
   }
 
   const serviceId = cleanIdentifier(raw.serviceId);
@@ -311,6 +350,7 @@ function sanitizeBlock(value: unknown): AMIResponseBlock | null {
       technologies: cleanList(raw.technologies, 6, 40),
       liveUrl: isSafeLiveUrl(raw.liveUrl) ? raw.liveUrl : undefined,
       href,
+      ...classificationFields(raw.classification),
     };
   }
 

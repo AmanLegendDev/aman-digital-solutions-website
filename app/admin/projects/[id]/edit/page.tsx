@@ -65,6 +65,9 @@ export default async function EditProjectPage({
     industry:
       project.industry ?? "",
 
+    classification:
+      project.classification ?? undefined,
+
     shortDescription:
       project.shortDescription,
 

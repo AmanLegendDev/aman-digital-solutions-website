@@ -1,10 +1,11 @@
 import { connectDB } from "@/lib/db/connect";
 import Service from "@/models/Service";
 import Project from "@/models/Project";
+import { resolveProjectClassification } from "./classification";
 
 type CatalogData = {
   services: Array<{ title: string; slug: string; startingPrice: number | null }>;
-  projects: Array<{ title: string; slug: string; industry: string }>;
+  projects: Array<{ title: string; slug: string; industry: string; classification: string }>;
 };
 
 let cache: { at: number; data: CatalogData } | null = null;
@@ -22,9 +23,9 @@ export async function getCatalogData(): Promise<CatalogData> {
         .limit(20)
         .lean(),
       Project.find({ published: true })
-        .select("title slug industry")
+        .select("title slug industry classification")
         .sort({ displayOrder: 1 })
-        .limit(30)
+        .limit(60)
         .lean(),
     ]);
 
@@ -38,6 +39,7 @@ export async function getCatalogData(): Promise<CatalogData> {
         title: String(p.title ?? ""),
         slug: String(p.slug ?? ""),
         industry: String(p.industry ?? ""),
+        classification: resolveProjectClassification(p).label,
       })),
     };
 
@@ -59,7 +61,7 @@ export async function getAMICatalog(): Promise<string> {
     .join("\n");
 
   const p = projects
-    .map((x) => `${x.title} | ${x.industry} | /projects/${x.slug}`)
+    .map((x) => `${x.title} | ${x.industry} | ${x.classification} | /projects/${x.slug}`)
     .join("\n");
 
   return `CATALOG (complete list of ALL published items; if something is not here, ADS does not list it, but Aman may still discuss custom work):\nSERVICES:\n${s}\nPROJECTS:\n${p}`;

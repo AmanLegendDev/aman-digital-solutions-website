@@ -168,8 +168,9 @@ export default function AMIMessage({
       return;
     }
 
-    // Longer replies reveal a little faster so they never feel slow.
-    const step = tokens.length > 90 ? 3 : tokens.length > 45 ? 2 : 1;
+    // Reveal is capped at roughly half a second however long the reply is,
+    // so the animation never makes AMI feel slow.
+    const step = Math.max(1, Math.ceil(tokens.length / 18));
 
     let current = 0;
 
@@ -182,7 +183,7 @@ export default function AMIMessage({
         window.clearInterval(timer);
         doneRef.current?.();
       }
-    }, 34);
+    }, 30);
 
     return () => window.clearInterval(timer);
   }, [animate, tokens]);

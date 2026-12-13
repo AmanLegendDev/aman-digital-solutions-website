@@ -64,6 +64,10 @@ const INTENT_KEYWORDS: Record<DetectableIntent, string[]> = {
     "apna kaam dikhao", "kaam dikhao", "projects dikhao",
     "website examples", "demo dikhao", "portfolio dikhao",
     "banaye hue websites", "kya kya banaya hai",
+    "saare projects", "sare projects", "saari projects", "sabhi projects",
+    "apne projects", "portfolio bhejo", "work dikhao", "what else have you built",
+    "what have you built", "what websites have you built", "all projects",
+    "complete portfolio", "your best project", "which is your best project",
   ],
 
   PROJECT_DETAILS: [
@@ -75,6 +79,9 @@ const INTENT_KEYWORDS: Record<DetectableIntent, string[]> = {
     "project features", "which technology",
     "kis technology se", "kaise banaya", "client kaun tha",
     "live link bhejo", "source code",
+    "iska live link", "uska live link", "is project mein", "is project me",
+    "tell me more about this one", "own project or a client project",
+    "client project or", "technology did you use", "ye kis technology",
   ],
 
   FAQ: [
@@ -227,6 +234,7 @@ const REVIEWS_PRIORITY_PHRASES = [
 const GALLERY_PRIORITY_PHRASES = ["gallery", "visuals", "design samples", "screenshots"];
 
 const PRICING_PRIORITY_PHRASES = [
+  "package", "packages", "pricing plan", "iski price", "iska price", "iska rate",
   "how much", "price", "pricing", "cost", "starting price", "starting from",
   "₹", "inr", "under budget", "within my budget", "affordable", "expensive",
   "cheap", "payment", "installment", "instalment", "payment methods",
@@ -237,6 +245,9 @@ const PRICING_PRIORITY_PHRASES = [
 ];
 
 const PROJECT_DETAIL_PHRASES = [
+  "iska live link", "uska live link", "is project mein", "is project me",
+  "tell me more about this one", "technology did you use", "ye kis technology",
+  "client project or", "own project or a client project",
   "project details", "project case study", "tech stack", "technology used",
   "built with", "live project", "live website", "project url", "live link",
   "who was the client", "was it a real client", "is it a concept",
@@ -246,6 +257,15 @@ const PROJECT_DETAIL_PHRASES = [
 ];
 
 const PROJECT_DISCOVERY_PHRASES = [
+  "top project", "top projects", "favourite project", "favorite project",
+  "ek project", "one project", "your latest project", "most popular project",
+  "best work", "top work", "sabse accha project", "sabse best project",
+  "saare projects", "sare projects", "saari projects", "sabhi projects",
+  "apne projects", "portfolio bhejo", "work dikhao", "all projects",
+  "what else have you built", "what have you built", "what websites have you built",
+  "complete portfolio", "which is your best project", "something similar",
+  "something like", "similar to your", "restaurant projects", "ecommerce projects",
+  "e-commerce projects", "australian client projects", "australian projects",
   "portfolio", "show projects", "show me your work", "previous work",
   "past work", "case studies", "client projects", "websites you built",
   "websites you have built", "show me projects", "your completed work",
@@ -331,4 +351,41 @@ export function detectAMIIntent(message: string): AMIIntent {
   const scores = getAMIIntentScores(normalized);
 
   return scores.length === 0 ? "UNKNOWN" : scores[0].intent;
+}
+/* =========================================================
+   MULTI-INTENT DETECTION
+   A message such as "Website banani hai aur kitna charge karoge?" asks
+   for more than one thing. detectAMIIntent returns the primary intent;
+   this returns every intent that is clearly present, primary first, so
+   important parts of the question are not silently ignored.
+========================================================= */
+
+export function detectAllAMIIntents(message: string): AMIIntent[] {
+  const n = normalize(message);
+
+  if (!n) return [];
+
+  const primary = detectAMIIntent(message);
+  const found: AMIIntent[] = [];
+  const add = (intent: AMIIntent) => {
+    if (!found.includes(intent)) found.push(intent);
+  };
+
+  if (primary !== "UNKNOWN") add(primary);
+
+  if (hasAnyPhrase(n, PRICING_PRIORITY_PHRASES)) add("PRICING");
+  if (hasAnyPhrase(n, PROJECT_DETAIL_PHRASES)) add("PROJECT_DETAILS");
+  if (hasAnyPhrase(n, PROJECT_DISCOVERY_PHRASES)) add("PROJECT_DISCOVERY");
+  if (hasAnyPhrase(n, START_PROJECT_PHRASES)) add("START_PROJECT");
+  if (hasAnyPhrase(n, BLOG_PRIORITY_PHRASES)) add("BLOG");
+  if (isOfferQuery(n)) add("OFFER");
+  if (hasAnyPhrase(n, REVIEWS_PRIORITY_PHRASES)) add("REVIEWS");
+  if (hasAnyPhrase(n, CONTACT_PRIORITY_PHRASES)) add("CONTACT");
+
+  if (countMatches(n, INTENT_KEYWORDS.SERVICE_DETAILS) > 0) add("SERVICE_DETAILS");
+  if (countMatches(n, INTENT_KEYWORDS.SERVICE_DISCOVERY) > 0) add("SERVICE_DISCOVERY");
+
+  if (found.length === 0) add(primary);
+
+  return found;
 }
