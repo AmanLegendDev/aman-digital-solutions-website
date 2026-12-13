@@ -71,7 +71,10 @@ function csvCell(value: unknown) {
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
-  const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+  const safe =
+    typeof value === "string" && /^[\s]*[=+@-]/.test(text)
+      ? "'" + text
+      : text;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
