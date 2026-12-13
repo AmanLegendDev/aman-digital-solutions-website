@@ -34,6 +34,7 @@ function readableContent(value?: string) {
 export default function OfferAnnouncementBar({ offer }: Props) {
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const price = formatPrice(offer.offerPrice);
@@ -67,11 +68,6 @@ export default function OfferAnnouncementBar({ offer }: Props) {
       width: body.style.width,
       overflow: body.style.overflow,
     };
-    const previousFocus =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-
     body.style.position = "fixed";
     body.style.top = `-${scrollY}px`;
     body.style.width = "100%";
@@ -112,7 +108,7 @@ export default function OfferAnnouncementBar({ offer }: Props) {
       body.style.width = previousStyles.width;
       body.style.overflow = previousStyles.overflow;
       window.scrollTo(0, scrollY);
-      previousFocus?.focus();
+      triggerRef.current?.focus();
     };
   }, [open, closePreview]);
 
@@ -140,6 +136,7 @@ export default function OfferAnnouncementBar({ offer }: Props) {
         className="fixed right-0 top-[42%] z-40"
       >
         <button
+          ref={triggerRef}
           type="button"
           onClick={openPreview}
           aria-label={`Open special offer: ${offer.title}`}
