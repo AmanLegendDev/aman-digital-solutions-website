@@ -98,6 +98,10 @@ describe("intent: portfolio requests", () => {
 
     assert.equal(intentOf("Aur blogs hain?", { lastTopic: "blogs" }), "BLOG");
     assert.equal(intentOf("show me more", { lastTopic: "blogs" }), "BLOG");
+    assert.equal(
+      analyzeMessage("Show me more blogs", { lastTopic: "blogs", blogTopic: "seo" }).blogTopic,
+      "seo",
+    );
   });
 });
 
