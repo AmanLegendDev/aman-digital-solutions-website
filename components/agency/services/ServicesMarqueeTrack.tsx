@@ -20,6 +20,7 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
   const pointerX = useRef(0);
   const isDragging = useRef(false);
   const isPaused = useRef(false);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [dragging, setDragging] = useState(false);
   const reduceMotion = useReducedMotion();
   const loopItems = [...services, ...services];
@@ -47,11 +48,32 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
     };
 
     frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    };
   }, [reduceMotion, services.length]);
 
+  const pauseForInteraction = () => {
+    isPaused.current = true;
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+  };
+
+  const resumeAfterInteraction = () => {
+    if (resumeTimer.current) window.clearTimeout(resumeTimer.current);
+    resumeTimer.current = window.setTimeout(() => {
+      isPaused.current = false;
+      resumeTimer.current = null;
+    }, 900);
+  };
+
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.pointerType === "touch") {
+      // Let the browser handle native touch scrolling and momentum on phones.
+      pauseForInteraction();
+      return;
+    }
+    if (event.button !== 0) return;
     isDragging.current = true;
     pointerX.current = event.clientX;
     setDragging(true);
@@ -66,6 +88,10 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
   };
 
   const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") {
+      resumeAfterInteraction();
+      return;
+    }
     isDragging.current = false;
     setDragging(false);
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
@@ -87,8 +113,11 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
         onPointerMove={handlePointerMove}
         onPointerUp={stopDragging}
         onPointerCancel={stopDragging}
-        onMouseEnter={() => { isPaused.current = true; }}
-        onMouseLeave={() => { isPaused.current = false; }}
+        onMouseEnter={pauseForInteraction}
+        onMouseLeave={() => {
+          if (!isDragging.current) isPaused.current = false;
+        }}
+        onScroll={resumeAfterInteraction}
         onFocus={() => { isPaused.current = true; }}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -96,7 +125,7 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
           }
         }}
         className={`flex overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
-        style={{ touchAction: "pan-y", scrollBehavior: "auto" }}
+        style={{ touchAction: "auto", scrollBehavior: "auto", WebkitOverflowScrolling: "touch" }}
       >
         <div className="flex w-max shrink-0 items-center gap-3 px-3 sm:gap-4 sm:px-5">
           {loopItems.map((service, index) => (
