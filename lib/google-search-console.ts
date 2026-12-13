@@ -7,13 +7,6 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API_BASE = "https://www.googleapis.com/webmasters/v3/sites";
 
 type EncryptedToken = { iv: string; tag: string; data: string };
-type TokenDocument = {
-  provider: string;
-  encryptedRefreshToken: EncryptedToken;
-  scope?: string;
-  updatedAt?: Date;
-};
-
 function getEncryptionKey() {
   const keyHex = process.env.GOOGLE_TOKEN_ENCRYPTION_KEY;
   if (!keyHex || !/^[a-f0-9]{64}$/i.test(keyHex)) {
