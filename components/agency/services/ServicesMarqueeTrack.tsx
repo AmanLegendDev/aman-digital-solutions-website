@@ -2,9 +2,9 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Layers3 } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 
 export type MarqueeService = {
@@ -16,9 +16,62 @@ export type MarqueeService = {
 };
 
 export default function ServicesMarqueeTrack({ services }: { services: MarqueeService[] }) {
-  const [fast, setFast] = useState(false);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const pointerX = useRef(0);
+  const isDragging = useRef(false);
+  const isPaused = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const reduceMotion = useReducedMotion();
   const loopItems = [...services, ...services];
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport || reduceMotion) return;
+
+    let frame = 0;
+    let previousTime = 0;
+
+    const tick = (time: number) => {
+      if (previousTime && !isPaused.current && !isDragging.current) {
+        const delta = Math.min(time - previousTime, 32);
+        viewport.scrollLeft += delta * 0.028;
+
+        const loopWidth = viewport.scrollWidth / 2;
+        if (loopWidth > 0 && viewport.scrollLeft >= loopWidth) {
+          viewport.scrollLeft -= loopWidth;
+        }
+      }
+
+      previousTime = time;
+      frame = window.requestAnimationFrame(tick);
+    };
+
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [reduceMotion, services.length]);
+
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    isDragging.current = true;
+    pointerX.current = event.clientX;
+    setDragging(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging.current || !viewportRef.current) return;
+    const delta = event.clientX - pointerX.current;
+    viewportRef.current.scrollLeft -= delta;
+    pointerX.current = event.clientX;
+  };
+
+  const stopDragging = (event: React.PointerEvent<HTMLDivElement>) => {
+    isDragging.current = false;
+    setDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
 
   return (
     <section
@@ -29,24 +82,30 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#080808] to-transparent sm:w-20" />
 
       <div
-        data-fast={fast}
-        onPointerDown={() => setFast(true)}
-        onPointerUp={() => setFast(false)}
-        onPointerCancel={() => setFast(false)}
-        onPointerLeave={() => setFast(false)}
-        className="ads-services-marquee"
+        ref={viewportRef}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={stopDragging}
+        onPointerCancel={stopDragging}
+        onMouseEnter={() => { isPaused.current = true; }}
+        onMouseLeave={() => { isPaused.current = false; }}
+        onFocus={() => { isPaused.current = true; }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            isPaused.current = false;
+          }
+        }}
+        className={`flex overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${dragging ? "cursor-grabbing select-none" : "cursor-grab"}`}
+        style={{ touchAction: "pan-y", scrollBehavior: "auto" }}
       >
-        <motion.div
-          className="ads-services-track flex w-max items-center gap-3 px-3 sm:gap-4 sm:px-5"
-          animate={reduceMotion ? undefined : { x: ["0%", "-50%"] }}
-          transition={reduceMotion ? undefined : { duration: fast ? 15 : 42, ease: "linear", repeat: Infinity }}
-        >
+        <div className="flex w-max shrink-0 items-center gap-3 px-3 sm:gap-4 sm:px-5">
           {loopItems.map((service, index) => (
             <Link
               key={`${service.id}-${index}`}
               href={service.href}
               tabIndex={index >= services.length ? -1 : undefined}
               aria-hidden={index >= services.length ? true : undefined}
+              draggable={false}
               className="group flex w-[218px] shrink-0 items-center gap-3 rounded-2xl border border-[#282828] bg-[#0D0D0D] p-2.5 transition-colors duration-300 hover:border-[#FFC400]/45 hover:bg-[#111111] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] sm:w-[260px] sm:gap-3.5 sm:p-3"
             >
               <span className="relative flex h-12 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[radial-gradient(circle_at_70%_20%,rgba(255,196,0,.2),transparent_55%),linear-gradient(145deg,#252525,#0C0C0C)] sm:h-14 sm:w-16">
@@ -56,6 +115,7 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
                     alt={service.imageAlt}
                     fill
                     sizes="64px"
+                    draggable={false}
                     className="object-cover transition-transform duration-500 group-hover:scale-110"
                   />
                 ) : (
@@ -69,14 +129,8 @@ export default function ServicesMarqueeTrack({ services }: { services: MarqueeSe
               <ArrowUpRight size={14} className="shrink-0 text-[#555] transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#FFC400]" aria-hidden="true" />
             </Link>
           ))}
-        </motion.div>
+        </div>
       </div>
-
-      <style jsx>{`
-        @media (prefers-reduced-motion: reduce) {
-          .ads-services-track { transform: none !important; }
-        }
-      `}</style>
     </section>
   );
 }
