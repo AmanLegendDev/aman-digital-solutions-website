@@ -264,13 +264,13 @@ export default async function HomePage() {
 
         <ProjectsSection />
 
+        <ReviewsSection />
+
         <PricingSection />
 
         <LocationsSection />
 
         <GallerySection />
-
-        <ReviewsSection />
 
         <BlogSection />
 
