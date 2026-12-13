@@ -54,7 +54,7 @@ async function getRefreshTokenDocument() {
   try {
     const dbName = process.env.MONGODB_DB_NAME;
     const db = dbName ? client.db(dbName) : client.db();
-    const document = await db.collection<TokenDocument>("google_oauth_tokens").findOne({
+    const document = await db.collection("google_oauth_tokens").findOne({
       provider: PROVIDER,
     });
     if (!document?.encryptedRefreshToken) {

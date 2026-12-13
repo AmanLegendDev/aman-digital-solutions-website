@@ -69,14 +69,17 @@ export async function GET(request: NextRequest) {
       canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000) : Promise.resolve([]),
     ]);
 
-    const previousPageMap = new Map(rowsWithDimension(previousPages).map((row) => [row.dimension, row]));
     const pages = rowsWithDimension(pageRows);
     const queries = rowsWithDimension(queryRows);
-    const decliningPages = pages.flatMap((page) => {
-      const previous = previousPageMap.get(page.dimension);
-      if (!previous || previous.clicks < 5) return [];
-      const change = ((page.clicks - previous.clicks) / previous.clicks) * 100;
-      return change <= -30 ? [{ ...page, previousClicks: previous.clicks, changePercent: change }] : [];
+    const currentPageMap = new Map(pages.map((row) => [row.dimension, row]));
+    const decliningPages = rowsWithDimension(previousPages).flatMap((previous) => {
+      if (previous.clicks < 5) return [];
+      const current = currentPageMap.get(previous.dimension);
+      const currentClicks = current?.clicks ?? 0;
+      const change = ((currentClicks - previous.clicks) / previous.clicks) * 100;
+      return change <= -30
+        ? [{ ...(current ?? { dimension: previous.dimension, clicks: 0, impressions: 0, ctr: 0, position: 0 }), previousClicks: previous.clicks, changePercent: change }]
+        : [];
     }).sort((a, b) => a.changePercent - b.changePercent).slice(0, 12);
 
     const keywordOpportunities = queries
