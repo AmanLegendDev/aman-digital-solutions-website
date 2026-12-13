@@ -20,6 +20,7 @@ export interface IPricingPlan extends Document {
   name: string;
   slug: string;
   shortDescription: string;
+  image?: { url: string; publicId?: string; alt?: string };
 
   price?: number;
   currency: string;
@@ -50,6 +51,15 @@ export interface IPricingPlan extends Document {
    PRICING PLAN SCHEMA
 --------------------------------------------- */
 
+const PricingImageSchema = new Schema(
+  {
+    url: { type: String, required: true, trim: true },
+    publicId: { type: String, trim: true },
+    alt: { type: String, trim: true, maxlength: 180 },
+  },
+  { _id: false }
+);
+
 const PricingPlanSchema = new Schema<IPricingPlan>(
   {
     name: {
@@ -78,6 +88,8 @@ const PricingPlanSchema = new Schema<IPricingPlan>(
       trim: true,
       maxlength: 300,
     },
+
+    image: { type: PricingImageSchema },
 
     price: {
       type: Number,

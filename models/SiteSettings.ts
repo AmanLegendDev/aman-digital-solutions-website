@@ -39,7 +39,7 @@ interface IImage {
 
 export interface ISiteSettings
   extends Document {
-  siteName: string;
+  siteName?: string;
   tagline?: string;
   description?: string;
 
@@ -80,7 +80,7 @@ export interface ISiteSettings
   seoTitle?: string;
   seoDescription?: string;
 
-  defaultCanonicalBaseUrl: string;
+  defaultCanonicalBaseUrl?: string;
 
   createdAt: Date;
   updatedAt: Date;
@@ -177,7 +177,8 @@ const BusinessHoursSchema =
     {
       day: {
         type: String,
-        required: true,
+        required: false,
+        default: "",
       },
 
       isOpen: {
@@ -198,7 +199,8 @@ const SiteSettingsSchema =
     {
       siteName: {
         type: String,
-        required: true,
+        required: false,
+        default: "Aman Digital Solutions",
         trim: true,
         maxlength: 150,
       },
@@ -332,7 +334,8 @@ const SiteSettingsSchema =
 
       defaultCanonicalBaseUrl: {
         type: String,
-        required: true,
+        required: false,
+        default: "https://www.amandigitalsolutions.com",
         trim: true,
       },
     },

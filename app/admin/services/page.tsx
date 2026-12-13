@@ -7,8 +7,9 @@ import {
 
 import { connectDB } from "@/lib/db/connect";
 import Service from "@/models/Service";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
-import ServiceAdminCard from "@/components/admin/services/ServiceAdminCard";
+import ServiceAdminList from "@/components/admin/services/ServiceAdminList";
 
 /* =========================================================
    TYPES
@@ -68,6 +69,7 @@ export type AdminServiceData = {
   featured: boolean;
   published: boolean;
   displayOrder: number;
+  createdAt?: string;
 };
 
 /* =========================================================
@@ -101,7 +103,7 @@ async function getServices(): Promise<
       service.shortDescription,
 
     description:
-      service.description,
+      sanitizeBlogContent(service.description || "").html,
 
     icon:
       service.icon ||
@@ -197,6 +199,10 @@ async function getServices(): Promise<
 
     displayOrder:
       service.displayOrder,
+
+    createdAt: service.createdAt
+      ? new Date(service.createdAt).toISOString()
+      : "",
   }));
 }
 
@@ -234,7 +240,7 @@ export default async function AdminServicesPage() {
         <header className="border-b border-[#252525] pb-8">
           <div className="flex items-center justify-between gap-4">
             <Link
-              href="/admin"
+              href="/admin/dashboard"
               className="inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-[#666] transition-colors hover:text-white"
             >
               <ArrowLeft size={13} />
@@ -359,16 +365,7 @@ export default async function AdminServicesPage() {
               </div>
             </div>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {services.map(
-                (service) => (
-                  <ServiceAdminCard
-                    key={service._id}
-                    service={service}
-                  />
-                )
-              )}
-            </div>
+            <ServiceAdminList services={services}/>
           )}
         </section>
       </div>

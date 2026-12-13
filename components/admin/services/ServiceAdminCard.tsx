@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { deleteService } from "@/actions/service.actions";
 
 import type { AdminServiceData } from "@/app/admin/services/page";
 
@@ -23,6 +25,18 @@ export default function ServiceAdminCard({
   service,
 }: ServiceAdminCardProps) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const router = useRouter();
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete service "${service.title}"? This action cannot be undone.`)) return;
+    setDeleting(true);
+    const result = await deleteService(service._id);
+    setDeleting(false);
+    if (!result.success) { window.alert(result.error || "Unable to delete service."); return; }
+    setDetailsOpen(false);
+    router.refresh();
+  }
 
   /* =========================================================
      BODY LOCK WHEN MODAL IS OPEN
@@ -65,7 +79,7 @@ export default function ServiceAdminCard({
           SERVICE CARD
       ===================================================== */}
 
-      <article className="group relative overflow-hidden rounded-2xl border border-[#252525] bg-[#090909] transition-all duration-300 hover:border-[#FFC400]/20">
+      <article className="group relative overflow-hidden rounded-2xl border border-[#FFC400]/25 bg-gradient-to-br from-[#28210D] via-[#191A1D] to-[#111216] shadow-[0_12px_30px_rgba(0,0,0,.22)] transition-all duration-300 hover:border-[#FFC400]/50 hover:shadow-[0_16px_36px_rgba(255,196,0,.08)]">
         {/* Accent */}
         <div
           aria-hidden="true"
@@ -389,9 +403,7 @@ export default function ServiceAdminCard({
                     Description
                   </p>
 
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-8 text-[#A1A1A1]">
-                    {service.description}
-                  </p>
+                  <div className="mt-3 text-sm leading-8 text-[#A1A1A1] [&_p]:mb-4 [&_p:last-child]:mb-0 [&_h2]:mt-6 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white" dangerouslySetInnerHTML={{ __html: service.description }} />
                 </section>
 
                 {/* =================================================
@@ -659,10 +671,12 @@ export default function ServiceAdminCard({
               <div className="flex flex-col gap-2 sm:flex-row">
                 <button
                   type="button"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/15 bg-red-500/[0.04] px-5 py-3 text-xs font-semibold text-red-500 transition-colors hover:border-red-500/30 hover:bg-red-500/[0.08]"
+                  disabled={deleting}
+                  onClick={handleDelete}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-red-500/15 bg-red-500/[0.04] px-5 py-3 text-xs font-semibold text-red-500 transition-colors hover:border-red-500/30 hover:bg-red-500/[0.08] disabled:opacity-50"
                 >
                   <Trash2 size={13} />
-                  Delete
+                  {deleting ? "Deleting..." : "Delete"}
                 </button>
 
                 <Link

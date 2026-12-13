@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
+import { revalidatePath } from "next/cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
 
 import Project from "@/models/Project";
+import Gallery from "@/models/Gallery";
 import { projectSchema } from "@/schemas/project.schema";
 
 type RouteContext = {
@@ -134,6 +136,8 @@ export async function PATCH(
       );
     }
 
+    const previousSlug = project.slug;
+
     /* =====================================================
        SLUG DUPLICATE CHECK
     ===================================================== */
@@ -168,7 +172,32 @@ export async function PATCH(
       parsed.data,
     );
 
+    const relatedGalleries = await Gallery.find({
+      project: project._id,
+    })
+      .select("slug")
+      .lean();
+
     await project.save();
+
+    revalidatePath("/admin/projects");
+    revalidatePath("/projects");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+
+    if (previousSlug) {
+      revalidatePath(`/projects/${previousSlug}`);
+    }
+
+    if (project.slug) {
+      revalidatePath(`/projects/${project.slug}`);
+    }
+
+    for (const gallery of relatedGalleries) {
+      if (typeof gallery.slug === "string" && gallery.slug.trim()) {
+        revalidatePath(`/gallery/${gallery.slug}`);
+      }
+    }
 
     console.log(
       "PROJECT UPDATED:",
@@ -289,7 +318,25 @@ export async function DELETE(
        DELETE
     ===================================================== */
 
+    const relatedGalleries = await Gallery.find({
+      project: project._id,
+    })
+      .select("slug")
+      .lean();
+
     await project.deleteOne();
+
+    revalidatePath("/admin/projects");
+    revalidatePath("/projects");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+    revalidatePath(`/projects/${project.slug}`);
+
+    for (const gallery of relatedGalleries) {
+      if (typeof gallery.slug === "string" && gallery.slug.trim()) {
+        revalidatePath(`/gallery/${gallery.slug}`);
+      }
+    }
 
     return NextResponse.json(
       {

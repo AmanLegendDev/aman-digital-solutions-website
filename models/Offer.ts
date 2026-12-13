@@ -34,7 +34,7 @@ export interface IOfferImage {
    OFFER
 ========================================================= */
 
-export interface IOffer extends Document {
+export interface IOffer {
   title: string;
   slug: string;
 
@@ -378,6 +378,9 @@ const OfferSchema = new Schema<IOffer>(
         validator: function (
           value?: number,
         ) {
+          if (!(this instanceof Document)) {
+            return true;
+          }
           /*
            * claimLimit is optional when the
            * limit feature is disabled.
@@ -407,6 +410,9 @@ const OfferSchema = new Schema<IOffer>(
         validator: function (
           value: number,
         ) {
+          if (!(this instanceof Document)) {
+            return true;
+          }
           /*
            * When a claim limit exists,
            * claimedCount cannot exceed it.
@@ -528,8 +534,8 @@ OfferSchema.index({
    MODEL
 ========================================================= */
 
-const Offer: Model<IOffer> =
-  mongoose.models.Offer ||
+const Offer =
+  (mongoose.models.Offer as Model<IOffer> | undefined) ??
   mongoose.model<IOffer>("Offer", OfferSchema);
 
 export default Offer;

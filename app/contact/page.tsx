@@ -26,6 +26,12 @@ const SITE_NAME =
 const CONTACT_URL =
   `${SITE_URL}/contact`;
 
+const CONTACT_TITLE =
+  "Contact Aman Digital Solutions | Web Development in Shimla";
+
+const CONTACT_DESCRIPTION =
+  "Contact Aman Digital Solutions in Shimla about a business website, e-commerce store or custom web project. Serving clients across India and internationally.";
+
 /*
  * Contact page content is relatively stable.
  * Revalidate periodically without forcing dynamic rendering.
@@ -37,11 +43,9 @@ export const revalidate = 3600;
 ========================================================= */
 
 export const metadata: Metadata = {
-  title:
-    "Contact Aman Digital Solutions",
+  title: CONTACT_TITLE,
 
-  description:
-    "Contact Aman Digital Solutions to discuss a website, e-commerce store, web application or digital project for your business in Shimla, Himachal Pradesh, India or beyond.",
+  description: CONTACT_DESCRIPTION,
 
   alternates: {
     canonical:
@@ -65,11 +69,9 @@ export const metadata: Metadata = {
   },
 
   openGraph: {
-    title:
-      "Contact Aman Digital Solutions | Web Development in Shimla",
+    title: CONTACT_TITLE,
 
-    description:
-      "Start a conversation about your next website, web application, e-commerce store or digital project with Aman Digital Solutions.",
+    description: CONTACT_DESCRIPTION,
 
     url:
       CONTACT_URL,
@@ -88,11 +90,9 @@ export const metadata: Metadata = {
     card:
       "summary_large_image",
 
-    title:
-      "Contact Aman Digital Solutions | Web Development in Shimla",
+    title: CONTACT_TITLE,
 
-    description:
-      "Start a conversation about your next website, web application, e-commerce or digital project.",
+    description: CONTACT_DESCRIPTION,
   },
 };
 
@@ -110,11 +110,9 @@ const contactPageSchema = {
   url:
     CONTACT_URL,
 
-  name:
-    "Contact Aman Digital Solutions",
+  name: CONTACT_TITLE,
 
-  description:
-    "Contact Aman Digital Solutions to discuss websites, web applications, e-commerce stores, business systems and digital projects.",
+  description: CONTACT_DESCRIPTION,
 
   isPartOf: {
     "@id":
@@ -146,11 +144,9 @@ const webPageSchema = {
   url:
     CONTACT_URL,
 
-  name:
-    "Contact Aman Digital Solutions",
+  name: CONTACT_TITLE,
 
-  description:
-    "Contact Aman Digital Solutions to discuss websites, e-commerce, custom web applications and digital solutions.",
+  description: CONTACT_DESCRIPTION,
 
   isPartOf: {
     "@id":

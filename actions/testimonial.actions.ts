@@ -79,6 +79,7 @@ export async function createTestimonial(
       await Testimonial.create(parsed.data);
 
     revalidatePath("/admin/testimonials");
+    revalidatePath("/reviews");
 
    return {
   success: true,

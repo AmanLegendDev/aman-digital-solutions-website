@@ -14,6 +14,7 @@ import { locationSchema } from "@/schemas/location.schema";
 import type { z } from "zod";
 
 import { createLocation } from "@/actions/location.actions";
+import Editor from "@/components/editor/Editor";
 
 import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
@@ -284,11 +285,9 @@ export default function LocationCreateForm() {
               Full description *
             </label>
 
-            <textarea
-              {...register("description")}
-              rows={7}
-              placeholder="Describe Aman Digital Solutions' services and presence in this location..."
-              className={textareaClass}
+            <Editor
+              value={watch("description")}
+              onChange={(html) => setValue("description", html, { shouldDirty: true, shouldValidate: true })}
             />
 
             <FieldError

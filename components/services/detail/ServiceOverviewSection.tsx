@@ -1,3 +1,4 @@
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -13,10 +14,7 @@ export default function ServiceOverviewSection({
   description,
   title = "Built around your business.",
 }: ServiceOverviewSectionProps) {
-  const paragraphs = description
-    .split(/\n+/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
+  const safeDescription = sanitizeBlogContent(description || "").html;
 
   return (
     <section
@@ -92,21 +90,10 @@ export default function ServiceOverviewSection({
               className="absolute -left-5 top-1 h-20 w-px bg-gradient-to-b from-[#FFC400] to-transparent lg:-left-8"
             />
 
-            <div className="space-y-6">
-              {paragraphs.map((paragraph, index) => (
-                <p
-                  key={`${index}-${paragraph.slice(0, 20)}`}
-                  className={[
-                    "max-w-3xl leading-8",
-                    index === 0
-                      ? "text-xl font-medium tracking-[-0.02em] text-neutral-200 sm:text-2xl sm:leading-9"
-                      : "text-sm text-neutral-500 sm:text-base sm:leading-8",
-                  ].join(" ")}
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
+            <div
+              className="max-w-3xl text-sm leading-8 text-neutral-500 sm:text-base [&_p]:mb-6 [&_p:first-child]:text-xl [&_p:first-child]:font-medium [&_p:first-child]:tracking-[-0.02em] [&_p:first-child]:text-neutral-200 [&_p:last-child]:mb-0 [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_ol]:my-5 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6 [&_a]:text-[#FFC400] [&_strong]:text-white"
+              dangerouslySetInnerHTML={{ __html: safeDescription }}
+            />
 
             {/* BOTTOM CALLOUT */}
             <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-white/[0.07] bg-[#0A0A0A] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">

@@ -9,6 +9,7 @@ import type {
 import type { CreateServiceInput } from "@/schemas/service.schema";
 
 import ServiceFormSection from "./ServiceFormSection";
+import Editor from "@/components/editor/Editor";
 
 type Props = {
   form: UseFormReturn<CreateServiceInput>;
@@ -250,12 +251,9 @@ export default function ServiceBasicSection({
             Full description
           </label>
 
-          <textarea
-            id="service-description"
-            {...register("description")}
-            rows={7}
-            placeholder="Describe the service, who it is for, the problems it solves and the value it provides."
-            className={`${inputClass} resize-y`}
+          <Editor
+            value={watch("description") ?? ""}
+            onChange={(html) => setValue("description", html, { shouldDirty: true, shouldValidate: true })}
           />
 
           {errors.description?.message && (

@@ -20,6 +20,7 @@ import AMIBlogCard from "./AMIBlogCard";
 import AMIFaqCard from "./AMIFaqCard";
 
 import { applyAMIResponseContext } from "@/lib/ami/context";
+import { trackEvent } from "@/lib/analytics/track";
 import { isSafeAMIHref } from "@/lib/ami/security";
 import { createSendGuard } from "@/lib/ami/sendGuard";
 

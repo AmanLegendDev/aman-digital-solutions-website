@@ -321,6 +321,8 @@ export async function POST(request: NextRequest) {
 
     revalidatePath("/admin/projects");
     revalidatePath("/projects");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
 
     if (project.slug) {
       revalidatePath(`/projects/${project.slug}`);

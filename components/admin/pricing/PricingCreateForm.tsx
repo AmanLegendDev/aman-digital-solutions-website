@@ -23,6 +23,7 @@ import type { z } from "zod";
 import {
   createPricingPlan,
 } from "@/actions/pricing.actions";
+import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
 type FormValues = z.input<typeof pricingSchema>;
 
@@ -79,6 +80,7 @@ export default function PricingCreateForm({
       name: "",
       slug: "",
       shortDescription: "",
+      image: undefined,
 
       price: undefined,
       currency: "₹",
@@ -264,6 +266,19 @@ export default function PricingCreateForm({
             )}
           </div>
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#252525] bg-[#0D0D0D] p-5 sm:p-7">
+        <div className="mb-6">
+          <p className="text-xs uppercase tracking-[0.18em] text-[#FFC400]">02</p>
+          <h2 className="mt-2 text-xl font-semibold">Plan image</h2>
+          <p className="mt-1 text-sm text-[#777]">Upload a visual used by the admin content card.</p>
+        </div>
+        <CloudinaryImageUploader
+          label="Pricing plan image"
+          value={watch("image")}
+          onChange={(value) => setValue("image", value, { shouldDirty: true, shouldValidate: true })}
+        />
       </section>
 
       {/* PRICING */}

@@ -6,10 +6,10 @@ import { connectDB } from "@/lib/db/connect";
 
 import Project from "@/models/Project";
 import Service from "@/models/Service";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
-import ProjectAdminCard, {
-  type AdminProjectData,
-} from "@/components/admin/projects/ProjectAdminCard";
+import ProjectAdminList from "@/components/admin/projects/ProjectAdminList";
+import type { AdminProjectData } from "@/components/admin/projects/ProjectAdminCard";
 
 /* =========================================================
    METADATA
@@ -101,13 +101,13 @@ const projects =
         project.shortDescription,
 
       overview:
-        project.overview,
+        sanitizeBlogContent(project.overview || "").html,
 
       challenge:
-        project.challenge || undefined,
+        project.challenge ? sanitizeBlogContent(project.challenge).html : undefined,
 
       solution:
-        project.solution || undefined,
+        project.solution ? sanitizeBlogContent(project.solution).html : undefined,
 
       features:
         (project.features || []).map(
@@ -319,16 +319,7 @@ updatedAt:
               </a>
             </div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {projectData.map(
-                (project) => (
-                  <ProjectAdminCard
-                    key={project._id}
-                    project={project}
-                  />
-                ),
-              )}
-            </div>
+            <ProjectAdminList projects={projectData}/>
           )}
         </section>
       </div>

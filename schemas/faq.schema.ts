@@ -22,6 +22,12 @@ export const faqSchema = z.object({
     .trim()
     .min(10),
 
+  image: z.object({
+    url: z.string().url().max(2048),
+    publicId: z.string().max(500).optional(),
+    alt: z.string().max(180).optional(),
+  }).optional(),
+
   category: z
     .string()
     .trim()

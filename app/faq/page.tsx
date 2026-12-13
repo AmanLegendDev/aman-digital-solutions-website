@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { connectDB } from "@/lib/db/connect";
 import FAQ from "@/models/FAQ";
+import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 
 import FAQPageClient, {
   type FAQData,
@@ -136,7 +137,10 @@ async function getPublishedFAQs(): Promise<FAQData[]> {
         faq.slug,
 
       answer:
-        faq.answer.trim(),
+        sanitizeBlogContent(faq.answer.trim()).html.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
+
+      answerHtml:
+        sanitizeBlogContent(faq.answer.trim()).html,
 
       category:
         typeof faq.category === "string" &&

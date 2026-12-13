@@ -152,9 +152,10 @@ export default function FAQAccordion({
                             </p>
                           )}
 
-                          <p className="break-words text-sm leading-7 text-[#777] sm:max-w-2xl">
-                            {faq.answer}
-                          </p>
+                          <div
+                            className="break-words text-sm leading-7 text-[#777] sm:max-w-2xl [&_p]:mb-3 [&_p:last-child]:mb-0 [&_h2]:mt-4 [&_h2]:font-semibold [&_h2]:text-white [&_h3]:mt-3 [&_h3]:font-semibold [&_h3]:text-white [&_ul]:my-3 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-[#FFC400] [&_strong]:text-white"
+                            dangerouslySetInnerHTML={{ __html: faq.answer }}
+                          />
                         </div>
                       </div>
                     </div>

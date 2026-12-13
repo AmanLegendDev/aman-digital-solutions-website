@@ -117,6 +117,10 @@ export async function createGallery(
       });
 
     revalidatePath("/admin/gallery");
+    revalidatePath("/gallery");
+    revalidatePath(`/gallery/${gallery.slug}`);
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
 
    return {
   success: true,

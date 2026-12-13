@@ -90,6 +90,7 @@ export async function createPricingPlan(
       name: data.name,
       slug: data.slug,
       shortDescription: data.shortDescription,
+      image: data.image,
 
       price: data.price,
 

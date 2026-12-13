@@ -5,6 +5,7 @@ import mongoose, {
 } from "mongoose";
 
 export interface IFAQ extends Document {
+  image?: { url: string; publicId?: string; alt?: string };
   question: string;
   slug: string;
 
@@ -26,6 +27,15 @@ export interface IFAQ extends Document {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const FAQImageSchema = new Schema(
+  {
+    url: { type: String, required: true, trim: true },
+    publicId: { type: String, trim: true },
+    alt: { type: String, trim: true, maxlength: 180 },
+  },
+  { _id: false }
+);
 
 const FAQSchema = new Schema<IFAQ>(
   {
@@ -50,6 +60,8 @@ const FAQSchema = new Schema<IFAQ>(
       required: true,
       trim: true,
     },
+
+    image: { type: FAQImageSchema },
 
     category: {
       type: String,

@@ -1,5 +1,15 @@
 import { z } from "zod";
 
+const optionalUrl = z.preprocess(
+  (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+  z.string().trim().url().optional()
+);
+
+const optionalEmail = z.preprocess(
+  (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+  z.string().trim().email().optional()
+);
+
 const imageSchema = z.object({
   url: z.string().trim().url(),
   publicId: z.string().trim().optional(),
@@ -7,23 +17,23 @@ const imageSchema = z.object({
 });
 
 const businessHourSchema = z.object({
-  day: z.string().trim().min(1),
-  isOpen: z.boolean(),
+  day: z.string().trim().optional().default(""),
+  isOpen: z.boolean().optional().default(true),
   openTime: z.string().trim().optional(),
   closeTime: z.string().trim().optional(),
 });
 
 const socialLinksSchema = z.object({
-  instagram: z.string().trim().url().optional(),
-  facebook: z.string().trim().url().optional(),
-  linkedin: z.string().trim().url().optional(),
-  youtube: z.string().trim().url().optional(),
-  twitter: z.string().trim().url().optional(),
-  github: z.string().trim().url().optional(),
+  instagram: optionalUrl,
+  facebook: optionalUrl,
+  linkedin: optionalUrl,
+  youtube: optionalUrl,
+  twitter: optionalUrl,
+  github: optionalUrl,
 });
 
 const contactSchema = z.object({
-  email: z.string().trim().email().optional(),
+  email: optionalEmail,
   phone: z.string().trim().optional(),
   whatsapp: z.string().trim().optional(),
   address: z.string().trim().optional(),
@@ -35,11 +45,10 @@ const contactSchema = z.object({
 
 export const siteSettingsSchema =
   z.object({
-    siteName: z
-      .string()
-      .trim()
-      .min(2)
-      .max(150),
+    siteName: z.preprocess(
+      (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+      z.string().trim().min(2).max(150).optional().default("Aman Digital Solutions")
+    ),
 
     tagline: z
       .string()
@@ -53,23 +62,19 @@ export const siteSettingsSchema =
       .max(1000)
       .optional(),
 
-    logo: imageSchema.optional(),
+    logo: imageSchema.nullable().optional(),
 
-    favicon: imageSchema.optional(),
+    favicon: imageSchema.nullable().optional(),
 
-    contact: contactSchema,
+    contact: contactSchema.optional().default({}),
 
-    socialLinks: socialLinksSchema,
+    socialLinks: socialLinksSchema.optional().default({}),
 
     businessHours: z
       .array(businessHourSchema)
       .default([]),
 
-    primaryEmail: z
-      .string()
-      .trim()
-      .email()
-      .optional(),
+    primaryEmail: optionalEmail,
 
     primaryPhone: z
       .string()
@@ -81,8 +86,7 @@ export const siteSettingsSchema =
       .trim()
       .optional(),
 
-    defaultOgImage:
-      imageSchema.optional(),
+    defaultOgImage: imageSchema.nullable().optional(),
 
     footerText: z
       .string()
@@ -96,11 +100,7 @@ export const siteSettingsSchema =
       .max(250)
       .optional(),
 
-    googleMapsUrl: z
-      .string()
-      .trim()
-      .url()
-      .optional(),
+    googleMapsUrl: optionalUrl,
 
     googleAnalyticsId: z
       .string()
@@ -153,10 +153,10 @@ export const siteSettingsSchema =
       .max(160)
       .optional(),
 
-    defaultCanonicalBaseUrl: z
-      .string()
-      .trim()
-      .url(),
+    defaultCanonicalBaseUrl: z.preprocess(
+      (value) => (typeof value === "string" && !value.trim() ? undefined : value),
+      z.string().trim().url().optional().default("https://www.amandigitalsolutions.com")
+    ),
   });
 
 export type SiteSettingsInput =

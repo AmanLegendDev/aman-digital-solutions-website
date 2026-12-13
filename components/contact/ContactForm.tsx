@@ -13,6 +13,7 @@ import {
 import NextLink from "next/link";
 
 import { createContactEnquiry } from "@/actions/contact";
+import { trackEvent } from "@/lib/analytics/track";
 
 /* =========================================================
    OPTIONS
@@ -157,6 +158,13 @@ export default function ContactForm() {
       /* ===============================================
          SUCCESS
       =============================================== */
+
+      if (result.recorded) {
+        trackEvent("contact_enquiry_submitted", {
+          form_type: "contact_enquiry",
+          page_path: window.location.pathname,
+        });
+      }
 
       form.reset();
 

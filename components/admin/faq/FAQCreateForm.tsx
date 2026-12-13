@@ -16,6 +16,8 @@ import { faqSchema } from "@/schemas/faq.schema";
 import type { z } from "zod";
 
 import { createFAQ } from "@/actions/faq.actions";
+import Editor from "@/components/editor/Editor";
+import CloudinaryImageUploader from "@/components/admin/media/CloudinaryImageUploader";
 
 type FormValues = z.input<typeof faqSchema>;
 
@@ -118,6 +120,7 @@ const {
     question: "",
     slug: "",
     answer: "",
+    image: undefined,
 
     category: "",
     relatedService: "",
@@ -269,11 +272,9 @@ const {
             Answer *
           </label>
 
-          <textarea
-            {...register("answer")}
-            rows={10}
-            placeholder="Write a clear answer that solves the customer's question..."
-            className={`${textareaClass} min-h-[260px]`}
+          <Editor
+            value={watch("answer")}
+            onChange={(html) => setValue("answer", html, { shouldDirty: true, shouldValidate: true })}
           />
 
           <FieldError
@@ -287,9 +288,21 @@ const {
         </div>
       </Section>
 
-      {/* ORGANIZATION */}
       <Section
         number="03"
+        title="FAQ image"
+        description="Upload a visual for the FAQ card using Cloudinary. This image is optional but helps the CMS stay visually consistent."
+      >
+        <CloudinaryImageUploader
+          label="FAQ cover image"
+          value={watch("image")}
+          onChange={(value) => setValue("image", value, { shouldDirty: true, shouldValidate: true })}
+        />
+      </Section>
+
+      {/* ORGANIZATION */}
+      <Section
+        number="04"
         title="Organization"
         description="Categorize the FAQ and optionally connect it directly to a service or project."
       >
@@ -346,7 +359,7 @@ const {
 
       {/* PUBLISH */}
       <Section
-        number="04"
+        number="05"
         title="Publishing"
         description="Control visibility and the position of this FAQ wherever the CMS displays it."
       >
@@ -406,7 +419,7 @@ const {
 
       {/* SEO */}
       <Section
-        number="05"
+        number="06"
         title="SEO"
         description="Set search metadata while keeping it directly relevant to the question and answer."
       >

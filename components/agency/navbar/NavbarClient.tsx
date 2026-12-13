@@ -4,13 +4,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Menu } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
+import { Menu, X } from "lucide-react";
+import { COOKIE_CONSENT_CHANGE_EVENT, COOKIE_CONSENT_KEY, parseCookieConsent } from "@/lib/cookies/consent";
 
 import DesktopNav from "./DesktopNav";
 import MobileNav from "./MobileNav";
 import OfferAnnouncementBar from "./OfferAnnouncementBar";
-
 import type { ActiveOffer } from "@/lib/offers/getActiveOffer";
+import type { NavigationService } from "./NavItems";
 
 type NavbarClientProps = {
   siteName: string;
@@ -18,7 +21,8 @@ type NavbarClientProps = {
   logoUrl: string;
   logoAlt: string;
   whatsappUrl?: string;
-  offer: ActiveOffer;
+  offer: ActiveOffer | null;
+  services: NavigationService[];
 };
 
 export default function NavbarClient({
@@ -28,11 +32,15 @@ export default function NavbarClient({
   logoAlt,
   whatsappUrl,
   offer,
+  services,
 }: NavbarClientProps) {
+  const pathname = usePathname();
+
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [offerVisible, setOfferVisible] = useState(Boolean(offer));
+  const [offerConsentReady, setOfferConsentReady] = useState(false);
 
+  // Scroll state
   useEffect(() => {
     let ticking = false;
 
@@ -58,6 +66,27 @@ export default function NavbarClient({
     };
   }, []);
 
+  // Show the homepage offer only after the visitor has made a cookie choice.
+  // Closing the preview never removes the side tab or stores a dismissal.
+  useEffect(() => {
+    const syncConsent = () => {
+      try {
+        setOfferConsentReady(
+          Boolean(parseCookieConsent(window.localStorage.getItem(COOKIE_CONSENT_KEY)))
+        );
+      } catch {
+        setOfferConsentReady(false);
+      }
+    };
+
+    syncConsent();
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, syncConsent);
+    return () => {
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, syncConsent);
+    };
+  }, []);
+
+  // Prevent background scrolling while mobile menu is open
   useEffect(() => {
     if (!menuOpen) {
       document.body.style.overflow = "";
@@ -71,6 +100,7 @@ export default function NavbarClient({
     };
   }, [menuOpen]);
 
+  // Close menu using Escape
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -87,30 +117,25 @@ export default function NavbarClient({
     };
   }, [menuOpen]);
 
+  const showOffer =
+    pathname === "/" &&
+    Boolean(offer) &&
+    offerConsentReady;
+
   return (
     <>
-      {/* ACTIVE OFFER ANNOUNCEMENT */}
-      {offer && offerVisible && (
-        <OfferAnnouncementBar
-          offer={offer}
-          onDismiss={() => setOfferVisible(false)}
-        />
+      {/* Announcement bar */}
+      {showOffer && offer && (
+        <OfferAnnouncementBar offer={offer} />
       )}
 
-      {/* HEADER / NAVIGATION */}
       <header
         className={[
-          "fixed left-1/2 z-50",
-          "w-[calc(100%-1.5rem)] -translate-x-1/2",
-          "sm:w-[calc(100%-2rem)]",
+          "fixed left-1/2 top-3 z-50 w-[calc(100%-1.25rem)] -translate-x-1/2 sm:top-4 sm:w-[calc(100%-2rem)]",
           "transition-[top] duration-300",
-
-          offerVisible && offer
-  ? "top-16 md:top-12"
-  : "top-3 sm:top-4",,
         ].join(" ")}
       >
-        {/* DESKTOP NAVIGATION */}
+        {/* Desktop navigation */}
         <DesktopNav
           scrolled={scrolled}
           siteName={siteName}
@@ -118,93 +143,141 @@ export default function NavbarClient({
           logoUrl={logoUrl}
           logoAlt={logoAlt}
           whatsappUrl={whatsappUrl}
+          services={services}
         />
 
-        {/* MOBILE HEADER */}
+        {/* Premium mobile navigation bar */}
         <div
           className={[
-            "flex h-[62px] items-center",
-            "justify-between rounded-full border px-3",
-            "bg-[#0A0A0A]/90 backdrop-blur-2xl",
-            "transition-all duration-300 md:hidden",
-
+            "relative flex h-[72px] items-center justify-between gap-2 rounded-[22px] border px-3 sm:h-[76px] sm:px-4",
+            "bg-[#090909]/90 backdrop-blur-2xl transition-all duration-300 md:hidden",
             scrolled
-              ? "border-[#FFC400]/20 shadow-[0_14px_45px_rgba(0,0,0,0.45)]"
-              : "border-[#252525]",
+              ? "border-[#FFC400]/25 shadow-[0_14px_45px_rgba(0,0,0,0.5)]"
+              : "border-white/10",
           ].join(" ")}
         >
+          {/* Brand */}
           <Link
             href="/"
             onClick={() => setMenuOpen(false)}
             aria-label={`${siteName} home`}
-            className="
-              group flex min-w-0 items-center rounded-2xl
-              outline-none focus-visible:ring-2
-              focus-visible:ring-[#FFC400]
-            "
+            className="group flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] sm:gap-3"
           >
-            <Image
-              src={logoUrl}
-              alt={logoAlt}
-              width={36}
-              height={36}
-              priority
-              sizes="36px"
-              className="
-                h-9 w-auto shrink-0 object-contain
-                transition-transform duration-200
-                group-hover:scale-[1.02]
-              "
-            />
+            {/* Logo */}
+            <div className="relative flex h-[46px] w-[50px] shrink-0 items-center justify-center sm:h-[50px] sm:w-[56px]">
+              <Image
+                src={logoUrl}
+                alt={logoAlt}
+                width={144}
+                height={60}
+                priority
+                sizes="144px"
+                className="h-full w-full object-contain"
+              />
+            </div>
 
-            <div className="ml-3 flex min-w-0 flex-col justify-center">
-              <span className="
-                truncate text-[13px] font-semibold
-                leading-[1.1] tracking-[-0.015em] text-white
-              ">
+            {/* Brand typography */}
+            <div className="flex min-w-0 flex-col justify-center">
+              <span className="block truncate bg-gradient-to-r from-white via-[#FFE08A] to-[#FFC400] bg-clip-text text-[13px] font-bold leading-tight tracking-[-0.045em] text-transparent sm:text-[15px]">
                 {siteName}
               </span>
 
-              <span className="
-                mt-1 truncate text-[8px] font-medium
-                leading-none tracking-[0.03em] text-neutral-500
-              ">
-                {tagline}
+              <span className="mt-1 block truncate text-[8px] font-bold uppercase leading-tight tracking-[0.19em] text-[#FFC400] sm:text-[9px] sm:tracking-[0.22em]">
+                {tagline || "Digital Solutions"}
               </span>
             </div>
           </Link>
 
+          {/* Menu toggle */}
           <button
             type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open navigation menu"
+            onClick={() => setMenuOpen((current) => !current)}
+            aria-label={
+              menuOpen
+                ? "Close navigation menu"
+                : "Open navigation menu"
+            }
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            className="
-              flex h-10 w-10 shrink-0 items-center
-              justify-center rounded-full border
-              border-[#292929] bg-[#111111] text-[#F5F5F5]
-              transition-all duration-200
-              hover:border-[#FFC400]/40 hover:bg-[#151515]
-              hover:text-[#FFC400]
-              focus-visible:outline-none
-              focus-visible:ring-2 focus-visible:ring-[#FFC400]
-            "
+            className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white transition-colors hover:border-[#FFC400]/50 hover:text-[#FFC400] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] sm:h-12 sm:w-12"
           >
-            <Menu aria-hidden="true" size={20} strokeWidth={2} />
+            <motion.span
+              aria-hidden="true"
+              animate={{
+                rotate: menuOpen ? 180 : 0,
+                scale: menuOpen ? 0.92 : 1,
+              }}
+              transition={{
+                type: "spring",
+                stiffness: 260,
+                damping: 18,
+              }}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {menuOpen ? (
+                  <motion.span
+                    key="close"
+                    initial={{
+                      opacity: 0,
+                      rotate: -70,
+                      scale: 0.6,
+                    }}
+                    animate={{
+                      opacity: 1,
+                      rotate: 0,
+                      scale: 1,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      rotate: 70,
+                      scale: 0.6,
+                    }}
+                    transition={{ duration: 0.16 }}
+                    className="flex"
+                  >
+                    <X size={20} strokeWidth={1.8} />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="menu"
+                    initial={{
+                      opacity: 0,
+                      rotate: 70,
+                      scale: 0.6,
+                    }}
+                    animate={{
+                      opacity: 1,
+                      rotate: 0,
+                      scale: 1,
+                    }}
+                    exit={{
+                      opacity: 0,
+                      rotate: -70,
+                      scale: 0.6,
+                    }}
+                    transition={{ duration: 0.16 }}
+                    className="flex"
+                  >
+                    <Menu size={20} strokeWidth={1.8} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.span>
+
+            <span className="pointer-events-none absolute inset-0 rounded-full bg-[#FFC400]/0 transition group-hover:bg-[#FFC400]/[0.06]" />
           </button>
         </div>
       </header>
 
-      {/* MOBILE DRAWER */}
+      {/* Mobile drawer */}
       <MobileNav
         open={menuOpen}
         onClose={() => setMenuOpen(false)}
         siteName={siteName}
-        tagline={tagline}
         logoUrl={logoUrl}
         logoAlt={logoAlt}
         whatsappUrl={whatsappUrl}
+        services={services}
       />
     </>
   );

@@ -190,6 +190,9 @@ export async function createProject(
 
     revalidatePath("/admin/projects");
     revalidatePath("/projects");
+    revalidatePath(`/projects/${project.slug}`);
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
 
     /* -------------------------------------------------
        SUCCESS
