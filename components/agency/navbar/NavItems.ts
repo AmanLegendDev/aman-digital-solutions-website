@@ -9,6 +9,8 @@ export const NAV_ITEMS = [
   { label: "Home", href: "/" },
   { label: "Services", href: "/services" },
   { label: "Work", href: "/projects" },
+  { label: "Locations", href: "/#locations" },
+  { label: "Reviews", href: "/#reviews" },
   { label: "Gallery", href: "/gallery" },
   { label: "Pricing", href: "/pricing" },
   { label: "Offers", href: "/offers" },
