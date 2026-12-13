@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import ThreeDConceptPage from "@/components/experimental/ThreeDConceptPage";
+import ImmersiveADSExperience from "@/components/experimental/ImmersiveADSExperience";
 
-export const metadata: Metadata = { title: "ADS Signature — 3D Website Concept | Aman Digital Solutions", description: "An experimental immersive digital studio homepage concept by Aman Digital Solutions." };
-export default function SignatureConceptPage() { return <ThreeDConceptPage concept="signature" />; }
+export const metadata: Metadata = {
+  title: "Immersive Digital Experience | Aman Digital Solutions",
+  description: "Explore an experimental, scroll-driven digital experience by Aman Digital Solutions.",
+};
+
+export default function SignatureConceptPage() {
+  return <ImmersiveADSExperience />;
+}
