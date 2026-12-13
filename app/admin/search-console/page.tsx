@@ -32,12 +32,12 @@ function formatPercent(value: number) { return (value * 100).toFixed(2) + "%"; }
 function formatPosition(value: number) { return value ? value.toFixed(1) : "—"; }
 function csvCell(value: unknown) {
   const text = String(value ?? "");
-  const safe = /^[=+@\\-\\t\\r]/.test(text) ? "'" + text : text;
+  const safe = /^[=+@-]/.test(text) || text.charCodeAt(0) === 9 || text.charCodeAt(0) === 13 ? "'" + text : text;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 function downloadCsv(report: Report) {
   const rows: unknown[][] = [["report", "dimension", "clicks", "impressions", "ctr", "average_position"]];
-  const add = (name: string, items: MetricRow[]) => items.forEach((row) => rows.push([name, row.dimension, row.clicks, row.impressions, row.ctr, row.position]));
+  const add = (name: string, items: Array<{ dimension?: string; date?: string; clicks: number; impressions: number; ctr: number; position: number }>) => items.forEach((row) => rows.push([name, row.dimension ?? row.date ?? "", row.clicks, row.impressions, row.ctr, row.position]));
   add("daily", report.daily);
   add("queries", report.queries);
   add("pages", report.pages);
@@ -177,7 +177,7 @@ export default function SearchConsolePage() {
         <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-white">Daily search performance</h2><p className="mt-1 text-xs text-white/35">Daily clicks and impressions, shown on separate scales</p></div><span className="text-[10px] text-white/35">{report.daily.length} days</span></div>
           {report.daily.length ? <div className="mt-6 space-y-3">{report.daily.map((row) => <div key={row.date} className="grid grid-cols-[54px_minmax(0,1fr)_112px] items-center gap-3 text-[10px]"><span className="tabular-nums text-white/40">{row.date.slice(5)}</span><div className="space-y-1"><div className="h-2 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-[#FFC400]" style={{ width: Math.max(row.impressions ? 1 : 0, row.impressions / maxImpressions * 100) + "%" }} /></div><div className="h-1.5 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-sky-400" style={{ width: Math.max(row.clicks ? 1 : 0, row.clicks / maxClicks * 100) + "%" }} /></div></div><span className="text-right tabular-nums text-white/60">{formatNumber(row.clicks)} clicks<br />{formatNumber(row.impressions)} imp.</span></div>)}</div> : <p className="mt-5 text-xs text-white/35">No daily data available.</p>}
-          <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-white/40"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#FFC400]" /> Impressions</span><span>Clicks across period: <strong className="text-white/70">{formatNumber(report.totals.clicks)}</strong></span></div>
+          <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-white/40"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#FFC400]" /> Impressions</span><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-sky-400" /> Clicks</span></div>
         </section>
 
         <section className="grid gap-5 xl:grid-cols-2">
