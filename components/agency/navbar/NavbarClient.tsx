@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
+import { COOKIE_CONSENT_CHANGE_EVENT, COOKIE_CONSENT_KEY, parseCookieConsent } from "@/lib/cookies/consent";
 
 import DesktopNav from "./DesktopNav";
 import MobileNav from "./MobileNav";
@@ -37,12 +38,7 @@ export default function NavbarClient({
 
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [offerVisible, setOfferVisible] = useState(false);
-  const [offerReady, setOfferReady] = useState(false);
-
-  const offerDismissKey = offer
-    ? `ads-dismissed-offer:${offer.slug}`
-    : "";
+  const [offerConsentReady, setOfferConsentReady] = useState(false);
 
   // Scroll state
   useEffect(() => {
@@ -70,24 +66,25 @@ export default function NavbarClient({
     };
   }, []);
 
-  // Offer visibility and persistent dismissal
+  // Show the homepage offer only after the visitor has made a cookie choice.
+  // Closing the preview never removes the side tab or stores a dismissal.
   useEffect(() => {
-    if (!offer) {
-      setOfferVisible(false);
-      setOfferReady(true);
-      return;
-    }
+    const syncConsent = () => {
+      try {
+        setOfferConsentReady(
+          Boolean(parseCookieConsent(window.localStorage.getItem(COOKIE_CONSENT_KEY)))
+        );
+      } catch {
+        setOfferConsentReady(false);
+      }
+    };
 
-    try {
-      setOfferVisible(
-        window.localStorage.getItem(offerDismissKey) !== "1"
-      );
-    } catch {
-      setOfferVisible(true);
-    }
-
-    setOfferReady(true);
-  }, [offer, offerDismissKey]);
+    syncConsent();
+    window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, syncConsent);
+    return () => {
+      window.removeEventListener(COOKIE_CONSENT_CHANGE_EVENT, syncConsent);
+    };
+  }, []);
 
   // Prevent background scrolling while mobile menu is open
   useEffect(() => {
@@ -120,32 +117,16 @@ export default function NavbarClient({
     };
   }, [menuOpen]);
 
-  function dismissOffer() {
-    setOfferVisible(false);
-
-    if (!offerDismissKey) return;
-
-    try {
-      window.localStorage.setItem(offerDismissKey, "1");
-    } catch {
-      // Storage may be unavailable.
-    }
-  }
-
   const showOffer =
     pathname === "/" &&
     Boolean(offer) &&
-    offerReady &&
-    offerVisible;
+    offerConsentReady;
 
   return (
     <>
       {/* Announcement bar */}
       {showOffer && offer && (
-        <OfferAnnouncementBar
-          offer={offer}
-          onDismiss={dismissOffer}
-        />
+        <OfferAnnouncementBar offer={offer} />
       )}
 
       <header

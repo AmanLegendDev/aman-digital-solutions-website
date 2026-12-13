@@ -175,6 +175,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       success: true,
       property: "sc-domain:amandigitalsolutions.com",
+      filters: { country: country ?? "", device: device ?? "" },
       range: { startDate, endDate, previousStart, previousEnd, comparisonAvailable: canCompare },
       totals,
       comparison: previousTotals ? {

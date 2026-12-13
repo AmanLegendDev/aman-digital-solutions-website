@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Check, ChevronLeft, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Check, Sparkles, X } from "lucide-react";
+
+import { trackEvent } from "@/lib/analytics/track";
 import type { ActiveOffer } from "@/lib/offers/getActiveOffer";
 
-type Props = { offer: ActiveOffer; onDismiss: () => void };
+type Props = { offer: ActiveOffer };
 
 function formatPrice(price?: number) {
   if (typeof price !== "number") return null;
@@ -29,11 +31,31 @@ function readableContent(value?: string) {
     .trim();
 }
 
-export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
+export default function OfferAnnouncementBar({ offer }: Props) {
   const [open, setOpen] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const price = formatPrice(offer.offerPrice);
   const original = formatPrice(offer.originalPrice);
+
+  const closePreview = useCallback(() => {
+    if (open) {
+      trackEvent("offer_dismiss", {
+        offer_slug: offer.slug,
+        placement: "home_side_tab",
+      });
+    }
+    setOpen(false);
+  }, [open, offer.slug]);
+
+  useEffect(() => {
+    trackEvent("offer_impression", {
+      offer_slug: offer.slug,
+      placement: "home_side_tab",
+    });
+  }, [offer.slug]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,17 +68,39 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
       width: body.style.width,
       overflow: body.style.overflow,
     };
-
     body.style.position = "fixed";
     body.style.top = `-${scrollY}px`;
     body.style.width = "100%";
     body.style.overflow = "hidden";
+    closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
+      if (event.key === "Escape") {
+        closePreview();
+        return;
+      }
 
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((element) => element.offsetParent !== null);
+
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       body.style.position = previousStyles.position;
@@ -64,102 +108,48 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
       body.style.width = previousStyles.width;
       body.style.overflow = previousStyles.overflow;
       window.scrollTo(0, scrollY);
+      triggerRef.current?.focus();
     };
-  }, [open]);
+  }, [open, closePreview]);
+
+  function openPreview() {
+    trackEvent("offer_preview_open", {
+      offer_slug: offer.slug,
+      placement: "home_side_tab",
+    });
+    if (hasOpened) {
+      trackEvent("offer_reopen", {
+        offer_slug: offer.slug,
+        placement: "home_side_tab",
+      });
+    }
+    setHasOpened(true);
+    setOpen(true);
+  }
 
   return (
     <>
       <motion.aside
-        initial={{ opacity: 0, x: 28 }}
-        animate={{
-          opacity: 1,
-          x: focused ? 0 : "calc(100% - 58px)",
-          y: [0, -3, 0],
-        }}
-        whileHover={{ x: 0 }}
-        transition={{
-          x: { type: "spring", stiffness: 240, damping: 25 },
-          y: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
-        }}
-        onFocusCapture={() => setFocused(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-            setFocused(false);
-          }
-        }}
-        className="fixed right-0 top-[42%] z-40 flex w-[min(340px,calc(100vw-0.75rem))] items-stretch gap-2"
+        initial={{ opacity: 0, x: 18 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ type: "spring", stiffness: 240, damping: 26 }}
+        className="fixed right-0 top-[42%] z-40"
       >
-        <div className="flex w-[50px] shrink-0 flex-col items-center rounded-2xl border border-[#FFD400]/25 bg-[#101820] py-2 text-[#FFD65A] shadow-[0_16px_45px_rgba(0,0,0,0.38)]">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            aria-label={`Open offer preview: ${offer.title}`}
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            className="flex min-h-[112px] w-full flex-1 flex-col items-center justify-center gap-3 rounded-xl outline-none transition-colors hover:bg-white/[0.04] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFD400]"
-          >
-            <Sparkles size={17} strokeWidth={1.8} />
-            <span className="rotate-180 text-[9px] font-bold uppercase tracking-[0.2em] [writing-mode:vertical-rl]">
-              Special offer
-            </span>
-            <ChevronLeft size={14} className="opacity-70" />
-          </button>
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="Dismiss offer permanently"
-            title="Hide this offer"
-            className="mt-1 flex h-7 w-7 items-center justify-center rounded-full text-white/40 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
-          >
-            <X size={13} />
-          </button>
-        </div>
-
-        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-[#FFD400]/20 bg-[#09131D]/95 p-4 shadow-[0_18px_55px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#FFD400]/[0.09] blur-3xl"
-          />
-          <div className="relative">
-            <div className="flex items-start justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFD400]/25 bg-[#FFD400]/[0.08] px-2.5 py-1 text-[8px] font-bold uppercase tracking-[0.16em] text-[#FFD65A]">
-                <Sparkles size={10} />
-                {offer.badge || "A special offer"}
-              </span>
-              <button
-                type="button"
-                onClick={onDismiss}
-                aria-label="Dismiss offer permanently"
-                title="Hide this offer"
-                className="-mr-1 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/40 transition hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
-              >
-                <X size={14} />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setOpen(true)}
-              className="mt-3 block w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
-            >
-              <span className="block line-clamp-2 text-sm font-semibold leading-5 tracking-[-0.02em] text-white">
-                {offer.title}
-              </span>
-              <span className="mt-1.5 block line-clamp-2 text-[11px] leading-5 text-white/50">
-                {offer.shortDescription}
-              </span>
-              <span className="mt-3 flex items-center justify-between gap-2">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  {price ? <strong className="text-sm text-[#FFD400]">{price}</strong> : null}
-                  {original ? <del className="text-[10px] text-white/35">{original}</del> : null}
-                </span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold text-[#FFD400]">
-                  Quick preview <ArrowUpRight size={12} />
-                </span>
-              </span>
-            </button>
-          </div>
-        </div>
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={openPreview}
+          aria-label={`Open special offer: ${offer.title}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          className="flex min-h-[116px] w-11 flex-col items-center justify-center gap-3 rounded-l-2xl border border-r-0 border-[#FFD400]/25 bg-[#101820] py-3 text-[#FFD65A] shadow-[0_16px_45px_rgba(0,0,0,0.38)] outline-none transition-colors hover:bg-[#18232D] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFD400] sm:min-h-[126px] sm:w-12"
+        >
+          <Sparkles size={17} strokeWidth={1.8} />
+          <span className="rotate-180 text-[9px] font-bold uppercase tracking-[0.18em] [writing-mode:vertical-rl]">
+            Special offer
+          </span>
+          <ArrowUpRight size={13} className="opacity-70" />
+        </button>
       </motion.aside>
 
       <AnimatePresence>
@@ -170,10 +160,11 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onMouseDown={(event) => {
-              if (event.target === event.currentTarget) setOpen(false);
+              if (event.target === event.currentTarget) closePreview();
             }}
           >
             <motion.section
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="active-offer-title"
@@ -184,9 +175,10 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
               className="relative max-h-[min(86dvh,740px)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-[26px] border border-[#FFD400]/20 bg-[#0B1118] p-5 shadow-[0_35px_100px_rgba(0,0,0,0.65)] sm:p-8"
             >
               <button
+                ref={closeRef}
                 type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close offer preview"
+                onClick={closePreview}
+                aria-label="Close offer preview and return to side tab"
                 className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 text-white/55 transition hover:border-[#FFD400]/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
               >
                 <X size={17} />
@@ -203,7 +195,9 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
               >
                 {offer.title}
               </h2>
-              <p className="mt-3 text-sm leading-7 text-white/55">{offer.shortDescription}</p>
+              <p className="mt-3 text-sm leading-7 text-white/55">
+                {offer.shortDescription}
+              </p>
 
               {price ? (
                 <div className="mt-5 flex flex-wrap items-baseline gap-3">
@@ -253,7 +247,7 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
 
               {offer.termsAndConditions ? (
                 <div className="mt-6 border-t border-white/[0.08] pt-5">
-                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Terms & conditions</h3>
+                  <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">Terms &amp; conditions</h3>
                   <p className="mt-2 whitespace-pre-line text-[11px] leading-6 text-white/40">
                     {readableContent(offer.termsAndConditions)}
                   </p>
@@ -263,14 +257,20 @@ export default function OfferAnnouncementBar({ offer, onDismiss }: Props) {
               <div className="mt-7 flex flex-col gap-2 sm:flex-row">
                 <Link
                   href={`/offers/${encodeURIComponent(offer.slug)}`}
-                  onClick={() => setOpen(false)}
+                  onClick={() => {
+                    trackEvent("offer_accept", {
+                      offer_slug: offer.slug,
+                      placement: "home_side_tab",
+                    });
+                    setOpen(false);
+                  }}
                   className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#FFD400] px-5 text-xs font-bold text-black transition hover:bg-[#FFE04D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   Explore full offer <ArrowUpRight size={14} />
                 </Link>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
+                  onClick={closePreview}
                   className="h-11 rounded-full border border-white/10 px-5 text-xs font-semibold text-white/65 transition hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD400]"
                 >
                   Close preview

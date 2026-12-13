@@ -21,6 +21,11 @@ export const ANALYTICS_EVENT_NAMES = [
   "file_download",
   "scroll_depth",
   "page_engagement",
+  "offer_impression",
+  "offer_preview_open",
+  "offer_dismiss",
+  "offer_reopen",
+  "offer_accept",
 ] as const;
 
 const safeText = z.string().trim().min(1).max(100);
@@ -69,6 +74,11 @@ const allowedProperties: Record<(typeof ANALYTICS_EVENT_NAMES)[number], string[]
   file_download: ["file_extension"],
   scroll_depth: ["percent_scrolled"],
   page_engagement: ["active_seconds"],
+  offer_impression: ["offer_slug", "placement"],
+  offer_preview_open: ["offer_slug", "placement"],
+  offer_dismiss: ["offer_slug", "placement"],
+  offer_reopen: ["offer_slug", "placement"],
+  offer_accept: ["offer_slug", "placement"],
 };
 
 export function hasOnlyAllowedAnalyticsProperties(

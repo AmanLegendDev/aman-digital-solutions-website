@@ -5,11 +5,13 @@ import {
   Activity, CheckCircle2, Download, ExternalLink, Eye, MousePointerClick,
   RefreshCw, Search, ShieldCheck, Target, Unplug,
 } from "lucide-react";
+import { buildSearchConsoleCsv } from "@/lib/google-search-console/export-csv";
 
 type MetricRow = { dimension: string; clicks: number; impressions: number; ctr: number; position: number };
 type Report = {
   success: boolean;
   property: string;
+  filters: { country: string; device: string };
   range: { startDate: string; endDate: string; previousStart: string; previousEnd: string; comparisonAvailable?: boolean };
   totals: { clicks: number; impressions: number; ctr: number; position: number };
   comparison: null | { previousTotals: { clicks: number; impressions: number; ctr: number; position: number }; clicksChangePercent: number | null; impressionsChangePercent: number | null; ctrChangePoints: number; positionChange: number };
@@ -35,32 +37,23 @@ function countryLabel(code: string) {
   const names: Record<string, string> = { ARE: "United Arab Emirates", USA: "United States", GBR: "United Kingdom", IND: "India" };
   return names[code.toUpperCase()] ?? code.toUpperCase();
 }
-function csvCell(value: unknown) {
-  const text = String(value ?? "");
-  const safe = /^[=+@-]/.test(text) || text.charCodeAt(0) === 9 || text.charCodeAt(0) === 10 || text.charCodeAt(0) === 13 ? "'" + text : text;
-  return '"' + safe.replace(/"/g, '""') + '"';
-}
 function downloadCsv(report: Report) {
-  const rows: unknown[][] = [["report", "dimension", "clicks", "impressions", "ctr", "average_position"]];
-  const add = (name: string, items: Array<{ dimension?: string; date?: string; clicks: number; impressions: number; ctr: number; position: number }>) => items.forEach((row) => rows.push([name, row.dimension ?? row.date ?? "", row.clicks, row.impressions, row.ctr, row.position]));
-  add("daily", report.daily);
-  add("queries", report.queries);
-  add("pages", report.pages);
-  add("countries", report.countries);
-  add("devices", report.devices);
-  add("search_appearance", report.searchAppearance);
-  add("keyword_opportunities", report.insights.keywordOpportunities);
-  add("page_opportunities", report.insights.pageOpportunities);
-  add("declining_pages", report.insights.decliningPages);
-  rows.push(["report", "query", "page", "clicks", "impressions", "ctr", "average_position"]);
-  report.insights.cannibalizationCandidates.forEach((row) => rows.push(["query_page_candidate", row.query, row.page, row.clicks, row.impressions, row.ctr, row.position]));
-  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+  const csv = buildSearchConsoleCsv(report, report.filters);
+  const url = URL.createObjectURL(
+    new Blob([csv], { type: "text/csv;charset=utf-8" })
+  );
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = "ads-search-console-" + report.range.startDate + "-to-" + report.range.endDate + ".csv";
+  anchor.download =
+    "ads-search-console-" +
+    report.range.startDate +
+    "-to-" +
+    report.range.endDate +
+    ".csv";
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 function MetricCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: React.ElementType }) {
   return <div className="rounded-2xl border border-[#FFC400]/15 bg-[#11161C] p-5">
