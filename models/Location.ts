@@ -13,6 +13,8 @@ export interface ILocation extends Document {
   shortDescription: string;
   description: string;
 
+
+  
   image?: ILocationImage;
 
   address?: string;
