@@ -1,0 +1,192 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity, CheckCircle2, Download, ExternalLink, Eye, MousePointerClick,
+  RefreshCw, Search, ShieldCheck, Target, Unplug,
+} from "lucide-react";
+
+type MetricRow = { dimension: string; clicks: number; impressions: number; ctr: number; position: number };
+type Report = {
+  success: boolean;
+  property: string;
+  range: { startDate: string; endDate: string; previousStart: string; previousEnd: string };
+  totals: { clicks: number; impressions: number; ctr: number; position: number };
+  daily: Array<MetricRow & { date: string }>;
+  queries: MetricRow[];
+  pages: MetricRow[];
+  countries: MetricRow[];
+  devices: MetricRow[];
+  searchAppearance: MetricRow[];
+  insights: { keywordOpportunities: MetricRow[]; pageOpportunities: MetricRow[]; decliningPages: Array<MetricRow & { previousClicks: number; changePercent: number }> };
+  limitations: { rowLimit: number; dataState: string; note: string };
+};
+
+function dateValue(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+}
+function formatNumber(value: number) { return Math.round(value).toLocaleString("en-IN"); }
+function formatPercent(value: number) { return (value * 100).toFixed(2) + "%"; }
+function formatPosition(value: number) { return value ? value.toFixed(1) : "—"; }
+function csvCell(value: unknown) {
+  const text = String(value ?? "");
+  return '"' + text.replace(/"/g, '""') + '"';
+}
+function downloadCsv(report: Report) {
+  const rows: unknown[][] = [["report", "dimension", "clicks", "impressions", "ctr", "average_position"]];
+  const add = (name: string, items: MetricRow[]) => items.forEach((row) => rows.push([name, row.dimension, row.clicks, row.impressions, row.ctr, row.position]));
+  add("daily", report.daily);
+  add("queries", report.queries);
+  add("pages", report.pages);
+  add("countries", report.countries);
+  add("devices", report.devices);
+  add("search_appearance", report.searchAppearance);
+  add("keyword_opportunities", report.insights.keywordOpportunities);
+  add("page_opportunities", report.insights.pageOpportunities);
+  add("declining_pages", report.insights.decliningPages);
+  const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "ads-search-console-" + report.range.startDate + "-to-" + report.range.endDate + ".csv";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+function MetricCard({ label, value, detail, icon: Icon }: { label: string; value: string; detail: string; icon: React.ElementType }) {
+  return <div className="rounded-2xl border border-[#FFC400]/15 bg-[#11161C] p-5">
+    <div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold text-white/55">{label}</p><span className="grid h-9 w-9 place-items-center rounded-xl border border-[#FFC400]/20 bg-[#FFC400]/[0.08] text-[#FFC400]"><Icon size={17} /></span></div>
+    <p className="mt-4 text-3xl font-black tabular-nums text-white">{value}</p><p className="mt-1 text-[11px] text-white/35">{detail}</p>
+  </div>;
+}
+function DataTable({ title, subtitle, rows, kind = "standard" }: { title: string; subtitle: string; rows: MetricRow[]; kind?: "standard" | "opportunity" | "decline" }) {
+  return <section className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#11161C]">
+    <div className="border-b border-white/[.07] px-5 py-4"><h2 className="font-bold text-white">{title}</h2><p className="mt-1 text-[11px] text-white/35">{subtitle}</p></div>
+    {rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs">
+      <thead className="bg-white/[.025] text-[10px] uppercase tracking-wider text-white/35"><tr><th className="px-5 py-3 font-semibold">Dimension</th><th className="px-3 py-3 text-right font-semibold">Clicks</th><th className="px-3 py-3 text-right font-semibold">Impressions</th><th className="px-3 py-3 text-right font-semibold">CTR</th><th className="px-5 py-3 text-right font-semibold">Position</th>{kind === "decline" && <th className="px-5 py-3 text-right font-semibold">Change</th>}</tr></thead>
+      <tbody>{rows.slice(0, 15).map((row, index) => <tr key={row.dimension} className="border-t border-white/[.05] hover:bg-white/[.02]"><td className="max-w-[360px] truncate px-5 py-3 text-white/75" title={row.dimension}><span className="mr-2 text-[10px] text-white/25">{index + 1}.</span>{row.dimension}</td><td className="px-3 py-3 text-right tabular-nums text-white/70">{formatNumber(row.clicks)}</td><td className="px-3 py-3 text-right tabular-nums text-white/70">{formatNumber(row.impressions)}</td><td className="px-3 py-3 text-right tabular-nums text-white/70">{formatPercent(row.ctr)}</td><td className="px-5 py-3 text-right tabular-nums text-white/70">{formatPosition(row.position)}</td>{kind === "decline" && <td className="px-5 py-3 text-right font-semibold tabular-nums text-red-300">{Number((row as MetricRow & { changePercent?: number }).changePercent ?? 0).toFixed(1)}%</td>}</tr>)}</tbody>
+    </table></div> : <p className="px-5 py-8 text-center text-xs text-white/35">No rows returned for this date range.</p>}
+  </section>;
+}
+
+export default function SearchConsolePage() {
+  const today = useMemo(() => new Date(), []);
+  const latest = useMemo(() => new Date(today.getTime() - 3 * 86400000), [today]);
+  const [startDate, setStartDate] = useState(dateValue(new Date(latest.getTime() - 27 * 86400000)));
+  const [endDate, setEndDate] = useState(dateValue(latest));
+  const [connected, setConnected] = useState(false);
+  const [connectedAt, setConnectedAt] = useState<string | null>(null);
+  const [report, setReport] = useState<Report | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [country, setCountry] = useState("");
+  const [device, setDevice] = useState("");
+
+  const loadStatus = useCallback(async () => {
+    setStatusLoading(true);
+    try {
+      const response = await fetch("/api/admin/search-console/status", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Unable to check connection.");
+      setConnected(Boolean(data.connected));
+      setConnectedAt(data.connectedAt ? new Date(data.connectedAt).toLocaleString("en-IN") : null);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to check connection.");
+    } finally {
+      setStatusLoading(false);
+    }
+  }, []);
+
+  const loadReport = useCallback(async () => {
+    if (!connected) return;
+    setLoading(true);
+    setError("");
+    try {
+      const params = new URLSearchParams({ startDate, endDate });
+      if (country) params.set("country", country);
+      if (device) params.set("device", device);
+      const response = await fetch("/api/admin/search-console/report?" + params.toString(), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Unable to load Search Console data.");
+      setReport(data as Report);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load Search Console data.");
+      setReport(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [connected, startDate, endDate, country, device]);
+
+  useEffect(() => { void loadStatus(); }, [loadStatus]);
+  useEffect(() => { if (connected) void loadReport(); }, [connected, loadReport]);
+
+  const maxImpressions = Math.max(1, ...(report?.daily.map((row) => row.impressions) ?? [1]));
+  const disconnect = async () => {
+    if (!window.confirm("Disconnect Google Search Console from this admin dashboard?")) return;
+    const response = await fetch("/api/admin/search-console/disconnect", { method: "DELETE" });
+    if (!response.ok) { setError("Unable to disconnect Search Console."); return; }
+    setConnected(false); setReport(null); setConnectedAt(null);
+  };
+
+  return <main className="space-y-7">
+    <header className="flex flex-col justify-between gap-4 xl:flex-row xl:items-end">
+      <div><p className="text-[10px] font-semibold uppercase tracking-[.24em] text-[#FFC400]">Aman Digital Solutions / Organic search</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-white">Google Search Console</h1><p className="mt-2 max-w-2xl text-sm text-white/45">Search performance, query opportunities and page-level SEO signals for your verified domain.</p></div>
+      <div className="flex flex-wrap gap-2">
+        {report && <button onClick={() => downloadCsv(report)} className="inline-flex items-center gap-2 rounded-xl border border-[#FFC400]/30 bg-[#FFC400]/10 px-4 py-2.5 text-xs font-semibold text-[#FFE18A] hover:bg-[#FFC400]/15"><Download size={14} /> Export full CSV</button>}
+        {connected && <button onClick={disconnect} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs text-white/55 hover:border-red-400/30 hover:text-red-300"><Unplug size={14} /> Disconnect</button>}
+        {connected && <button onClick={() => void loadReport()} disabled={loading} className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-4 py-2.5 text-xs text-white/70 hover:border-[#FFC400]/30 disabled:opacity-50"><RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Refresh</button>}
+      </div>
+    </header>
+
+    {error && <div role="alert" className="rounded-xl border border-red-400/20 bg-red-400/[.06] p-4 text-sm text-red-200">{error}</div>}
+
+    {statusLoading ? <div className="rounded-2xl border border-white/10 bg-[#11161C] p-10 text-center text-sm text-white/45">Checking Google connection…</div> : !connected ? <section className="rounded-2xl border border-[#FFC400]/20 bg-gradient-to-br from-[#29230F] via-[#191D21] to-[#11151A] p-6 sm:p-9">
+      <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between"><div className="max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-[#FFC400]/20 bg-[#FFC400]/10 px-3 py-1.5 text-[10px] font-semibold text-[#FFE18A]"><ShieldCheck size={13} /> Read-only Google access</span><h2 className="mt-4 text-2xl font-bold text-white">Connect your Search Console property</h2><p className="mt-2 text-sm leading-6 text-white/55">Authorize the Google account that has access to <strong className="text-white">sc-domain:amandigitalsolutions.com</strong>. ADS stores an encrypted refresh token and requests Search Console data only; it cannot change your property settings.</p><p className="mt-3 text-xs text-white/35">Required scope: webmasters.readonly</p></div><a href="/api/google-search-console/connect" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#FFC400] px-5 py-3 text-sm font-bold text-[#17130A] transition hover:bg-[#FFE18A]">Connect Google account <ExternalLink size={15} /></a></div>
+    </section> : <>
+      <section className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-400/15 bg-emerald-400/[.04] p-4 sm:flex-row sm:items-center"><div className="flex items-start gap-3"><CheckCircle2 size={18} className="mt-0.5 text-emerald-300" /><div><p className="text-sm font-semibold text-emerald-100">Search Console connected</p><p className="mt-1 text-[11px] text-emerald-100/45">{report?.property ?? "sc-domain:amandigitalsolutions.com"}{connectedAt ? " · Connected " + connectedAt : ""}</p></div></div><span className="text-[10px] text-emerald-100/45">Read-only access</span></section>
+
+      <section className="flex flex-wrap items-end gap-3 rounded-2xl border border-white/[.08] bg-[#11161C] p-4">
+        <label className="text-[10px] text-white/45">Start date<input type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} className="mt-1 block rounded-lg border border-white/10 bg-[#090D12] px-3 py-2 text-xs text-white" /></label>
+        <label className="text-[10px] text-white/45">End date<input type="date" value={endDate} min={startDate} max={dateValue(latest)} onChange={(event) => setEndDate(event.target.value)} className="mt-1 block rounded-lg border border-white/10 bg-[#090D12] px-3 py-2 text-xs text-white" /></label>
+        <label className="text-[10px] text-white/45">Country<select value={country} onChange={(event) => setCountry(event.target.value)} className="mt-1 block min-w-32 rounded-lg border border-white/10 bg-[#090D12] px-3 py-2 text-xs text-white"><option value="">All countries</option>{(report?.countries ?? []).map((row) => <option key={row.dimension} value={row.dimension}>{row.dimension.toUpperCase()}</option>)}</select></label>
+        <label className="text-[10px] text-white/45">Device<select value={device} onChange={(event) => setDevice(event.target.value)} className="mt-1 block min-w-32 rounded-lg border border-white/10 bg-[#090D12] px-3 py-2 text-xs text-white"><option value="">All devices</option><option value="DESKTOP">Desktop</option><option value="MOBILE">Mobile</option><option value="TABLET">Tablet</option></select></label>
+        <button onClick={() => void loadReport()} disabled={loading} className="inline-flex h-[37px] items-center gap-2 rounded-lg bg-[#FFC400] px-4 text-xs font-bold text-[#17130A] disabled:opacity-50"><Search size={13} /> Apply filters</button>
+        <p className="ml-auto max-w-sm text-[10px] leading-4 text-white/30">Final data only. Search Console reporting commonly lags by a few days; the end date is capped at three days ago.</p>
+      </section>
+
+      {loading && !report ? <div className="rounded-2xl border border-white/10 bg-[#11161C] p-10 text-center text-sm text-white/45">Loading Search Console report…</div> : report ? <>
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard label="Total clicks" value={formatNumber(report.totals.clicks)} detail="Organic Google search clicks" icon={MousePointerClick} />
+          <MetricCard label="Impressions" value={formatNumber(report.totals.impressions)} detail="Search result appearances" icon={Eye} />
+          <MetricCard label="Average CTR" value={formatPercent(report.totals.ctr)} detail="Clicks divided by impressions" icon={Activity} />
+          <MetricCard label="Average position" value={formatPosition(report.totals.position)} detail="Lower position number is better" icon={Target} />
+        </section>
+
+        <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-bold text-white">Daily search performance</h2><p className="mt-1 text-xs text-white/35">Daily impressions, with clicks shown below each date</p></div><span className="text-[10px] text-white/35">{report.daily.length} days</span></div>
+          {report.daily.length ? <div className="mt-6 space-y-3">{report.daily.map((row) => <div key={row.date} className="grid grid-cols-[76px_minmax(0,1fr)_70px] items-center gap-3 text-[10px]"><span className="tabular-nums text-white/40">{row.date.slice(5)}</span><div className="h-3 overflow-hidden rounded-full bg-white/[.05]"><div className="h-full rounded-full bg-[#FFC400]" style={{ width: Math.max(1, row.impressions / maxImpressions * 100) + "%" }} /></div><span className="text-right tabular-nums text-white/60">{formatNumber(row.impressions)} imp.</span></div>)}</div> : <p className="mt-5 text-xs text-white/35">No daily data available.</p>}
+          <div className="mt-4 flex flex-wrap gap-4 text-[10px] text-white/40"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[#FFC400]" /> Impressions</span><span>Clicks across period: <strong className="text-white/70">{formatNumber(report.totals.clicks)}</strong></span></div>
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-2">
+          <DataTable title="Search queries" subtitle="Actual queries returned by Search Console, sorted by clicks" rows={[...report.queries].sort((a,b) => b.clicks-a.clicks)} />
+          <DataTable title="Top pages" subtitle="Landing pages receiving organic search visibility" rows={[...report.pages].sort((a,b) => b.clicks-a.clicks)} />
+          <DataTable title="Countries" subtitle="Search performance by visitor country" rows={[...report.countries].sort((a,b) => b.clicks-a.clicks)} />
+          <DataTable title="Devices" subtitle="Desktop, mobile and tablet performance" rows={report.devices} />
+          <DataTable title="Search appearance" subtitle="Enhanced search result appearance types, when available" rows={report.searchAppearance} />
+        </section>
+
+        <section className="space-y-4">
+          <div><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#FFC400]">SEO action centre</p><h2 className="mt-1 text-xl font-bold text-white">Opportunities worth investigating</h2><p className="mt-1 text-xs text-white/35">Heuristics based on this report, not guaranteed ranking predictions.</p></div>
+          <div className="grid gap-5 xl:grid-cols-2">
+            <DataTable title="Keyword opportunities" subtitle="20+ impressions, average position 4–20 and CTR below 3%. Improve title/meta relevance and match search intent." rows={report.insights.keywordOpportunities} kind="opportunity" />
+            <DataTable title="Page CTR opportunities" subtitle="30+ impressions, position 5–25 and CTR below 2.5%. Review title tags, descriptions and snippet clarity." rows={report.insights.pageOpportunities} kind="opportunity" />
+            <DataTable title="Declining pages" subtitle="Pages down at least 30% in clicks versus the immediately preceding equal-length period." rows={report.insights.decliningPages} kind="decline" />
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-sky-400/15 bg-sky-400/[.04] p-4 text-xs leading-5 text-sky-100/65"><div className="flex items-start gap-3"><ShieldCheck size={16} className="mt-0.5 shrink-0 text-sky-300" /><div><p className="font-semibold text-sky-100">Data coverage and interpretation</p><p className="mt-1">The Search Analytics API returns up to {report.limitations.rowLimit.toLocaleString("en-IN")} rows per dimension request. Google may omit anonymized or low-volume queries, so this is not a complete list of every search made. CTR and average position are weighted averages; do not add or average these values across rows. Position is an average, not a fixed rank.</p></div></div></section>
+      </> : <div className="rounded-2xl border border-white/10 bg-[#11161C] p-10 text-center text-sm text-white/45">No report loaded. Choose a date range and refresh.</div>}
+    </>}
+  </main>;
+}

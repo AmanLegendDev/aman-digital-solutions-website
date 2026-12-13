@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useState } from "react";
 import {
-  ArrowUpRight, BarChart3, BookOpen, BriefcaseBusiness, CalendarCheck, ChevronRight,
+  ArrowUpRight, BarChart3, Search, BookOpen, BriefcaseBusiness, CalendarCheck, ChevronRight,
   CircleHelp, GalleryHorizontal, LayoutDashboard, LogOut, MapPin, Menu,
   MessageSquare, MessageSquareQuote, Settings2, Tags, Wallet, Wrench, X,
 } from "lucide-react";
@@ -15,6 +15,7 @@ const groups = [
   { label: "Workspace", links: [
     { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/analytics", label: "Visitor analytics", icon: BarChart3 },
+    { href: "/admin/search-console", label: "Search Console", icon: Search },
     { href: "/admin/bookings", label: "Project bookings", icon: CalendarCheck },
     { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
   ]},
