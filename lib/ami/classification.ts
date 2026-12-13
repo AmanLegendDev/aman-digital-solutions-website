@@ -54,9 +54,7 @@ const OWNER_CONFIRMED: Array<{
 }> = [
   { match: /\bmechanic near you\b/, value: "CLIENT_PROJECT" },
   { match: /\bcar battery services australia\b/, value: "CLIENT_PROJECT" },
-  { match: /\bmusafir diaries\b/, value: "CLIENT_PROJECT" },
   { match: /\baarav gift gallery\b/, value: "CLIENT_PROJECT" },
-  { match: /\bgr pest control\b/, value: "CLIENT_PROJECT" },
   { match: /\baltitude escapes\b/, value: "CONCEPT" },
   { match: /\bveloura bakery\b/, value: "CONCEPT" },
   {
