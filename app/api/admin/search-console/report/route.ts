@@ -57,16 +57,15 @@ export async function GET(request: NextRequest) {
     const previousEnd = shiftDate(startDate, -1);
     const previousStart = shiftDate(previousEnd, -(previousDays - 1));
 
-    const canCompare = previousStart >= earliestAllowedDate;
     const [totalRows, dailyRows, queryRows, pageRows, countryRows, deviceRows, appearanceRows, previousPages] = await Promise.all([
       queryGsc(accessToken, startDate, endDate, [], filters, 1),
       queryGsc(accessToken, startDate, endDate, ["date"], filters, 1000),
       queryGsc(accessToken, startDate, endDate, ["query"], filters, 25000),
       queryGsc(accessToken, startDate, endDate, ["page"], filters, 25000),
-      queryGsc(accessToken, startDate, endDate, ["country"], [], 25000),
-      queryGsc(accessToken, startDate, endDate, ["device"], [], 1000),
-      queryGsc(accessToken, startDate, endDate, ["searchAppearance"], [], 1000),
-      canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000) : Promise.resolve([]),
+      queryGsc(accessToken, startDate, endDate, ["country"], filters, 25000),
+      queryGsc(accessToken, startDate, endDate, ["device"], filters, 1000),
+      queryGsc(accessToken, startDate, endDate, ["searchAppearance"], filters, 1000),
+      queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000),
     ]);
 
     const previousPageMap = new Map(rowsWithDimension(previousPages).map((row) => [row.dimension, row]));

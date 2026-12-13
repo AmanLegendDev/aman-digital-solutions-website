@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, BarChart3, CheckCircle2, ChevronDown,
-  Download, ExternalLink, Eye, MousePointerClick, RefreshCw, Search, ShieldCheck,
-  Smartphone, Target, Unplug, TrendingDown, TrendingUp,
+  Activity, CheckCircle2, Download, ExternalLink, Eye, MousePointerClick,
+  RefreshCw, Search, ShieldCheck, Target, Unplug,
 } from "lucide-react";
 
 type MetricRow = { dimension: string; clicks: number; impressions: number; ctr: number; position: number };
@@ -59,7 +58,7 @@ function MetricCard({ label, value, detail, icon: Icon }: { label: string; value
     <p className="mt-4 text-3xl font-black tabular-nums text-white">{value}</p><p className="mt-1 text-[11px] text-white/35">{detail}</p>
   </div>;
 }
-function DataTable({ title, subtitle, rows, kind }: { title: string; subtitle: string; rows: MetricRow[]; kind?: "standard" | "opportunity" | "decline" }) {
+function DataTable({ title, subtitle, rows }: { title: string; subtitle: string; rows: MetricRow[]; kind?: "standard" | "opportunity" | "decline" }) {
   return <section className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#11161C]">
     <div className="border-b border-white/[.07] px-5 py-4"><h2 className="font-bold text-white">{title}</h2><p className="mt-1 text-[11px] text-white/35">{subtitle}</p></div>
     {rows.length ? <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs">
