@@ -52,7 +52,7 @@ function downloadCsv(report: Report) {
   add("keyword_opportunities", report.insights.keywordOpportunities);
   add("page_opportunities", report.insights.pageOpportunities);
   add("declining_pages", report.insights.decliningPages);
-  rows.push(["report", "query_page_candidate", "query", "page", "clicks", "impressions", "ctr", "average_position"]);
+  rows.push(["report", "query", "page", "clicks", "impressions", "ctr", "average_position"]);
   report.insights.cannibalizationCandidates.forEach((row) => rows.push(["query_page_candidate", row.query, row.page, row.clicks, row.impressions, row.ctr, row.position]));
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
   const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
