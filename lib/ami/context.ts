@@ -27,6 +27,7 @@ const VALID_INTENTS = new Set<AMIIntent>([
   "REVIEWS",
   "GALLERY",
   "POLICY",
+  "BLOG",
   "GENERAL",
   "UNKNOWN",
 ]);
@@ -41,6 +42,7 @@ const MAX_ARRAY_ITEMS = 15;
 const MAX_ARRAY_ITEM_LENGTH = 200;
 
 const SLUG_FIELDS = new Set([
+  "selectedBlogSlug",
   "selectedServiceSlug",
   "selectedProjectSlug",
   "selectedOfferSlug",
@@ -49,6 +51,13 @@ const SLUG_FIELDS = new Set([
 ]);
 
 const CONTEXT_STRING_LIMITS: Record<string, number> = {
+  selectedBlogSlug: 150,
+  businessType: 150,
+  preferredStyle: 200,
+  lastTopic: 80,
+  lastQuestion: 300,
+  projectFilter: 80,
+  blogTopic: 80,
   selectedServiceSlug: 150,
   selectedProjectSlug: 150,
   selectedOfferSlug: 150,
@@ -80,6 +89,8 @@ const CONTEXT_STRING_LIMITS: Record<string, number> = {
 };
 
 const LEAD_STRING_LIMITS: Record<string, number> = {
+  businessType: 150,
+  preferredStyle: 200,
   name: 120,
   fullName: 120,
   companyName: 200,
@@ -168,12 +179,20 @@ function cleanStage(value: unknown): AMIConversationStage | undefined {
   return undefined;
 }
 
+/* These can be cleared by sending an empty string ("no open question"). */
+const CLEARABLE_FIELDS = new Set(["lastQuestion", "projectFilter"]);
+
 function copyStringFields(
   input: Record<string, unknown>,
   result: Record<string, unknown>,
   limits: Record<string, number>,
 ): void {
   for (const [field, limit] of Object.entries(limits)) {
+    if (CLEARABLE_FIELDS.has(field) && input[field] === "") {
+      result[field] = "";
+      continue;
+    }
+
     const value = SLUG_FIELDS.has(field)
       ? cleanSlug(input[field])
       : cleanString(input[field], limit);
@@ -238,6 +257,16 @@ export function sanitizeAMIContext(value: unknown): AMIConversationContext {
   copyStringFields(input, result, CONTEXT_STRING_LIMITS);
   copyProjectArrays(input, result);
   copyConsentAndScore(input, result);
+
+  const language = input.language;
+
+  if (language === "en" || language === "hi" || language === "hinglish") {
+    result.language = language;
+  }
+
+  const projectOffset = cleanNumber(input.projectOffset, 0, 500);
+
+  if (projectOffset !== undefined) result.projectOffset = projectOffset;
 
   const intent = cleanIntent(input.intent);
   const lastIntent = cleanIntent(input.lastIntent);

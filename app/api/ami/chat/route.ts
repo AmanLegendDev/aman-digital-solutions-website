@@ -3,26 +3,23 @@ import { NextResponse } from "next/server";
 import { AMI_SYSTEM_PROMPT } from "@/lib/ami/prompts";
 import { buildKnowledgeInstruction } from "@/lib/ami/knowledge";
 import { normalizeAMIResponse } from "@/lib/ami/response";
-import {
-  allServicesRequest,
-  emptyAMIData,
-  retrieveAMIData,
-} from "@/lib/ami/retrieve";
-import { detectAMIIntent } from "@/lib/ami/intent";
+import { allServicesRequest, emptyAMIData, retrieveAMIData } from "@/lib/ami/retrieve";
 import { secureAMIResponse } from "@/lib/ami/security";
-import { buildDirectResponse } from "@/lib/ami/direct";
+import { buildDirectResponse, type DirectContext } from "@/lib/ami/direct";
+import { findNamedProject, getAMICatalog, getCatalogData } from "@/lib/ami/catalog";
+import { buildAMIContextInstruction, sanitizeAMIContext } from "@/lib/ami/context";
+import { analyzeMessage } from "@/lib/ami/understanding";
 import {
-  findNamedProject,
-  getAMICatalog,
-  getCatalogData,
-} from "@/lib/ami/catalog";
-import { extractLeadSignals } from "@/lib/ami/lead";
+  buildTurnState,
+  enforceProjectBlocks,
+  lastTopicFor,
+  slugFromHref,
+  stripModelOnlyFields,
+  type TurnState,
+} from "@/lib/ami/session";
+import { buildFailureResponse, type FailureKind } from "@/lib/ami/fallback";
+import { callAIProvider, extractJson, getProviderConfig } from "@/lib/ami/provider";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
-
-import {
-  buildAMIContextInstruction,
-  sanitizeAMIContext,
-} from "@/lib/ami/context";
 
 import type {
   AMIChatRequest,
@@ -38,38 +35,21 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_HISTORY = 6;
-const MAX_HISTORY_MESSAGE_LENGTH = 400;
+/* Matches the browser, which sends the last 12 messages. */
+const MAX_HISTORY = 10;
+const MAX_HISTORY_MESSAGE_LENGTH = 500;
 const MAX_REQUEST_BYTES = 64 * 1024;
 const REQUEST_TIMEOUT = 20_000;
-const MAX_OUTPUT_TOKENS = 1200;
-
-const MAX_KNOWLEDGE_CHARS = 12_000;
-const MAX_CONTEXT_CHARS = 1_500;
-
+const MAX_OUTPUT_TOKENS = 1000;
+const MAX_KNOWLEDGE_CHARS = 9_000;
+const MAX_CONTEXT_CHARS = 1_800;
 const RATE_LIMIT_PER_MINUTE = 20;
 
 /* Intents where a named project should win over generic detection. */
 const PROJECT_OVERRIDABLE = new Set<AMIIntent>([
-  "SERVICE_DETAILS",
-  "SERVICE_DISCOVERY",
-  "PROJECT_DISCOVERY",
-  "PROJECT_DETAILS",
-  "GENERAL",
-  "UNKNOWN",
-  "ABOUT",
+  "SERVICE_DETAILS", "SERVICE_DISCOVERY", "PROJECT_DISCOVERY",
+  "PROJECT_DETAILS", "GENERAL", "UNKNOWN", "ABOUT",
 ]);
-
-type ProviderMessage = {
-  role: "system" | "user" | "assistant";
-  content: string;
-};
-
-type ProviderConfig = {
-  apiKey: string;
-  baseUrl: string;
-  model: string;
-};
 
 /* ---------- helpers ---------- */
 
@@ -80,10 +60,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return NextResponse.json(body, {
     status,
-    headers: {
-      "Cache-Control": "no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
   });
 }
 
@@ -104,18 +81,13 @@ function trimHistory(value: unknown): AMIMessage[] {
     )
     .slice(-MAX_HISTORY)
     .map((item, index) => ({
-      id:
-        typeof item.id === "string" && item.id.trim()
-          ? item.id.trim().slice(0, 100)
-          : `ami-history-${index}`,
+      id: typeof item.id === "string" && item.id.trim() ? item.id.trim().slice(0, 100) : `ami-history-${index}`,
       role: item.role as "user" | "assistant",
-      content: (item.content as string)
-        .trim()
-        .slice(0, MAX_HISTORY_MESSAGE_LENGTH),
+      content: (item.content as string).trim().slice(0, MAX_HISTORY_MESSAGE_LENGTH),
     }));
 }
 
-function buildConversationContext(value: unknown): AMIConversationContext {
+function readContext(value: unknown): AMIConversationContext {
   try {
     return sanitizeAMIContext(isRecord(value) ? value : {});
   } catch {
@@ -123,280 +95,108 @@ function buildConversationContext(value: unknown): AMIConversationContext {
   }
 }
 
-function extractJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    // Some compatible providers wrap JSON in text.
-  }
-
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-
-  if (start < 0 || end <= start) return null;
-
-  try {
-    return JSON.parse(text.slice(start, end + 1));
-  } catch {
-    return null;
-  }
-}
-
-function getProviderConfig(): ProviderConfig | null {
-  const apiKey = process.env.AMI_AI_API_KEY?.trim();
-  const rawBaseUrl = process.env.AMI_AI_BASE_URL?.trim();
-  const model = process.env.AMI_AI_MODEL?.trim();
-
-  if (!apiKey || !rawBaseUrl || !model) return null;
-
-  try {
-    const url = new URL(rawBaseUrl);
-
-    const isLocalHttp =
-      url.protocol === "http:" &&
-      (url.hostname === "localhost" || url.hostname === "127.0.0.1");
-
-    if (url.protocol !== "https:" && !isLocalHttp) return null;
-
-    if (url.username || url.password || url.search || url.hash) return null;
-
-    return {
-      apiKey,
-      baseUrl: url.toString().replace(/\/+$/, ""),
-      model,
-    };
-  } catch {
-    return null;
-  }
-}
-
-function buildSafeResponse(
-  message: string,
-  intent: "GENERAL" | "UNKNOWN" = "GENERAL",
-): AMIResponse {
-  const normalized = normalizeAMIResponse({
-    message,
-    intent,
-    blocks: [],
-    actions: [
-      { type: "VIEW_SERVICE", label: "View Services", href: "/services" },
-      { type: "VIEW_PRICING", label: "View Pricing", href: "/pricing" },
-      { type: "START_PROJECT", label: "Start a Project", href: "/start-a-project" },
-    ],
-    contextPatch: {},
-    needsInput: false,
-    nextQuestion: null,
-  });
-
-  return secureAMIResponse(normalized);
-}
-
-const buildConfigurationResponse = () =>
-  buildSafeResponse(
-    "AMI is temporarily unavailable. You can still explore our services, check pricing, or start a project directly.",
-  );
-
-const buildRetrievalFailureResponse = () =>
-  buildSafeResponse(
-    "I'm temporarily unable to verify the latest business information. Please try again shortly, or explore our services directly.",
-    "UNKNOWN",
-  );
-
-const buildProviderFailureResponse = () =>
-  buildSafeResponse(
-    "I'm having trouble generating a response right now. Please try again shortly, or use one of the options below.",
-    "UNKNOWN",
-  );
-
-const buildRateLimitResponse = () =>
-  buildSafeResponse(
-    "You're sending messages quite fast. Please give me a few seconds and ask again.",
-    "GENERAL",
-  );
-
-/* Saves the selected service/project and any phone/email the visitor typed,
-   so "this service" and "this project" work on the next turn. */
+/* What the server learned this turn, added to every reply. */
 function withServerContext(
   res: AMIResponse,
   intent: AMIIntent,
-  message: string,
+  turn: TurnState,
+  language: string,
 ): AMIResponse {
+  const blocks = res.blocks;
   const patch: Record<string, unknown> = {
-    ...(res.contextPatch ?? {}),
+    ...stripModelOnlyFields(res.contextPatch),
+    ...turn.patch,
+    // Deterministic memory wins over anything the model guessed.
+    leadProfile: {
+      ...((stripModelOnlyFields(res.contextPatch)?.leadProfile as Record<string, unknown>) ?? {}),
+      ...(turn.patch.leadProfile as Record<string, unknown>),
+    },
+    language,
     lastIntent: intent,
   };
 
-  const svc = res.blocks.find(
-    (b): b is AMIServiceBlock => b.type === "service" && Boolean(b.slug),
-  );
+  const topic = lastTopicFor(intent, blocks);
 
-  if (svc?.slug) {
-    patch.selectedServiceSlug = svc.slug;
-    patch.serviceSlug = svc.slug;
-    patch.service = svc.title;
+  if (topic) patch.lastTopic = topic;
+
+  const services = blocks.filter((b): b is AMIServiceBlock => b.type === "service" && Boolean(b.slug));
+
+  if (services.length === 1 && services[0].slug) {
+    patch.selectedServiceSlug = services[0].slug;
+    patch.serviceSlug = services[0].slug;
+    patch.service = services[0].title;
   }
 
-  const project = res.blocks.find(
-    (b): b is AMIProjectBlock => b.type === "project" && Boolean(b.slug),
-  );
+  const projects = blocks.filter((b): b is AMIProjectBlock => b.type === "project" && Boolean(b.slug));
 
-  if (project?.slug && res.blocks.filter((b) => b.type === "project").length === 1) {
-    patch.selectedProjectSlug = project.slug;
-    patch.projectSlug = project.slug;
+  if (projects.length === 1 && projects[0].slug) {
+    patch.selectedProjectSlug = projects[0].slug;
+    patch.projectSlug = projects[0].slug;
   }
 
-  const signals = extractLeadSignals(message);
+  const blogs = blocks.filter((b) => b.type === "blog");
+  const blogSlug = blogs.length === 1 ? slugFromHref((blogs[0] as { href?: string }).href, "/blog/") : undefined;
 
-  if (Object.keys(signals).length > 0) {
-    patch.leadProfile = {
-      ...((patch.leadProfile as Record<string, unknown>) ?? {}),
-      ...signals,
-    };
-  }
+  if (blogSlug) patch.selectedBlogSlug = blogSlug;
+
+  if (res.needsInput && res.nextQuestion) patch.lastQuestion = res.nextQuestion;
+  else if (!res.needsInput) patch.lastQuestion = "";
 
   return { ...res, contextPatch: patch as AMIResponse["contextPatch"] };
 }
 
-function sendDirect(direct: AMIResponse, intent: AMIIntent, message: string) {
+function send(res: AMIResponse, intent: AMIIntent, turn: TurnState, language: string) {
   return jsonResponse({
     success: true,
-    response: secureAMIResponse(
-      normalizeAMIResponse(withServerContext(direct, intent, message)),
-    ),
+    response: secureAMIResponse(normalizeAMIResponse(withServerContext(res, intent, turn, language))),
   });
 }
 
-/*
- * Some models answer correctly in plain text but fail the provider's
- * JSON validation (HTTP 400, code "json_validate_failed"). The provider
- * returns the text in "failed_generation", so use it as the reply
- * instead of showing the visitor an error.
- */
-function recoverFailedGeneration(errText: string): Response | null {
-  try {
-    const parsed: unknown = JSON.parse(errText);
-
-    if (!isRecord(parsed) || !isRecord(parsed.error)) return null;
-    if (parsed.error.code !== "json_validate_failed") return null;
-
-    const text = parsed.error.failed_generation;
-
-    if (typeof text !== "string" || !text.trim()) return null;
-
-    const content = JSON.stringify({
-      message: text.trim().slice(0, 2000),
-      intent: "GENERAL",
-      blocks: [],
-      actions: [],
-      contextPatch: {},
-      needsInput: false,
-      nextQuestion: null,
-    });
-
-    return new Response(
-      JSON.stringify({
-        choices: [{ message: { role: "assistant", content } }],
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
-  } catch {
-    return null;
-  }
+function failure(
+  kind: FailureKind,
+  turn: TurnState,
+  language: "en" | "hi" | "hinglish",
+  intent: AMIIntent,
+  seed: number,
+) {
+  return jsonResponse({
+    success: true,
+    response: buildFailureResponse(kind, {
+      language,
+      context: turn.context,
+      intent,
+      seed,
+      // The visitor's message is not lost: what we learned from it is kept.
+      contextPatch: { ...turn.patch, lastIntent: intent } as AMIResponse["contextPatch"],
+    }),
+  });
 }
 
-async function callProvider(
-  provider: ProviderConfig,
-  payload: Record<string, unknown>,
-  signal: AbortSignal,
-): Promise<Response | null> {
-  const models = [
-    provider.model,
-    process.env.AMI_AI_FALLBACK_MODEL?.trim(),
-  ].filter((m): m is string => Boolean(m));
-
-  for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let res: Response;
-
-      try {
-        res = await fetch(`${provider.baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${provider.apiKey}`,
-          },
-          body: JSON.stringify({
-            ...payload,
-            model,
-            ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
-          }),
-          signal,
-          cache: "no-store",
-        });
-      } catch (error) {
-        console.error(
-          "[AMI] Provider connection failed:",
-          error instanceof Error ? error.message : "Unknown error",
-        );
-        return null;
-      }
-
-      if (res.ok) return res;
-
-      const errText = await res.text().catch(() => "");
-      console.error("[AMI] Provider error:", {
-        status: res.status,
-        model,
-        body: errText.slice(0, 500),
-      });
-
-      if (res.status === 400) {
-        const recovered = recoverFailedGeneration(errText);
-
-        if (recovered) return recovered;
-      }
-
-      if (res.status !== 429) break;
-
-      const match = errText.match(/try again in ([\d.]+)s/i);
-      const waitMs = match ? Math.ceil(parseFloat(match[1]) * 1000) + 200 : 2000;
-
-      if (waitMs > 5000 || attempt === 1) break;
-      await new Promise((r) => setTimeout(r, waitMs));
-    }
-  }
-
-  return null;
-}
-
-function buildRequestMessages(
+function providerMessages(
   message: string,
-  intent: string,
+  intent: AMIIntent,
   knowledgeInstruction: string,
   contextInstruction: string,
+  guidance: string,
   conversation: AMIMessage[],
-): ProviderMessage[] {
+) {
   return [
-    { role: "system", content: AMI_SYSTEM_PROMPT },
-    { role: "system", content: knowledgeInstruction },
+    { role: "system" as const, content: AMI_SYSTEM_PROMPT },
+    { role: "system" as const, content: knowledgeInstruction },
     {
-      role: "system",
+      role: "system" as const,
       content: [
         "VISITOR CONTEXT AND CONVERSATION MEMORY:",
         contextInstruction,
         "",
-        "DETECTED INTENT:",
-        intent,
+        guidance,
         "",
+        `DETECTED INTENT: ${intent}`,
         "Follow the required JSON response schema.",
-        "Do not claim a lead was submitted or saved unless it actually was.",
       ].join("\n"),
     },
-    ...conversation.map((item) => ({
-      role: item.role,
-      content: item.content.slice(0, MAX_HISTORY_MESSAGE_LENGTH),
-    })),
-    { role: "user", content: message },
+    ...conversation.map((item) => ({ role: item.role, content: item.content })),
+    { role: "user" as const, content: message },
   ];
 }
 
@@ -405,19 +205,12 @@ function buildRequestMessages(
 ========================================================= */
 
 export async function POST(request: Request) {
-  let timeout: ReturnType<typeof setTimeout> | undefined;
-  let abortFromClient: (() => void) | undefined;
-
   try {
-    // 1. Request size.
-    const contentLengthHeader = request.headers.get("content-length");
+    /* 1. Size and shape */
+    const declared = Number(request.headers.get("content-length"));
 
-    if (contentLengthHeader !== null) {
-      const contentLength = Number(contentLengthHeader);
-
-      if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
-        return errorResponse("Request is too large.", 413);
-      }
+    if (Number.isFinite(declared) && declared > MAX_REQUEST_BYTES) {
+      return errorResponse("Request is too large.", 413);
     }
 
     const rawBody = await request.text();
@@ -426,7 +219,6 @@ export async function POST(request: Request) {
       return errorResponse("Request is too large.", 413);
     }
 
-    // 2. Parse and validate.
     let body: unknown;
 
     try {
@@ -435,9 +227,7 @@ export async function POST(request: Request) {
       return errorResponse("Invalid JSON request.", 400);
     }
 
-    if (!isRecord(body)) {
-      return errorResponse("Invalid request body.", 400);
-    }
+    if (!isRecord(body)) return errorResponse("Invalid request body.", 400);
 
     const requestData = body as unknown as AMIChatRequest;
 
@@ -445,33 +235,76 @@ export async function POST(request: Request) {
       return errorResponse("Message is required.", 400);
     }
 
-    const ip = getClientIp(request.headers);
-    const rateLimit = checkRateLimit(`ami:${ip}`, RATE_LIMIT_PER_MINUTE, 60_000);
-
-    if (rateLimit.limited) {
-      return jsonResponse({ success: true, response: buildRateLimitResponse() });
-    }
+    /* 2. Rate limit (per server instance; see lib/security/rate-limit.ts) */
+    const limit = checkRateLimit(`ami:${getClientIp(request.headers)}`, RATE_LIMIT_PER_MINUTE, 60_000);
 
     const message = requestData.message.trim().slice(0, MAX_MESSAGE_LENGTH);
     const conversation = trimHistory(requestData.conversation);
-    const context = buildConversationContext(requestData.context);
+    const context = readContext(requestData.context);
 
-    // 3. Intent (+ named project override).
-    let intent = detectAMIIntent(message);
+    /* 3. Understand the message in context */
+    const analysis = analyzeMessage(message, context);
+    let intent = analysis.intent;
 
-    const preferredSlug =
-      context.selectedServiceSlug ||
-      context.serviceSlug ||
-      context.leadProfile?.serviceSlug ||
-      undefined;
+    const turn = buildTurnState(context, message, intent);
 
-    // Greetings and policy answers need no database at all.
-    if (intent === "GREETING" || intent === "POLICY") {
-      const quick = buildDirectResponse(intent, emptyAMIData(), preferredSlug, message);
-
-      if (quick) return sendDirect(quick, intent, message);
+    // Keep the selected blog topic across "show me more" follow-ups.
+    if (analysis.blogTopic) {
+      turn.context.blogTopic = analysis.blogTopic;
+      turn.patch.blogTopic = analysis.blogTopic;
     }
 
+    const language = (turn.context.language ?? "en") as "en" | "hi" | "hinglish";
+    const seed = message.length;
+
+    if (limit.limited) return failure("rate_limit", turn, language, "GENERAL", seed);
+
+    const preferredSlug =
+      turn.context.selectedServiceSlug ||
+      turn.context.serviceSlug ||
+      turn.profile.serviceSlug ||
+      undefined;
+
+    const directContext: DirectContext = {
+      profile: turn.profile,
+      stage: turn.stage,
+      language,
+      hasProjectContext: Boolean(turn.profile.projectType || turn.profile.businessType),
+      projectOffset: context.projectOffset,
+    };
+
+    /* Greetings and policy answers need no database. */
+    if (intent === "GREETING" || intent === "POLICY") {
+      const quick = buildDirectResponse(intent, emptyAMIData(), preferredSlug, message, directContext);
+
+      if (quick) return send(quick, intent, turn, language);
+    }
+
+    /* Two readings are genuinely possible: ask instead of guessing. */
+    if (analysis.ambiguous) {
+      return send(
+        {
+          message:
+            language === "en"
+              ? "Quick check so I answer the right thing: do you mean the project we just looked at, or our service pricing?"
+              : "Ek baar confirm kar lu: aap abhi dekhe hue project ke baare mein pooch rahe ho, ya hamari service ki pricing ke baare mein?",
+          intent: "GENERAL",
+          blocks: [],
+          actions: [
+            { type: "ASK", label: "Service pricing", prompt: "Show me service pricing" },
+            { type: "ASK", label: "About that project", prompt: "Tell me more about that project" },
+          ],
+          contextPatch: {},
+          needsInput: true,
+          nextQuestion: "Project or service pricing?",
+        },
+        "GENERAL",
+        turn,
+        language,
+      );
+    }
+
+    /* 4. Which project / blog is the visitor talking about? */
     const catalog = await getCatalogData();
     const named = findNamedProject(message, catalog.projects);
 
@@ -480,53 +313,50 @@ export async function POST(request: Request) {
     if (named && PROJECT_OVERRIDABLE.has(intent)) {
       intent = "PROJECT_DETAILS";
       focusProjectSlug = named.slug;
-    } else if (
-      intent === "PROJECT_DETAILS" &&
-      /\b(this|it|that)\b/i.test(message) &&
-      (context.selectedProjectSlug || context.projectSlug)
-    ) {
+    } else if (intent === "PROJECT_DETAILS" && (analysis.refersToProject || /\b(this|it|that)\b/i.test(message))) {
       focusProjectSlug = context.selectedProjectSlug || context.projectSlug;
     }
 
-    // 4. Retrieve trusted business information.
+    const focusBlogSlug =
+      intent === "BLOG" && analysis.refersToBlog ? context.selectedBlogSlug : undefined;
+
+    /* 5. Retrieve trusted information (read-only) */
+    const contextQuery = [
+      turn.profile.projectType, turn.profile.businessType, turn.profile.industry,
+      ...(turn.profile.requiredFeatures ?? []),
+    ].filter(Boolean).join(" ");
+
     let knowledge: Awaited<ReturnType<typeof retrieveAMIData>>;
 
     try {
       knowledge = await retrieveAMIData({
-        message,
+        message: analysis.correctedMessage,
         intent,
         preferredServiceSlug: preferredSlug,
         focusProjectSlug,
+        portfolio: analysis.portfolio
+          ? { ...analysis.portfolio, offset: context.projectOffset ?? 0 }
+          : undefined,
+        contextQuery,
+        focusBlogSlug,
+        blogTopic: analysis.blogTopic,
+        wantsLatestBlog: analysis.wantsLatestBlog,
       });
-    } catch (error) {
-      console.error(
-        "[AMI] Retrieval failed:",
-        error instanceof Error ? error.message : "Unknown retrieval error",
-      );
-
-      return jsonResponse({ success: true, response: buildRetrievalFailureResponse() });
+    } catch {
+      return failure("retrieval", turn, language, intent, seed);
     }
 
-    if (knowledge.retrievalError) {
-      console.error("[AMI] Retrieval reported an error.");
-
-      return jsonResponse({ success: true, response: buildRetrievalFailureResponse() });
-    }
+    if (knowledge.retrievalError) return failure("retrieval", turn, language, intent, seed);
 
     console.info("[AMI] Retrieved:", {
       intent,
+      stage: turn.stage,
       services: knowledge.services.length,
       projects: knowledge.projects.length,
-      pricing: knowledge.pricing.length,
-      offers: knowledge.offers.length,
-      expiredOffers: knowledge.expiredOffers.length,
-      faqs: knowledge.faqs.length,
-      reviews: knowledge.reviews.length,
       blogs: knowledge.blogs.length,
-      gallery: knowledge.gallery.length,
     });
 
-    // 5. Full service list straight from the database.
+    /* 6. Full service list straight from the database */
     if (allServicesRequest(message)) {
       const serviceBlocks = knowledge.services
         .filter((s) => typeof s.title === "string" && s.title.trim().length > 0)
@@ -538,153 +368,131 @@ export async function POST(request: Request) {
           description:
             typeof s.shortDescription === "string" && s.shortDescription.trim()
               ? s.shortDescription
-              : typeof s.description === "string"
-                ? s.description
-                : undefined,
+              : typeof s.description === "string" ? s.description : undefined,
           startingPrice:
             typeof s.startingPrice === "number" && Number.isFinite(s.startingPrice) && s.startingPrice >= 0
-              ? s.startingPrice
-              : undefined,
-          priceLabel:
-            typeof s.priceLabel === "string" && s.priceLabel.trim() ? s.priceLabel : undefined,
-          href:
-            typeof s.href === "string" && s.href.startsWith("/services/") ? s.href : "/services",
+              ? s.startingPrice : undefined,
+          priceLabel: typeof s.priceLabel === "string" && s.priceLabel.trim() ? s.priceLabel : undefined,
+          href: typeof s.href === "string" && s.href.startsWith("/services/") ? s.href : "/services",
         }));
 
-      const response = normalizeAMIResponse({
-        message:
-          serviceBlocks.length > 0
-            ? `Here are all ${serviceBlocks.length} services offered by Aman Digital Solutions.\n\nTell me what you're building and I'll point you to the best fit.`
-            : "I couldn't find any published services right now. Please visit our services page for more information.",
-        intent: "SERVICE_DISCOVERY",
-        blocks: serviceBlocks,
-        actions: [
-          { type: "VIEW_SERVICE", label: "View All Services", href: "/services" },
-          { type: "START_PROJECT", label: "Start a Project", href: "/start-a-project" },
-        ],
-        contextPatch: {},
-        needsInput: true,
-        nextQuestion: "Tell me what you're building and I'll point you to the best fit.",
-      });
-
-      return jsonResponse({ success: true, response: secureAMIResponse(response) });
+      return send(
+        {
+          message:
+            serviceBlocks.length > 0
+              ? language === "en"
+                ? `Here are all ${serviceBlocks.length} services offered by Aman Digital Solutions.`
+                : `Ye hain Aman Digital Solutions ki saari ${serviceBlocks.length} services.`
+              : "I couldn't find any published services right now. Please visit our services page.",
+          intent: "SERVICE_DISCOVERY",
+          blocks: serviceBlocks,
+          actions: [
+            { type: "VIEW_SERVICE", label: "View All Services", href: "/services" },
+            { type: "START_PROJECT", label: "Start a Project", href: "/start-a-project" },
+          ],
+          contextPatch: {},
+          needsInput: false,
+          nextQuestion: null,
+        },
+        "SERVICE_DISCOVERY",
+        turn,
+        language,
+      );
     }
 
-    // 6. Direct answers from the database (no AI needed).
-    const direct = buildDirectResponse(intent, knowledge, preferredSlug, message);
+    /* 7. Direct answers from the database (no AI needed) */
+    directContext.projectOffset = context.projectOffset;
 
-    if (direct) {
-      return sendDirect(direct, intent, message);
-    }
+    const direct = buildDirectResponse(intent, knowledge, preferredSlug, message, directContext);
 
-    // 7. AI only for the rest.
+    if (direct) return send(direct, intent, turn, language);
+
+    /* 8. AI for everything else */
     const provider = getProviderConfig();
 
     if (!provider) {
       console.error("[AMI] AI provider configuration is missing or invalid.");
-
-      return jsonResponse({ success: true, response: buildConfigurationResponse() });
+      return failure("not_configured", turn, language, intent, seed);
     }
 
     const catalogText = await getAMICatalog();
 
-    const knowledgeInstruction =
-      `${buildKnowledgeInstruction(knowledge)}\n\n${catalogText}`.slice(0, MAX_KNOWLEDGE_CHARS);
+    const knowledgeInstruction = `${buildKnowledgeInstruction(knowledge, MAX_KNOWLEDGE_CHARS)}\n\n${catalogText}`;
+    const contextInstruction = buildAMIContextInstruction(turn.context).slice(0, MAX_CONTEXT_CHARS);
 
-    const contextInstruction = buildAMIContextInstruction(context).slice(0, MAX_CONTEXT_CHARS);
-
-    const messages = buildRequestMessages(
-      message,
-      intent,
-      knowledgeInstruction,
-      contextInstruction,
-      conversation,
-    );
+    const guidance = [
+      turn.known.length > 0
+        ? `ALREADY KNOWN (do not ask again):\n- ${turn.known.join("\n- ")}`
+        : "ALREADY KNOWN: nothing yet.",
+      `CONVERSATION STAGE: ${turn.stage}`,
+      turn.nextQuestion
+        ? `NEXT USEFUL QUESTION (ask at most this one, only if it helps; skip if the visitor only wants information): ${turn.nextQuestion.question}`
+        : "NEXT USEFUL QUESTION: none. Do not ask a question unless needed.",
+      `VISITOR LANGUAGE: ${language}`,
+      analysis.secondaryIntents.length > 0
+        ? `ALSO ASKED ABOUT: ${analysis.secondaryIntents.join(", ")}. Answer these too.`
+        : "",
+      analysis.isFollowUp ? "This message follows up on the previous topic." : "",
+    ].filter(Boolean).join("\n");
 
     const payload = {
-      model: provider.model,
-      messages,
+      messages: providerMessages(message, intent, knowledgeInstruction, contextInstruction, guidance, conversation),
       temperature: 0.3,
       max_tokens: MAX_OUTPUT_TOKENS,
       response_format: { type: "json_object" },
     };
 
-    console.info("[AMI] Provider request size:", {
-      bytes: new TextEncoder().encode(JSON.stringify(payload)).byteLength,
-      messageCount: messages.length,
-      intent,
+    const outcome = await callAIProvider({
+      provider,
+      payload,
+      clientSignal: request.signal,
+      timeoutMs: REQUEST_TIMEOUT,
     });
 
-    const controller = new AbortController();
+    if (!outcome.ok) {
+      if (outcome.reason === "cancelled") return errorResponse("Request was cancelled.", 499);
 
-    if (request.signal.aborted) {
-      return errorResponse("Request was cancelled.", 499);
+      // Try a database-only answer before giving up.
+      const fallback = buildDirectResponse(intent, knowledge, preferredSlug, message, {
+        ...directContext,
+        ignoreContext: true,
+      });
+
+      if (fallback) return send(fallback, intent, turn, language);
+
+      return failure(outcome.reason, turn, language, intent, seed);
     }
 
-    abortFromClient = () => controller.abort();
-    request.signal.addEventListener("abort", abortFromClient, { once: true });
+    /* 9. Validate everything the model produced */
+    const parsed = extractJson(outcome.content);
 
-    timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+    // Plain-text answers are kept: the text is valid, only the format wasn't.
+    const candidate = parsed ?? {
+      message: outcome.content.trim().slice(0, 1800),
+      intent: "GENERAL",
+      blocks: [],
+      actions: [],
+      contextPatch: {},
+      needsInput: false,
+      nextQuestion: null,
+    };
 
-    const providerResponse = await callProvider(provider, payload, controller.signal);
+    const normalized = normalizeAMIResponse(candidate);
 
-    if (abortFromClient) {
-      request.signal.removeEventListener("abort", abortFromClient);
-    }
+    const checked: AMIResponse = {
+      ...normalized,
+      blocks: enforceProjectBlocks(normalized.blocks, [
+        ...knowledge.projects,
+      ]),
+    };
 
-    if (!providerResponse) {
-      return jsonResponse({ success: true, response: buildProviderFailureResponse() });
-    }
-
-    // 8. Parse the provider response.
-    let providerResult: unknown;
-
-    try {
-      providerResult = await providerResponse.json();
-    } catch {
-      console.error("[AMI] Provider returned invalid JSON.");
-
-      return jsonResponse({ success: true, response: buildProviderFailureResponse() });
-    }
-
-    const rawContent =
-      isRecord(providerResult) &&
-      Array.isArray(providerResult.choices) &&
-      isRecord(providerResult.choices[0]) &&
-      isRecord(providerResult.choices[0].message)
-        ? providerResult.choices[0].message.content
-        : null;
-
-    if (typeof rawContent !== "string" || !rawContent.trim()) {
-      console.error("[AMI] Provider returned no usable message content.");
-
-      return jsonResponse({ success: true, response: buildProviderFailureResponse() });
-    }
-
-    const parsed = extractJson(rawContent);
-
-    if (!isRecord(parsed)) {
-      console.error("[AMI] Provider output was not a valid JSON object.");
-
-      return jsonResponse({ success: true, response: buildProviderFailureResponse() });
-    }
-
-    // 9. Normalize, add server-side context, secure.
-    const normalized = normalizeAMIResponse(parsed);
-    const enriched = withServerContext(normalized, intent, message);
+    return send(checked, intent, turn, language);
+  } catch (error) {
+    console.error("[AMI] Chat route failed:", error instanceof Error ? error.message : "Unknown server error");
 
     return jsonResponse({
       success: true,
-      response: secureAMIResponse(enriched),
+      response: buildFailureResponse("bad_response", {}),
     });
-  } catch (error) {
-    console.error(
-      "[AMI] Chat route failed:",
-      error instanceof Error ? error.message : "Unknown server error",
-    );
-
-    return jsonResponse({ success: true, response: buildProviderFailureResponse() });
-  } finally {
-    if (timeout) clearTimeout(timeout);
   }
 }

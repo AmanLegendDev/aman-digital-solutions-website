@@ -121,6 +121,7 @@ defaultValues: {
   slug: initialData?.slug ?? "",
   client: initialData?.client ?? "",
   industry: initialData?.industry ?? "",
+  classification: initialData?.classification,
   shortDescription:
     initialData?.shortDescription ?? "",
   overview:
@@ -366,6 +367,40 @@ defaultValues: {
                 className={inputClass}
               />
             </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>
+              Project classification
+            </label>
+
+            <select
+              {...register("classification", {
+                setValueAs: (value) =>
+                  value === "" || value == null
+                    ? undefined
+                    : value,
+              })}
+              className={inputClass}
+            >
+              <option value="">
+                Not set (shown as unverified)
+              </option>
+              <option value="CLIENT_PROJECT">
+                Client project (built for a real client)
+              </option>
+              <option value="INTERNAL_DEMO">
+                Internal demo (self-initiated)
+              </option>
+              <option value="CONCEPT">
+                Concept project (not a client deployment)
+              </option>
+            </select>
+
+            <p className="mt-1.5 text-xs text-white/30">
+              AMI and the project cards use this to describe the
+              work honestly. Leave it unset if you are not sure.
+            </p>
           </div>
 
           <div>

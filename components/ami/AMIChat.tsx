@@ -22,6 +22,7 @@ import AMIFaqCard from "./AMIFaqCard";
 import { applyAMIResponseContext } from "@/lib/ami/context";
 import { trackEvent } from "@/lib/analytics/track";
 import { isSafeAMIHref } from "@/lib/ami/security";
+import { createSendGuard } from "@/lib/ami/sendGuard";
 
 import type {
   AMIAction,
@@ -46,13 +47,13 @@ const INITIAL_MESSAGE: ChatMessage = {
 
 const MAX_HISTORY = 12;
 const MAX_SAVED = 30;
-const MIN_THINKING_MS = 650;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 const STARTERS = [
-  "How much does a website cost?",
-  "Show me your projects",
-  "Any offers running?",
-  "What are your payment terms?",
+  "Show me your best project",
+  "Website banane ka kitna charge hai?",
+  "Do you build restaurant ordering systems?",
+  "Any blogs about SEO?",
   "Contact details",
 ];
 
@@ -115,6 +116,10 @@ export default function AMIChat() {
   const [revealDone, setRevealDone] = useState<Record<string, boolean>>({});
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  /* Set synchronously so two quick taps can never send twice. */
+  const sendGuardRef = useRef(createSendGuard());
+  const sendRef = useRef<(text: string, isRetry?: boolean) => void>(() => {});
+  const [failedMessage, setFailedMessage] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToEnd = useCallback((smooth = true) => {
@@ -154,6 +159,8 @@ export default function AMIChat() {
     setRevealDone({});
     setInput("");
     setIsLoading(false);
+    setFailedMessage(null);
+    sendGuardRef.current.release();
 
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
@@ -166,27 +173,10 @@ export default function AMIChat() {
     (action: AMIAction) => {
       if (!action) return;
 
-      const pagePath = window.location.pathname;
-      const actionLabel = typeof action.label === "string" ? action.label : "";
-
-      trackEvent("ami_action_click", {
-        action_type: action.type,
-        action_label: actionLabel,
-        page_path: pagePath,
-      });
-
-      if (action.type === "CALL") {
-        trackEvent("phone_click", { click_location: "ami", page_path: pagePath });
-      } else if (action.type === "WHATSAPP") {
-        trackEvent("whatsapp_click", { click_location: "ami", page_path: pagePath });
-      } else if (action.type === "EMAIL") {
-        trackEvent("email_click", { click_location: "ami", page_path: pagePath });
-      } else if (action.type === "START_PROJECT") {
-        trackEvent("start_project_click", {
-          link_text: actionLabel || "Start a project",
-          click_location: "ami",
-          page_path: pagePath,
-        });
+      // "ASK" buttons send a ready-made question, e.g. "Show me more projects".
+      if (action.type === "ASK") {
+        if (action.prompt) sendRef.current(action.prompt);
+        return;
       }
 
       const routes: Record<string, string> = {
@@ -232,15 +222,26 @@ export default function AMIChat() {
   );
 
   const send = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, isRetry = false) => {
       const message = rawText.trim();
 
-      if (!message || isLoading) return;
-
+      if (!message || !sendGuardRef.current.tryAcquire()) return;
       abortControllerRef.current?.abort();
 
       const controller = new AbortController();
       abortControllerRef.current = controller;
+
+      let timedOut = false;
+
+      const timeoutTimer = window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, REQUEST_TIMEOUT_MS);
+
+      // On retry the question is already in the chat, so it is not added twice.
+      const baseMessages = isRetry
+        ? messages.filter((m, i) => !(i === messages.length - 1 && m.amiResponse?.intent === "UNKNOWN" && m.role === "assistant"))
+        : messages;
 
       const userMessage: ChatMessage = {
         id: crypto.randomUUID(),
@@ -248,24 +249,13 @@ export default function AMIChat() {
         content: message,
       };
 
-      const nextMessages = [...messages, userMessage];
-      const messageLengthBucket =
-        message.length <= 50 ? "1-50" :
-        message.length <= 150 ? "51-150" :
-        message.length <= 500 ? "151-500" : "501-2000";
+      const nextMessages = isRetry ? baseMessages : [...baseMessages, userMessage];
 
-      trackEvent("ami_message_sent", {
-        message_length_bucket: messageLengthBucket,
-        conversation_message_count: nextMessages.filter((item) => item.role === "user").length,
-        page_path: window.location.pathname,
-      });
-
+      setFailedMessage(null);
       setMessages(nextMessages);
       setInput("");
       setIsLoading(true);
       setThinkingStage("Understanding your requirement");
-
-      const startedAt = Date.now();
 
       const stageTimer = window.setTimeout(
         () => setThinkingStage("Checking relevant information"),
@@ -305,27 +295,23 @@ export default function AMIChat() {
 
         const data = candidate as Record<string, unknown>;
 
-        if (
-          typeof data.message !== "string" ||
-          typeof data.intent !== "string" ||
-          !Array.isArray(data.blocks) ||
-          !Array.isArray(data.actions) ||
-          !data.contextPatch ||
-          typeof data.contextPatch !== "object" ||
-          Array.isArray(data.contextPatch) ||
-          typeof data.needsInput !== "boolean" ||
-          !(data.nextQuestion === null || typeof data.nextQuestion === "string")
-        ) {
+        if (typeof data.message !== "string" || !data.message.trim()) {
           throw new Error("Invalid AMI response.");
         }
 
-        const amiResponse = candidate as AMIResponse;
-
-        // Instant replies feel abrupt, so keep "thinking" visible for a natural beat.
-        const elapsed = Date.now() - startedAt;
-        if (elapsed < MIN_THINKING_MS) {
-          await new Promise((r) => setTimeout(r, MIN_THINKING_MS - elapsed));
-        }
+        // Missing optional parts are filled in rather than rejected.
+        const amiResponse: AMIResponse = {
+          message: data.message,
+          intent: (typeof data.intent === "string" ? data.intent : "UNKNOWN") as AMIResponse["intent"],
+          blocks: Array.isArray(data.blocks) ? (data.blocks as AMIResponse["blocks"]) : [],
+          actions: Array.isArray(data.actions) ? (data.actions as AMIResponse["actions"]) : [],
+          contextPatch:
+            data.contextPatch && typeof data.contextPatch === "object" && !Array.isArray(data.contextPatch)
+              ? (data.contextPatch as AMIResponse["contextPatch"])
+              : {},
+          needsInput: data.needsInput === true,
+          nextQuestion: typeof data.nextQuestion === "string" ? data.nextQuestion : null,
+        };
 
         setConversationContext((current) => applyAMIResponseContext(current, amiResponse));
 
@@ -340,14 +326,16 @@ export default function AMIChat() {
           },
         ]);
       } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
+        if (error instanceof DOMException && error.name === "AbortError" && !timedOut) {
           return;
         }
 
-        console.error("[AMI] UI error:", error);
+        console.error("[AMI] UI error:", error instanceof Error ? error.message : "request failed");
+
+        setFailedMessage(message);
 
         const fallbackMessage =
-          "I’m having a small connection issue right now. You can still explore our services or start a project directly.";
+          "I couldn’t get an answer through just now. Your details are saved in this chat, so tap Retry or use the links below.";
 
         setMessages((current) => [
           ...current,
@@ -362,15 +350,23 @@ export default function AMIChat() {
       } finally {
         window.clearTimeout(stageTimer);
         window.clearTimeout(secondStageTimer);
+        window.clearTimeout(timeoutTimer);
 
         if (abortControllerRef.current === controller) {
           abortControllerRef.current = null;
           setIsLoading(false);
+          sendGuardRef.current.release();
         }
       }
     },
-    [isLoading, messages, conversationContext],
+    [messages, conversationContext],
   );
+
+  useEffect(() => {
+    sendRef.current = (text, isRetry) => {
+      void send(text, isRetry);
+    };
+  }, [send]);
 
   const renderBlock = (block: AMIResponse["blocks"][number]): ReactNode => {
     switch (block.type) {
@@ -400,7 +396,13 @@ export default function AMIChat() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* CONVERSATION */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8">
+      <div
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label="Conversation with AMI"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-6 sm:py-8"
+      >
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
           {/* INTRO */}
           <div className="mb-3 max-w-xl">
@@ -476,6 +478,19 @@ export default function AMIChat() {
                         </motion.div>
                       ) : null;
                     })}
+
+                    {failedMessage &&
+                    message.id === messages[messages.length - 1]?.id &&
+                    !isLoading ? (
+                      <button
+                        type="button"
+                        onClick={() => sendRef.current(failedMessage, true)}
+                        className="inline-flex w-fit items-center gap-2 rounded-xl border border-[#FFC400]/40 bg-[#FFC400]/10 px-4 py-2 text-sm font-semibold text-[#FFC400] transition hover:bg-[#FFC400]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]/60"
+                      >
+                        <RotateCcw size={14} aria-hidden="true" />
+                        Retry
+                      </button>
+                    ) : null}
 
                     {response.actions?.length ? (
                       <motion.div

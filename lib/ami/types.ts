@@ -2,6 +2,8 @@
    AMI — CORE TYPES
 ========================================================= */
 
+import type { ResolvedClassification } from "./classification";
+
 export type AMIIntent =
   | "GREETING"
   | "SERVICE_DISCOVERY"
@@ -32,6 +34,7 @@ export type AMIActionType =
   | "WHATSAPP"
   | "CALL"
   | "EMAIL"
+  | "ASK"
   | "NONE";
 
 export type AMIResponseBlockType =
@@ -83,6 +86,9 @@ export interface AMILeadProfile {
   preferredContactMethod?: string;
   privacyConsent?: boolean;
 
+  businessType?: string;
+  preferredStyle?: string;
+
   qualificationScore?: number;
 }
 
@@ -132,6 +138,18 @@ export interface AMIConversationContext {
   selectedServiceSlug?: string;
   selectedProjectSlug?: string;
   selectedOfferSlug?: string;
+  selectedBlogSlug?: string;
+
+  businessType?: string;
+  preferredStyle?: string;
+
+  /* Conversation memory */
+  language?: "en" | "hi" | "hinglish";
+  lastTopic?: string;
+  lastQuestion?: string;
+  projectOffset?: number;
+  projectFilter?: string;
+  blogTopic?: string;
 
   lastIntent?: AMIIntent;
   conversationStage?: AMIConversationStage;
@@ -178,6 +196,9 @@ export interface AMIAction {
   label: string;
   href?: string;
 
+  /* For type "ASK": the chat sends this text as the visitor's next message. */
+  prompt?: string;
+
   serviceId?: string;
   serviceSlug?: string;
 
@@ -218,6 +239,10 @@ export interface AMIProjectBlock {
   technologies?: string[];
   liveUrl?: string;
   href?: string;
+
+  /* Set by the server from the project record; never trusted from the model. */
+  classification?: ResolvedClassification;
+  classificationLabel?: string;
 }
 
 export interface AMIPricingBlock {
