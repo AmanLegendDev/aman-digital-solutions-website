@@ -71,7 +71,7 @@ function csvCell(value: unknown) {
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
-  const safe = /^[\\s]*[=+@-]/.test(text) ? "'" + text : text;
+  const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
   return '"' + safe.replace(/"/g, '""') + '"';
 }
 
@@ -224,8 +224,8 @@ export function buildSearchConsoleCsv(
   addMetadata("query_page_pairs_may_be_truncated", report.rowCoverage.queryPagePairs.mayBeTruncated);
 
   return (
-    "\\uFEFF" +
-    rows.map((row) => row.map(csvCell).join(",")).join("\\r\\n") +
-    "\\r\\n"
+    "\uFEFF" +
+    rows.map((row) => row.map(csvCell).join(",")).join("\r\n") +
+    "\r\n"
   );
 }
