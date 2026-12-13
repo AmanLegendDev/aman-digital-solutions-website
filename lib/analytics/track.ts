@@ -24,6 +24,11 @@ export const ANALYTICS_EVENTS = [
   "file_download",
   "scroll_depth",
   "page_engagement",
+  "offer_impression",
+  "offer_preview_open",
+  "offer_dismiss",
+  "offer_reopen",
+  "offer_accept",
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];
@@ -61,6 +66,11 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   file_download: ["file_extension", "page_path"],
   scroll_depth: ["percent_scrolled", "page_path"],
   page_engagement: ["active_seconds", "page_path"],
+  offer_impression: ["offer_slug", "placement"],
+  offer_preview_open: ["offer_slug", "placement"],
+  offer_dismiss: ["offer_slug", "placement"],
+  offer_reopen: ["offer_slug", "placement"],
+  offer_accept: ["offer_slug", "placement"],
 };
 
 /**
