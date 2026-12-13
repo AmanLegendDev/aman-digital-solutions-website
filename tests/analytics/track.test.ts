@@ -164,6 +164,20 @@ test("builds page engagement events with only measured duration", () => {
   });
 });
 
+test("allows only the offer tracking dimensions needed by the side offer", () => {
+  const event = buildAnalyticsEvent("offer_preview_open", {
+    offer_slug: "website-growth",
+    placement: "home_side_tab",
+    customer_email: "private@example.com",
+  });
+
+  assert.deepEqual(event, {
+    event: "offer_preview_open",
+    offer_slug: "website-growth",
+    placement: "home_side_tab",
+  });
+});
+
 test("does not enqueue analytics when analytics consent is disabled", () => {
   withMockWindow(consent(false, true), (queue) => {
     assert.equal(trackEvent("page_view", { page_path: "/" }), false);
