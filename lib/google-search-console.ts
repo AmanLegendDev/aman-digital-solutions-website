@@ -136,7 +136,7 @@ export async function queryGsc(
         endDate,
         dimensions,
         rowLimit,
-        searchType: "web",
+        type: "web",
         dataState: "final",
         ...(dimensionFilterGroups ? { dimensionFilterGroups } : {}),
       }),
