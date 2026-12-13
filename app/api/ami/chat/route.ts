@@ -247,6 +247,13 @@ export async function POST(request: Request) {
     let intent = analysis.intent;
 
     const turn = buildTurnState(context, message, intent);
+
+    // Keep the selected blog topic across "show me more" follow-ups.
+    if (analysis.blogTopic) {
+      turn.context.blogTopic = analysis.blogTopic;
+      turn.patch.blogTopic = analysis.blogTopic;
+    }
+
     const language = (turn.context.language ?? "en") as "en" | "hi" | "hinglish";
     const seed = message.length;
 
