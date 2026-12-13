@@ -63,6 +63,33 @@ test("allows only event-specific, approved properties", () => {
   );
 });
 
+test("accepts consented offer engagement events with allow-listed dimensions", () => {
+  const result = analyticsEventSchema.safeParse({
+    ...validEvent,
+    eventName: "offer_preview_open",
+    properties: {
+      offer_slug: "website-growth",
+      placement: "home_side_tab",
+    },
+  });
+
+  assert.equal(result.success, true);
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("offer_preview_open", {
+      offer_slug: "website-growth",
+      placement: "home_side_tab",
+    }),
+    true
+  );
+  assert.equal(
+    hasOnlyAllowedAnalyticsProperties("offer_preview_open", {
+      offer_slug: "website-growth",
+      email: "private@example.com",
+    }),
+    false
+  );
+});
+
 test("rejects oversized property names and values", () => {
   assert.equal(
     analyticsEventSchema.safeParse({
