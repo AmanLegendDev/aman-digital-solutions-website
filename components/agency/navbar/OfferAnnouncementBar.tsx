@@ -39,6 +39,16 @@ export default function OfferAnnouncementBar({ offer }: Props) {
   const price = formatPrice(offer.offerPrice);
   const original = formatPrice(offer.originalPrice);
 
+  const closePreview = useCallback(() => {
+    if (open) {
+      trackEvent("offer_dismiss", {
+        offer_slug: offer.slug,
+        placement: "home_side_tab",
+      });
+    }
+    setOpen(false);
+  }, [open, offer.slug]);
+
   useEffect(() => {
     trackEvent("offer_impression", {
       offer_slug: offer.slug,
@@ -120,16 +130,6 @@ export default function OfferAnnouncementBar({ offer }: Props) {
     setHasOpened(true);
     setOpen(true);
   }
-
-  const closePreview = useCallback(() => {
-    if (open) {
-      trackEvent("offer_dismiss", {
-        offer_slug: offer.slug,
-        placement: "home_side_tab",
-      });
-    }
-    setOpen(false);
-  }, [open, offer.slug]);
 
   return (
     <>
