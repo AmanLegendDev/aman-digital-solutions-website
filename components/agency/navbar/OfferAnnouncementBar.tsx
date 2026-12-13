@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Check, Sparkles, X } from "lucide-react";
 
@@ -34,7 +34,6 @@ function readableContent(value?: string) {
 export default function OfferAnnouncementBar({ offer }: Props) {
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
   const price = formatPrice(offer.offerPrice);
@@ -105,9 +104,7 @@ export default function OfferAnnouncementBar({ offer }: Props) {
       window.scrollTo(0, scrollY);
       previousFocus?.focus();
     };
-    // closePreview is stable for this component instance and only updates local state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, closePreview]);
 
   function openPreview() {
     trackEvent("offer_preview_open", {
@@ -124,7 +121,7 @@ export default function OfferAnnouncementBar({ offer }: Props) {
     setOpen(true);
   }
 
-  function closePreview() {
+  const closePreview = useCallback(() => {
     if (open) {
       trackEvent("offer_dismiss", {
         offer_slug: offer.slug,
@@ -132,7 +129,7 @@ export default function OfferAnnouncementBar({ offer }: Props) {
       });
     }
     setOpen(false);
-  }
+  }, [open, offer.slug]);
 
   return (
     <>
@@ -143,7 +140,6 @@ export default function OfferAnnouncementBar({ offer }: Props) {
         className="fixed right-0 top-[42%] z-40"
       >
         <button
-          ref={triggerRef}
           type="button"
           onClick={openPreview}
           aria-label={`Open special offer: ${offer.title}`}
