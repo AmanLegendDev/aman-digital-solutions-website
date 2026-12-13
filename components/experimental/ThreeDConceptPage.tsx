@@ -1,285 +1,126 @@
 "use client";
 
 import Link from "next/link";
-import { useReducedMotion } from "framer-motion";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { useRef } from "react";
 
-type Concept = "signature" | "commerce" | "studio";
+const services = [
+  ["01","Web experiences","Distinctive websites that turn first impressions into meaningful action.","https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1100&q=85","DIGITAL PRESENCE"],
+  ["02","E-commerce","Beautiful storefronts, effortless journeys and commerce built to scale.","https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1100&q=85","SELL WITH CONFIDENCE"],
+  ["03","Web applications","Purpose-built platforms, dashboards and tools that make work flow.","https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1100&q=85","BUILT AROUND YOU"],
+  ["04","Search & growth","A stronger digital foundation for visibility, leads and long-term growth.","https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1100&q=85","BE FOUND"],
+  ["05","Automation","Less repetitive work. Better systems. More room to focus on what matters.","https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1100&q=85","WORK SMARTER"],
+] as const;
 
-const concepts = {
-  signature: {
-    number: "01",
-    eyebrow: "INDEPENDENT DIGITAL STUDIO · SHIMLA / WORLDWIDE",
-    name: "Aman Digital Solutions",
-    title: <>We build digital<br /><span>experiences</span> that<br />move businesses.</>,
-    description: "Strategy, design and engineering come together to turn ambitious ideas into useful digital products.",
-    accent: "#eaff56",
-    accentSoft: "rgba(234,255,86,.18)",
-    background: "#090b0a",
-    muted: "#a4aaa0",
-    panel: "#111612",
-    border: "rgba(234,255,86,.16)",
-    tag: "THE SIGNATURE EXPERIENCE",
-    primary: "Start a project",
-    visual: "workspace",
-    projects: [
-      { name: "Mechanic Near You", type: "Automotive · Australia", label: "01 / SERVICE PLATFORM", color: "#eaff56" },
-      { name: "Car Battery Services", type: "Mobile automotive · Australia", label: "02 / LOCAL BUSINESS", color: "#b6c8ff" },
-    ],
-  },
-  commerce: {
-    number: "02",
-    eyebrow: "DIGITAL COMMERCE · PRODUCT EXPERIENCE",
-    name: "FORME / OBJECTS",
-    title: <>Make room for<br /><span>better things.</span></>,
-    description: "A considered commerce experience where product storytelling, tactile detail and effortless checkout work as one.",
-    accent: "#e8a66b",
-    accentSoft: "rgba(232,166,107,.2)",
-    background: "#f2eee7",
-    muted: "#77736d",
-    panel: "#fffaf2",
-    border: "rgba(75,54,35,.14)",
-    tag: "THE COMMERCE CONCEPT",
-    primary: "Explore the collection",
-    visual: "commerce",
-    projects: [
-      { name: "Objects for everyday", type: "Curated home essentials", label: "01 / PRODUCT STORY", color: "#d58c56" },
-      { name: "Made to be kept", type: "Thoughtful design goods", label: "02 / EDITORIAL SHOP", color: "#788b72" },
-    ],
-  },
-  studio: {
-    number: "03",
-    eyebrow: "ARCHITECTURE · CREATIVE PRACTICE",
-    name: "ATELIER / NORTH",
-    title: <>Space to think.<br /><span>Room to grow.</span></>,
-    description: "A digital home for a modern creative practice — confident typography, expressive space and a portfolio that feels as considered as the work.",
-    accent: "#9b8cff",
-    accentSoft: "rgba(155,140,255,.2)",
-    background: "#0b0d19",
-    muted: "#a5a8bc",
-    panel: "#14172a",
-    border: "rgba(155,140,255,.2)",
-    tag: "THE CREATIVE BUSINESS CONCEPT",
-    primary: "Discuss a project",
-    visual: "architecture",
-    projects: [
-      { name: "The quiet residence", type: "Residential · Concept study", label: "01 / RESIDENTIAL", color: "#b5a9ff" },
-      { name: "A softer workspace", type: "Commercial · Concept study", label: "02 / WORKPLACE", color: "#82d5d0" },
-    ],
-  },
-} as const;
+const projects = [
+  {name:"Mechanic Near You",category:"AUTOMOTIVE · AUSTRALIA",description:"A mobile mechanic experience designed around convenience, trust and fast booking.",image:"https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1400&q=90",url:"https://www.mechanicnearyou.com.au/",accent:"#d7ff4f"},
+  {name:"Car Battery Services",category:"MOBILE SERVICE · AUSTRALIA",description:"A focused service website that helps drivers get back on the road with confidence.",image:"https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=90",url:"https://www.carbatteryservices.com.au/",accent:"#86b9ff"},
+  {name:"Aman Digital Solutions",category:"DIGITAL STUDIO · SHIMLA",description:"The digital home of an independent studio building purposeful digital products.",image:"https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=90",url:"https://www.amandigitalsolutions.com/",accent:"#d7ff4f"},
+];
 
-function WorkspaceVisual({ theme }: { theme: Concept }) {
-  if (theme === "commerce") {
-    return (
-      <div className="concept-product-stage">
-        <div className="concept-product-orbit orbit-one" />
-        <div className="concept-product-orbit orbit-two" />
-        <div className="concept-product-shadow" />
-        <div className="concept-product-box">
-          <div className="concept-box-top" />
-          <div className="concept-box-label"><span>FORME</span><small>OBJECT Nº 04</small></div>
-        </div>
-        <div className="concept-product-bottle"><i /><b>FORME<br />STUDIO</b></div>
-        <div className="concept-product-chip chip-top">NEW / 2026</div>
-        <div className="concept-product-chip chip-bottom">DESIGNED TO LAST</div>
-      </div>
-    );
-  }
-
-  if (theme === "studio") {
-    return (
-      <div className="concept-architecture-stage">
-        <div className="concept-arch-grid" />
-        <div className="concept-arch-platform platform-back" />
-        <div className="concept-arch-platform platform-front" />
-        <div className="concept-arch-wall wall-left" />
-        <div className="concept-arch-wall wall-right" />
-        <div className="concept-arch-opening" />
-        <div className="concept-arch-sun" />
-        <div className="concept-arch-caption">FORM / LIGHT / SPACE</div>
-        <div className="concept-arch-index">FIG. 01 — SPATIAL STUDY</div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="concept-workspace-stage">
-      <div className="concept-stage-glow" />
-      <div className="concept-floating-label label-a">DESIGN SYSTEM <b>● LIVE</b></div>
-      <div className="concept-floating-label label-b">BUILT FOR PEOPLE ↗</div>
-      <div className="concept-browser browser-back">
-        <div className="concept-browser-bar"><i /><i /><i /><span>carbatteryservices.com.au</span></div>
-        <div className="concept-browser-content battery-preview">
-          <div className="preview-kicker">MOBILE BATTERY SERVICE</div>
-          <div className="preview-heading">Back on the<br /><em>road, faster.</em></div>
-          <div className="preview-line" />
-          <div className="preview-pill">BOOK A SERVICE ↗</div>
-          <div className="preview-car-shape"><div /></div>
-        </div>
-      </div>
-      <div className="concept-browser browser-front">
-        <div className="concept-browser-bar"><i /><i /><i /><span>mechanicnearyou.com.au</span></div>
-        <div className="concept-browser-content mechanic-preview">
-          <div className="preview-kicker">MOBILE MECHANIC · MELBOURNE WEST</div>
-          <div className="preview-heading">We come to<br /><em>your driveway.</em></div>
-          <div className="preview-line" />
-          <div className="preview-pill">BOOK A MECHANIC ↗</div>
-          <div className="preview-stat"><b>01</b><span>LOCAL SERVICE<br />EXPERIENCE</span></div>
-        </div>
-      </div>
-      <div className="concept-orbit orbit-a" />
-      <div className="concept-orbit orbit-b" />
-      <div className="concept-stage-stamp"><span>ADS</span><small>DESIGN<br />ENGINEER<br />DELIVER</small></div>
-    </div>
-  );
+function HeroObject() {
+  return <div className="ix-art">
+    <div className="ix-halo"/><div className="ix-ring ix-ring-a"/><div className="ix-ring ix-ring-b"/><div className="ix-ring ix-ring-c"/>
+    <div className="ix-window ix-window-back"><div className="ix-dots"><i/><i/><i/><span>PROJECT OVERVIEW</span></div><div className="ix-mini-grid"><i/><i/><i/><i/><i/></div><div className="ix-bars"><b/><b/><b/><b/><b/><b/><b/></div></div>
+    <div className="ix-window ix-window-front"><div className="ix-dots"><i/><i/><i/><span>AMAN DIGITAL / 2026</span></div><small>DIGITAL EXPERIENCES</small><div className="ix-window-title">Make it<br/><em>matter.</em></div><div className="ix-rule"/><div className="ix-window-foot">DESIGN · BUILD · GROW <b>↗</b></div></div>
+    <div className="ix-chip ix-chip-top"><i/> BUILT FOR PEOPLE</div><div className="ix-chip ix-chip-side">IDEA → EXPERIENCE</div>
+    <div className="ix-orb"><i/></div><div className="ix-coordinates">31°06' N<br/>77°10' E</div>
+  </div>;
 }
 
-export default function ThreeDConceptPage({ concept }: { concept: Concept }) {
-  const data = concepts[concept];
-  const reduceMotion = useReducedMotion();
+export default function ImmersiveADSExperience() {
+  const heroRef=useRef<HTMLElement>(null);
+  const servicesRef=useRef<HTMLElement>(null);
+  const projectsRef=useRef<HTMLElement>(null);
+  const reduce=useReducedMotion();
+  const {scrollYProgress:hp}=useScroll({target:heroRef,offset:["start start","end start"]});
+  const hy=useTransform(hp,[0,1],[0,145]);
+  const hr=useTransform(hp,[0,1],[0,-8]);
+  const hs=useTransform(hp,[0,1],[1,.84]);
+  const ho=useTransform(hp,[0,.8],[1,0]);
+  const {scrollYProgress:sp}=useScroll({target:servicesRef,offset:["start start","end end"]});
+  const sx=useTransform(sp,[0,1],["0%","-62%"]);
+  const sr=useTransform(sp,[0,.5,1],[0,-2,0]);
+  const smoothX=useSpring(sx,{stiffness:80,damping:24,mass:.35});
+  const sw=useTransform(sp,[0,1],["0%","100%"]);
+  const {scrollYProgress:pp}=useScroll({target:projectsRef,offset:["start start","end end"]});
+  const py=useTransform(pp,[0,1],[75,-75]);
+  const pr=useTransform(pp,[0,1],[4,-4]);
 
-  return (
-    <main className={`concept-page concept-${concept}`} style={{ "--concept-accent": data.accent, "--concept-accent-soft": data.accentSoft, "--concept-bg": data.background, "--concept-muted": data.muted, "--concept-panel": data.panel, "--concept-border": data.border } as React.CSSProperties}>
-      <style>{`
-        .concept-page{min-height:100vh;background:var(--concept-bg);color:var(--concept-text,#f7f7f2);overflow:hidden;font-family:Arial,Helvetica,sans-serif;position:relative;isolation:isolate}
-        .concept-commerce{--concept-text:#25241f}.concept-studio{--concept-text:#f4f2ff}
-        .concept-page *{box-sizing:border-box}.concept-page a{color:inherit;text-decoration:none}
-        .concept-shell{width:min(1240px,calc(100% - 64px));margin:auto}
-        .concept-nav{height:86px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--concept-border);position:relative;z-index:5}
-        .concept-brand{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:800;letter-spacing:.04em}
-        .concept-brand-mark{width:34px;height:34px;border:1px solid var(--concept-accent);display:grid;place-items:center;color:var(--concept-accent);font-size:12px;transform:rotate(-8deg)}
-        .concept-nav-links{display:flex;align-items:center;gap:28px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--concept-muted)}
-        .concept-nav-cta{padding:12px 17px;border:1px solid var(--concept-border);border-radius:2px;color:var(--concept-text)!important}
-        .concept-switcher{display:flex;gap:8px;align-items:center}
-        .concept-switcher a{font-size:10px;letter-spacing:.08em;padding:8px 10px;border:1px solid var(--concept-border);color:var(--concept-muted);transition:.2s}
-        .concept-switcher a[aria-current=page]{color:var(--concept-accent);border-color:var(--concept-accent)}
-        .concept-hero{min-height:690px;display:grid;grid-template-columns:.92fr 1.08fr;align-items:center;gap:20px;padding:66px 0 82px;position:relative}
-        .concept-copy{position:relative;z-index:2;max-width:620px}
-        .concept-eyebrow{font-size:10px;letter-spacing:.2em;color:var(--concept-accent);font-weight:700;margin-bottom:30px}
-        .concept-copy h1{font-size:clamp(52px,6.7vw,94px);line-height:.98;letter-spacing:-.075em;font-weight:600;margin:0;max-width:700px}
-        .concept-copy h1 span{color:var(--concept-accent);font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.08em}
-        .concept-copy p{font-size:15px;line-height:1.85;color:var(--concept-muted);max-width:440px;margin:28px 0 30px}
-        .concept-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-        .concept-primary{display:inline-flex;align-items:center;gap:20px;background:var(--concept-accent);color:#10110c!important;padding:16px 20px;font-size:12px;font-weight:800;transition:transform .2s,box-shadow .2s}
-        .concept-primary:hover{transform:translateY(-3px);box-shadow:0 12px 35px var(--concept-accent-soft)}
-        .concept-secondary{font-size:12px;color:var(--concept-muted)!important}
-        .concept-note{margin-top:48px;display:flex;gap:20px;align-items:center;color:var(--concept-muted);font-size:9px;letter-spacing:.16em;text-transform:uppercase}
-        .concept-note:before{content:"";width:38px;height:1px;background:var(--concept-accent)}
-        .concept-visual{height:550px;position:relative;perspective:1100px;display:grid;place-items:center;min-width:0}
-        .concept-workspace-stage,.concept-product-stage,.concept-architecture-stage{width:100%;height:100%;position:relative;transform-style:preserve-3d}
-        .concept-stage-glow{position:absolute;width:72%;height:65%;left:15%;top:18%;background:radial-gradient(ellipse,var(--concept-accent-soft),transparent 70%);filter:blur(28px)}
-        .concept-browser{position:absolute;width:78%;height:270px;border:1px solid rgba(255,255,255,.17);background:#101614;box-shadow:0 35px 80px rgba(0,0,0,.4);border-radius:9px;overflow:hidden;transform-style:preserve-3d}
-        .browser-back{top:13%;left:15%;transform:rotateY(-17deg) rotateX(5deg) rotateZ(5deg) translateZ(-55px);opacity:.88}
-        .browser-front{top:38%;left:3%;transform:rotateY(13deg) rotateX(4deg) rotateZ(-5deg) translateZ(45px)}
-        .concept-browser-bar{height:29px;background:#1b231f;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:5px;padding:0 10px}
-        .concept-browser-bar i{width:5px;height:5px;border-radius:50%;background:#718078}.concept-browser-bar span{margin:auto;font-size:7px;color:#839087;letter-spacing:.05em}
-        .concept-browser-content{height:calc(100% - 29px);padding:24px 25px;position:relative;overflow:hidden}
-        .preview-kicker{font-size:7px;letter-spacing:.2em;color:#b7c0a7}.preview-heading{font-size:29px;line-height:.98;letter-spacing:-.06em;margin-top:13px;color:#f4f5e9}.preview-heading em{color:var(--concept-accent);font-family:Georgia,serif;font-weight:400}
-        .preview-line{width:78px;height:1px;background:var(--concept-accent);margin:13px 0}
-        .preview-pill{font-size:7px;display:inline-block;padding:8px 10px;background:var(--concept-accent);color:#10120e;font-weight:800;letter-spacing:.08em}
-        .preview-car-shape{position:absolute;width:44%;height:54px;right:5%;bottom:20px;border:2px solid #687b70;border-radius:55% 60% 16% 18%;transform:skewX(-14deg);opacity:.7}
-        .preview-car-shape:before,.preview-car-shape:after{content:"";position:absolute;width:23px;height:23px;border:2px solid #687b70;border-radius:50%;bottom:-12px;background:#101614}
-        .preview-car-shape:before{left:16%}.preview-car-shape:after{right:16%}
-        .preview-car-shape div{position:absolute;left:23%;top:4px;width:48%;height:22px;border:1px solid #687b70;border-radius:70% 70% 0 0}
-        .preview-stat{position:absolute;right:22px;bottom:22px;display:flex;gap:9px;align-items:center;color:#a6b1a7}.preview-stat b{font-size:25px;color:var(--concept-accent)}.preview-stat span{font-size:6px;line-height:1.5;letter-spacing:.1em}
-        .concept-floating-label{position:absolute;z-index:3;font-size:8px;letter-spacing:.14em;color:var(--concept-muted);border:1px solid var(--concept-border);background:var(--concept-panel);padding:10px 12px}
-        .concept-floating-label b{color:var(--concept-accent);margin-left:8px}.label-a{right:2%;top:12%}.label-b{left:0;bottom:9%}
-        .concept-orbit{position:absolute;border:1px solid var(--concept-border);border-radius:50%;pointer-events:none}.orbit-a{width:90%;height:42%;left:5%;top:30%;transform:rotate(-24deg)}.orbit-b{width:70%;height:30%;left:15%;top:37%;transform:rotate(32deg)}
-        .concept-stage-stamp{position:absolute;right:3%;bottom:12%;display:flex;align-items:center;gap:9px;color:var(--concept-accent);transform:rotate(7deg)}.concept-stage-stamp span{font-size:30px;font-weight:900;letter-spacing:-.1em}.concept-stage-stamp small{font-size:6px;line-height:1.5;letter-spacing:.15em}
-        .concept-section{padding:42px 0 112px;border-top:1px solid var(--concept-border)}
-        .concept-section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:32px}
-        .concept-section-head small{font-size:9px;letter-spacing:.18em;color:var(--concept-accent)}
-        .concept-section-head h2{font-size:clamp(30px,4vw,54px);letter-spacing:-.06em;font-weight:500;margin:12px 0 0}
-        .concept-project-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-        .concept-project{min-height:220px;border:1px solid var(--concept-border);background:var(--concept-panel);padding:26px;position:relative;overflow:hidden;transition:transform .3s,border-color .3s}
-        .concept-project:hover{transform:translateY(-5px);border-color:var(--concept-accent)}
-        .concept-project small{font-size:8px;letter-spacing:.18em;color:var(--concept-muted)}
-        .concept-project h3{font-size:25px;letter-spacing:-.05em;font-weight:500;margin:54px 0 8px}
-        .concept-project p{font-size:11px;color:var(--concept-muted);margin:0}
-        .concept-project-mark{position:absolute;right:25px;top:22px;width:42px;height:42px;border:1px solid var(--concept-border);display:grid;place-items:center;color:var(--concept-accent);font-size:11px;transform:rotate(12deg)}
-        .concept-bottom{padding:70px 0 80px;border-top:1px solid var(--concept-border);display:flex;justify-content:space-between;align-items:center;gap:24px}
-        .concept-bottom h2{font-size:clamp(32px,5vw,62px);letter-spacing:-.065em;line-height:1.02;font-weight:500;margin:0;max-width:650px}
-        .concept-bottom h2 span{color:var(--concept-accent);font-family:Georgia,serif;font-style:italic}
-        .concept-footer{padding:22px 0 34px;border-top:1px solid var(--concept-border);display:flex;justify-content:space-between;color:var(--concept-muted);font-size:9px;letter-spacing:.12em}
-        .concept-product-stage{background:radial-gradient(ellipse at 52% 55%,rgba(232,166,107,.23),transparent 60%)}
-        .concept-product-orbit{position:absolute;border:1px solid rgba(74,55,38,.16);border-radius:50%;left:12%;top:18%;width:76%;height:62%;transform:rotate(-20deg)}
-        .orbit-two{transform:rotate(35deg) scale(.78)}
-        .concept-product-shadow{position:absolute;width:55%;height:14%;left:23%;bottom:15%;background:rgba(80,53,31,.2);filter:blur(25px);border-radius:50%}
-        .concept-product-box{position:absolute;width:190px;height:220px;left:20%;top:24%;background:linear-gradient(145deg,#d8b18e,#a97a57);transform:rotateY(-25deg) rotateX(8deg) rotateZ(-7deg);box-shadow:24px 30px 50px rgba(70,46,27,.22);transform-style:preserve-3d}
-        .concept-box-top{position:absolute;left:0;top:-20px;width:100%;height:22px;background:#e9c5a3;transform:skewY(-7deg);transform-origin:bottom}
-        .concept-box-label{position:absolute;inset:36% 12%;border:1px solid rgba(255,255,255,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff8ee;letter-spacing:.18em}.concept-box-label span{font-size:22px;font-weight:800}.concept-box-label small{font-size:7px;margin-top:8px}
-        .concept-product-bottle{position:absolute;right:17%;top:32%;width:105px;height:195px;border-radius:28px 28px 18px 18px;background:linear-gradient(90deg,#5d6958,#9ba68b 45%,#53634e);box-shadow:18px 22px 40px rgba(54,64,48,.2);transform:rotateY(19deg) rotateZ(7deg)}
-        .concept-product-bottle:before{content:"";position:absolute;top:-26px;left:34px;width:38px;height:30px;background:#333e32;border-radius:6px 6px 2px 2px}
-        .concept-product-bottle i{position:absolute;inset:45% 12px 22%;border:1px solid rgba(255,255,255,.4)}
-        .concept-product-bottle b{position:absolute;top:53%;left:0;width:100%;text-align:center;color:#f4f1e8;font-size:10px;line-height:1.4;letter-spacing:.14em}
-        .concept-product-chip{position:absolute;padding:10px 12px;border:1px solid rgba(75,54,35,.2);background:rgba(255,250,242,.75);font-size:8px;letter-spacing:.16em;color:#6e5b49}.chip-top{right:3%;top:14%}.chip-bottom{left:2%;bottom:13%}
-        .concept-architecture-stage{background:radial-gradient(ellipse at 50% 54%,rgba(155,140,255,.18),transparent 63%)}
-        .concept-arch-grid{position:absolute;inset:8%;background-image:linear-gradient(rgba(155,140,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(155,140,255,.12) 1px,transparent 1px);background-size:34px 34px;mask-image:radial-gradient(ellipse,black,transparent 72%)}
-        .concept-arch-platform{position:absolute;left:18%;width:66%;height:20%;transform:skewY(-23deg) rotateX(58deg);border:1px solid rgba(199,190,255,.45)}
-        .platform-back{top:35%;background:linear-gradient(135deg,#38375d,#22243e)}.platform-front{top:55%;background:linear-gradient(135deg,#252744,#161a30);box-shadow:0 35px 50px rgba(0,0,0,.28)}
-        .concept-arch-wall{position:absolute;bottom:26%;height:48%;width:24%;background:linear-gradient(90deg,#6d659e,#343553);border:1px solid rgba(205,197,255,.35);transform:skewY(-25deg)}
-        .wall-left{left:27%;clip-path:polygon(0 0,100% 15%,100% 100%,0 85%)}.wall-right{right:24%;height:38%;bottom:30%;background:linear-gradient(90deg,#2d3151,#6c6698);clip-path:polygon(0 12%,100% 0,100% 85%,0 100%)}
-        .concept-arch-opening{position:absolute;left:43%;bottom:29%;height:31%;width:17%;border:8px solid #aaa0e9;border-bottom:0;background:linear-gradient(180deg,rgba(255,229,190,.4),rgba(155,140,255,.08));box-shadow:0 0 35px rgba(155,140,255,.18)}
-        .concept-arch-sun{position:absolute;right:16%;top:18%;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,#fff1ce,#d5a9ff 70%,transparent);filter:blur(1px);box-shadow:0 0 65px rgba(213,169,255,.4)}
-        .concept-arch-caption,.concept-arch-index{position:absolute;font-size:8px;letter-spacing:.18em;color:#b7b0e6}.concept-arch-caption{left:2%;top:14%}.concept-arch-index{right:2%;bottom:12%}
-        @media(max-width:900px){.concept-hero{grid-template-columns:1fr;gap:0;padding:62px 0 48px}.concept-copy{max-width:720px}.concept-visual{height:480px;margin-top:20px}.concept-copy h1{font-size:clamp(52px,10vw,82px)}.concept-note{margin-top:30px}.concept-nav-links{gap:14px}}
-        @media(max-width:600px){.concept-shell{width:calc(100% - 36px)}.concept-nav{height:72px}.concept-brand{font-size:11px}.concept-brand-mark{width:30px;height:30px}.concept-nav-links>a:not(.concept-nav-cta){display:none}.concept-switcher{gap:4px}.concept-switcher a{font-size:8px;padding:7px 6px}.concept-nav-cta{padding:10px 12px;font-size:9px}.concept-hero{padding:50px 0 34px;min-height:0}.concept-eyebrow{font-size:8px;letter-spacing:.15em;margin-bottom:22px}.concept-copy h1{font-size:clamp(46px,13vw,66px);line-height:1.01}.concept-copy p{font-size:13px;line-height:1.75;margin:20px 0 22px}.concept-primary{padding:14px 16px;font-size:11px}.concept-visual{height:330px;margin:18px -7px 0}.concept-browser{height:184px;width:84%;border-radius:6px}.browser-back{top:10%;left:13%}.browser-front{top:37%;left:2%}.concept-browser-bar{height:22px;padding:0 7px}.concept-browser-bar i{width:4px;height:4px}.concept-browser-bar span{font-size:5px}.concept-browser-content{padding:14px 14px}.preview-kicker{font-size:5px}.preview-heading{font-size:21px;margin-top:9px}.preview-line{margin:8px 0;width:50px}.preview-pill{font-size:5px;padding:6px 7px}.preview-car-shape{height:35px;bottom:12px}.preview-car-shape:before,.preview-car-shape:after{width:16px;height:16px;bottom:-9px}.preview-stat{right:12px;bottom:12px}.preview-stat b{font-size:18px}.preview-stat span{font-size:5px}.concept-floating-label{font-size:6px;padding:7px 8px}.label-a{right:0;top:6%}.label-b{left:0;bottom:3%}.concept-stage-stamp{right:1%;bottom:8%}.concept-stage-stamp span{font-size:22px}.concept-stage-stamp small{font-size:5px}.concept-product-box{width:130px;height:160px;left:17%;top:26%}.concept-product-bottle{width:76px;height:145px;right:12%;top:34%}.concept-product-bottle:before{left:25px;width:26px;height:22px;top:-19px}.concept-box-label span{font-size:16px}.concept-product-chip{font-size:6px;padding:8px}.concept-arch-wall{height:42%;bottom:27%}.concept-arch-opening{border-width:5px}.concept-arch-sun{width:48px;height:48px}.concept-arch-caption,.concept-arch-index{font-size:6px}.concept-section{padding:30px 0 70px}.concept-section-head{display:block}.concept-section-head h2{font-size:36px}.concept-project-grid{grid-template-columns:1fr;gap:12px}.concept-project{min-height:175px;padding:20px}.concept-project h3{font-size:22px;margin:42px 0 7px}.concept-bottom{padding:52px 0;display:block}.concept-bottom h2{font-size:42px}.concept-bottom .concept-primary{margin-top:24px}.concept-footer{font-size:7px;gap:10px;flex-wrap:wrap}.concept-note{font-size:7px;letter-spacing:.1em}}
-        @media(prefers-reduced-motion:reduce){.concept-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
-      `}</style>
-      <div className="concept-shell">
-        <header className="concept-nav">
-          <Link href="/" className="concept-brand" aria-label="Aman Digital Solutions home">
-            <span className="concept-brand-mark">A</span><span>{data.name}</span>
-          </Link>
-          <nav className="concept-nav-links" aria-label="Concept navigation">
-            <Link href="#work">Selected work</Link>
-            <Link href="#approach">Approach</Link>
-            <Link href="/start-a-project" className="concept-nav-cta">Let’s talk ↗</Link>
-          </nav>
-        </header>
-        <div className="concept-switcher" aria-label="Explore all three design concepts" style={{ justifyContent: "flex-end", paddingTop: 16 }}>
-          <Link href="/concepts/signature" aria-current={concept === "signature" ? "page" : undefined}>01 / SIGNATURE</Link>
-          <Link href="/concepts/commerce" aria-current={concept === "commerce" ? "page" : undefined}>02 / COMMERCE</Link>
-          <Link href="/concepts/studio" aria-current={concept === "studio" ? "page" : undefined}>03 / STUDIO</Link>
-        </div>
-        <section className="concept-hero" id="main-content">
-          <motion.div className="concept-copy" initial={reduceMotion ? false : { opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, ease: [.2, .7, .2, 1] }}>
-            <div className="concept-eyebrow">{data.eyebrow}</div>
-            <h1>{data.title}</h1>
-            <p>{data.description}</p>
-            <div className="concept-actions">
-              <Link href="/start-a-project" className="concept-primary">{data.primary} <span aria-hidden="true">↗</span></Link>
-              <Link href="#work" className="concept-secondary">Discover the work ↓</Link>
-            </div>
-            <div className="concept-note">Independent thinking. Purposeful digital craft.</div>
-          </motion.div>
-          <motion.div className="concept-visual" initial={reduceMotion ? false : { opacity: 0, scale: .96, y: 18 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: .9, delay: .12 }}>
-            <motion.div style={{ width: "100%", height: "100%" }} animate={reduceMotion ? undefined : { y: [0, -7, 0] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}>
-              <WorkspaceVisual theme={concept} />
-            </motion.div>
-          </motion.div>
-        </section>
-        <section className="concept-section" id="work">
-          <div className="concept-section-head">
-            <div><small>SELECTED WORK / CONCEPTS</small><h2>{concept === "signature" ? "Built for the real world." : concept === "commerce" ? "Objects with a point of view." : "Ideas made tangible."}</h2></div>
-            <span style={{ color: "var(--concept-muted)", fontSize: 10, letterSpacing: ".12em" }}>{data.number} — 03</span>
-          </div>
-          <div className="concept-project-grid">
-            {data.projects.map((project, index) => (
-              <motion.article key={project.name} className="concept-project" initial={reduceMotion ? false : { opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: .25 }} transition={{ duration: .5, delay: index * .1 }}>
-                <small>{project.label}</small><span className="concept-project-mark" style={{ borderColor: project.color, color: project.color }}>↗</span>
-                <h3>{project.name}</h3><p>{project.type}</p>
-              </motion.article>
-            ))}
-          </div>
-        </section>
-        <section className="concept-bottom" id="approach">
-          <h2>Good work starts with<br /><span>a better conversation.</span></h2>
-          <Link href="/start-a-project" className="concept-primary">Tell us what you’re building <span aria-hidden="true">↗</span></Link>
-        </section>
-        <footer className="concept-footer"><span>© {new Date().getFullYear()} {data.name}</span><span>DESIGN / ENGINEERING / DIGITAL</span><Link href="/">BACK TO ADS ↗</Link></footer>
-      </div>
-    </main>
-  );
+  return <main className="ix-world">
+    <style>{`
+      .ix-world{--bg:#07090b;--ink:#f4f5ef;--muted:#92999a;--lime:#d7ff4f;--line:rgba(255,255,255,.13);background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;overflow:clip;isolation:isolate}
+      .ix-world *{box-sizing:border-box}.ix-world a{color:inherit;text-decoration:none}.ix-shell{width:min(1320px,calc(100% - 72px));margin:auto}
+      .ix-nav{height:82px;position:absolute;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+      .ix-brand{display:flex;gap:12px;align-items:center;font-size:12px;font-weight:800;letter-spacing:.1em}.ix-brand-mark{width:35px;height:35px;border:1px solid var(--lime);color:var(--lime);display:grid;place-items:center;font-size:13px;transform:rotate(-8deg)}
+      .ix-nav-links{display:flex;align-items:center;gap:30px;color:#b7bcb9;font-size:10px;letter-spacing:.14em;text-transform:uppercase}.ix-nav-links a:last-child{padding:12px 17px;border:1px solid rgba(215,255,79,.55);color:var(--lime)}
+      .ix-hero{height:100svh;min-height:720px;max-height:1100px;position:relative;display:flex;align-items:center;border-bottom:1px solid var(--line);overflow:hidden}
+      .ix-hero:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 74% 48%,rgba(91,115,88,.18),transparent 38%),radial-gradient(ellipse at 10% 85%,rgba(54,77,109,.13),transparent 36%),linear-gradient(110deg,#080b0c 30%,rgba(7,9,11,.6));pointer-events:none}
+      .ix-grid{position:absolute;inset:0;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);background-size:75px 75px;mask-image:linear-gradient(90deg,black,transparent 90%)}
+      .ix-hero-copy{position:relative;z-index:5;width:50%;padding-top:60px}.ix-eyebrow{font-size:10px;letter-spacing:.23em;color:var(--lime);font-weight:700;display:flex;gap:12px;align-items:center}.ix-eyebrow:before{content:"";width:28px;height:1px;background:var(--lime)}
+      .ix-hero h1{font-size:clamp(60px,7.6vw,112px);line-height:.91;letter-spacing:-.085em;font-weight:500;margin:28px 0 24px}.ix-hero h1 em{font-family:Georgia,serif;font-weight:400;color:var(--lime);letter-spacing:-.09em}
+      .ix-hero-copy>p{max-width:450px;font-size:15px;line-height:1.85;color:#a1a9a6;margin:0 0 30px}.ix-actions{display:flex;align-items:center;gap:24px}.ix-button{display:inline-flex;align-items:center;gap:28px;padding:16px 19px;background:var(--lime);color:#10130b!important;font-size:11px;font-weight:800;letter-spacing:.04em}.ix-text-link{font-size:11px;color:#c4cbc4!important}
+      .ix-meta{display:flex;gap:22px;margin-top:58px;color:#727b78;font-size:8px;letter-spacing:.17em;text-transform:uppercase}.ix-meta span+span:before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--lime);margin:0 22px 2px 0}
+      .ix-art{position:absolute;width:58%;height:min(690px,78vh);right:-2%;top:13%;perspective:1300px;transform-style:preserve-3d}
+      .ix-halo{position:absolute;width:76%;height:72%;left:12%;top:13%;background:radial-gradient(ellipse,rgba(215,255,79,.13),rgba(88,111,111,.08) 36%,transparent 70%);filter:blur(35px)}
+      .ix-ring{position:absolute;border:1px solid rgba(215,255,79,.18);border-radius:50%;left:10%;top:18%;width:80%;height:62%;transform:rotate(-25deg) rotateX(62deg)}.ix-ring-b{transform:rotate(31deg) rotateX(62deg) scale(.82);border-color:rgba(151,174,255,.18)}.ix-ring-c{transform:rotate(80deg) rotateX(62deg) scale(.66);border-color:rgba(255,255,255,.1)}
+      .ix-window{position:absolute;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:linear-gradient(145deg,rgba(35,43,40,.9),rgba(12,17,17,.78));box-shadow:0 45px 110px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.12);backdrop-filter:blur(14px);transform-style:preserve-3d;overflow:hidden}
+      .ix-window-back{width:56%;height:45%;right:7%;top:12%;transform:rotateY(-19deg) rotateX(8deg) rotateZ(7deg) translateZ(-80px);opacity:.82;padding:18px}
+      .ix-window-front{width:61%;height:55%;left:7%;top:31%;transform:rotateY(15deg) rotateX(5deg) rotateZ(-6deg) translateZ(65px);padding:22px 25px}
+      .ix-dots{display:flex;align-items:center;gap:5px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:12px}.ix-dots i{width:6px;height:6px;border-radius:50%;background:#7d8c7c}.ix-dots span{margin-left:auto;font-size:7px;letter-spacing:.14em;color:#87918b}
+      .ix-mini-grid{display:grid;grid-template-columns:1.2fr 1fr 1fr;grid-template-rows:45px 45px;gap:8px;margin-top:18px}.ix-mini-grid i{background:linear-gradient(135deg,rgba(215,255,79,.17),rgba(255,255,255,.035));border:1px solid rgba(255,255,255,.07);border-radius:4px}.ix-mini-grid i:first-child{grid-row:span 2;background:linear-gradient(145deg,rgba(215,255,79,.24),rgba(255,255,255,.04))}
+      .ix-bars{height:70px;display:flex;align-items:end;gap:8px;margin-top:17px;border-bottom:1px solid rgba(255,255,255,.12)}.ix-bars b{flex:1;height:var(--h,40%);background:linear-gradient(180deg,var(--lime),rgba(215,255,79,.1));border-radius:3px 3px 0 0}.ix-bars b:nth-child(2){--h:70%}.ix-bars b:nth-child(3){--h:52%}.ix-bars b:nth-child(4){--h:90%}.ix-bars b:nth-child(5){--h:65%}.ix-bars b:nth-child(6){--h:80%}.ix-bars b:nth-child(7){--h:100%}
+      .ix-window-front>small{display:block;font-size:8px;color:var(--lime);letter-spacing:.22em;margin-top:34px}.ix-window-title{font-size:clamp(38px,4.5vw,64px);line-height:.92;letter-spacing:-.08em;margin-top:12px}.ix-window-title em{font-family:Georgia,serif;color:var(--lime);font-weight:400}.ix-rule{width:40px;height:1px;background:var(--lime);margin-top:20px}.ix-window-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:7px;letter-spacing:.16em;color:#9da7a0}.ix-window-foot b{font-size:19px;color:var(--lime)}
+      .ix-chip{position:absolute;z-index:4;padding:11px 14px;background:rgba(13,19,16,.8);border:1px solid rgba(215,255,79,.25);backdrop-filter:blur(12px);font-size:8px;letter-spacing:.14em;color:#d8e1d8}.ix-chip-top{top:13%;left:0}.ix-chip-side{right:2%;bottom:16%;transform:rotate(5deg)}.ix-chip-top i{display:inline-block;width:6px;height:6px;background:var(--lime);border-radius:50%;margin-right:8px;box-shadow:0 0 12px var(--lime)}
+      .ix-orb{position:absolute;width:100px;height:100px;right:14%;top:57%;border-radius:50%;background:radial-gradient(circle at 30% 25%,#f1ffb5,#9dbd48 23%,#273c25 58%,#080b0b 75%);box-shadow:0 0 70px rgba(215,255,79,.22),inset -15px -18px 30px #030505;transform:translateZ(130px)}.ix-orb i{position:absolute;inset:22%;border:1px solid rgba(255,255,255,.3);border-radius:50%;transform:rotateX(65deg) rotateZ(28deg)}
+      .ix-coordinates{position:absolute;right:10%;bottom:7%;font-size:8px;line-height:1.8;letter-spacing:.15em;color:#829087}.ix-scroll{position:absolute;z-index:5;bottom:30px;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:.22em;color:#8e9891;display:flex;align-items:center;gap:12px}.ix-scroll:after{content:"";width:42px;height:1px;background:var(--lime)}
+      .ix-intro{padding:105px 0 115px;position:relative;background:linear-gradient(180deg,#090c0d,#0c1010)}.ix-intro-grid{display:grid;grid-template-columns:.75fr 1.25fr;gap:10%}.ix-label{font-size:9px;letter-spacing:.2em;color:var(--lime)}.ix-intro h2{font-size:clamp(34px,5vw,65px);line-height:1.04;letter-spacing:-.07em;font-weight:500;margin:0}.ix-intro h2 em{font-family:Georgia,serif;color:var(--lime);font-weight:400}.ix-intro p{color:var(--muted);font-size:14px;line-height:1.9;max-width:500px;margin:24px 0 0}
+      .ix-services{height:245vh;position:relative;background:#0c1010}.ix-sticky{height:100svh;min-height:650px;position:sticky;top:0;overflow:hidden;display:flex;flex-direction:column;justify-content:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 70% 55%,rgba(70,92,75,.13),transparent 45%),#0b0f0f}
+      .ix-scene-head{display:flex;justify-content:space-between;align-items:end;padding:0 0 35px;position:relative;z-index:2}.ix-scene-head h2{font-size:clamp(38px,5vw,66px);line-height:.98;letter-spacing:-.075em;font-weight:500;margin:12px 0 0}.ix-scene-head h2 em{font-family:Georgia,serif;color:var(--lime);font-weight:400}.ix-scene-side{font-size:9px;letter-spacing:.16em;color:#8c9690;text-align:right;line-height:1.8}
+      .ix-track-clip{overflow:visible;perspective:1400px}.ix-track{display:flex;gap:22px;width:max-content;will-change:transform;transform-style:preserve-3d}
+      .ix-service-card{width:min(390px,30vw);height:460px;position:relative;border:1px solid rgba(255,255,255,.14);background:#151b19;transform:rotateY(calc((var(--i) - 2) * -3deg)) rotateX(2deg);transform-style:preserve-3d;box-shadow:0 35px 80px rgba(0,0,0,.32);overflow:hidden;transition:border-color .3s,box-shadow .3s}.ix-service-card:hover{border-color:var(--lime);box-shadow:0 40px 90px rgba(0,0,0,.48),0 0 35px rgba(215,255,79,.08)}
+      .ix-service-img{height:58%;position:relative;background-size:cover;background-position:center;transform:translateZ(18px);overflow:hidden}.ix-service-img:after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.1);pointer-events:none}.ix-service-img small,.ix-service-img b{position:absolute;z-index:2;top:18px;font-size:8px;letter-spacing:.15em;color:white}.ix-service-img small{left:18px}.ix-service-img b{right:18px;color:var(--lime)}.ix-img-orbit{position:absolute;width:150px;height:150px;right:-28px;bottom:-50px;border:1px solid rgba(215,255,79,.6);border-radius:50%;box-shadow:0 0 0 18px rgba(215,255,79,.06),0 0 0 38px rgba(215,255,79,.04)}
+      .ix-service-copy{padding:24px}.ix-service-copy h3{font-size:29px;letter-spacing:-.06em;font-weight:500;margin:0 0 10px}.ix-service-copy p{font-size:11px;line-height:1.7;color:#9ca7a0;margin:0;max-width:300px}.ix-service-arrow{display:flex;justify-content:space-between;align-items:center;margin-top:23px;padding-top:13px;border-top:1px solid rgba(255,255,255,.12);font-size:7px;letter-spacing:.17em;color:#aab4ac}.ix-service-arrow b{color:var(--lime);font-size:17px}
+      .ix-scene-foot{display:flex;justify-content:space-between;align-items:center;margin-top:25px;color:#87918b;font-size:8px;letter-spacing:.16em}.ix-progress{width:150px;height:2px;background:rgba(255,255,255,.13)}.ix-progress span{display:block;height:100%;background:var(--lime)}
+      .ix-projects{height:245vh;position:relative;background:#080b0d}.ix-project-scene{background:radial-gradient(ellipse at 60% 48%,rgba(64,87,127,.17),transparent 48%),#080b0d}.ix-project-stage{height:460px;position:relative;perspective:1400px;display:flex;align-items:center;justify-content:center}.ix-project-track{display:flex;gap:22px;transform-style:preserve-3d;will-change:transform}
+      .ix-project-card{width:min(410px,32vw);border:1px solid rgba(255,255,255,.15);background:#111619;box-shadow:0 35px 90px rgba(0,0,0,.45);transform:rotateY(calc((var(--i) - 1) * -8deg)) translateZ(calc((1 - var(--i)) * 35px));transform-style:preserve-3d;overflow:hidden;transition:border-color .25s}.ix-project-card:hover{border-color:var(--accent)}
+      .ix-project-img{height:245px;background-size:cover;background-position:center;position:relative}.ix-project-img:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(215,255,79,.12),transparent 48%)}.ix-project-img small{position:absolute;z-index:1;left:17px;top:16px;font-size:7px;letter-spacing:.18em;color:#fff}.ix-project-img b{position:absolute;z-index:1;right:16px;top:10px;font-size:24px;color:#fff}
+      .ix-project-info{padding:22px}.ix-project-info small{font-size:7px;letter-spacing:.16em;color:var(--accent)}.ix-project-info h3{font-size:24px;letter-spacing:-.06em;font-weight:500;margin:12px 0 8px}.ix-project-info p{font-size:10px;line-height:1.7;color:#9da6a6;margin:0}.ix-project-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.ix-project-bottom span{font-size:8px;letter-spacing:.14em;color:#89928e}
+      .ix-cta{min-height:85svh;display:flex;align-items:center;position:relative;overflow:hidden;background:radial-gradient(ellipse at 80% 50%,rgba(215,255,79,.14),transparent 38%),#0a0d0d;border-top:1px solid var(--line)}.ix-cta:before{content:"ADS";position:absolute;right:-2%;bottom:-25%;font-size:clamp(250px,40vw,620px);font-weight:900;letter-spacing:-.12em;color:rgba(255,255,255,.025);pointer-events:none}.ix-cta-content{position:relative;z-index:2;max-width:850px}.ix-cta h2{font-size:clamp(54px,8vw,105px);line-height:.94;letter-spacing:-.085em;font-weight:500;margin:22px 0}.ix-cta h2 em{font-family:Georgia,serif;color:var(--lime);font-weight:400}.ix-cta p{font-size:14px;color:#a2aaa4;line-height:1.8;max-width:480px;margin-bottom:30px}
+      .ix-footer{padding:24px 0 35px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:#77817b;font-size:8px;letter-spacing:.16em}
+      @media(max-width:900px){.ix-shell{width:calc(100% - 48px)}.ix-hero-copy{width:57%}.ix-art{width:60%;right:-12%;opacity:.9}.ix-hero h1{font-size:clamp(58px,9vw,86px)}.ix-services,.ix-projects{height:220vh}.ix-service-card{width:340px;height:420px}.ix-project-card{width:280px}.ix-project-img{height:190px}.ix-scene-head{padding-bottom:25px}}
+      @media(max-width:600px){.ix-shell{width:calc(100% - 36px)}.ix-nav{height:68px}.ix-brand{font-size:9px;gap:8px}.ix-brand-mark{width:29px;height:29px}.ix-nav-links{gap:12px;font-size:8px}.ix-nav-links a:not(:last-child){display:none}.ix-nav-links a:last-child{padding:10px 12px}
+        .ix-hero{height:100svh;min-height:740px;max-height:none;align-items:flex-start}.ix-hero:before{background:radial-gradient(ellipse at 75% 65%,rgba(91,115,88,.2),transparent 50%),linear-gradient(180deg,#080b0c 32%,rgba(7,9,11,.4))}.ix-grid{background-size:45px 45px}.ix-hero-copy{width:100%;padding-top:145px}.ix-eyebrow{font-size:8px;letter-spacing:.16em}.ix-hero h1{font-size:clamp(52px,14vw,76px);margin:22px 0 17px;max-width:470px}.ix-hero-copy>p{font-size:12px;line-height:1.7;max-width:330px;margin-bottom:20px}.ix-actions{gap:15px}.ix-button{padding:14px 15px;gap:18px;font-size:9px}.ix-text-link{font-size:9px}.ix-meta{margin-top:25px;gap:10px;font-size:6px;letter-spacing:.1em}.ix-meta span+span:before{margin:0 10px 2px 0}
+        .ix-art{width:100%;height:340px;right:-7%;top:auto;bottom:0;opacity:.92;transform:scale(.9);transform-origin:bottom right}.ix-window-back{width:58%;height:44%;right:5%;top:8%;padding:12px}.ix-window-front{width:65%;height:54%;left:3%;top:30%;padding:14px 16px}.ix-dots{padding-bottom:8px}.ix-dots span{font-size:5px}.ix-mini-grid{grid-template-rows:30px 30px;gap:5px;margin-top:10px}.ix-bars{height:42px;margin-top:10px;gap:5px}.ix-window-front>small{font-size:6px;margin-top:17px}.ix-window-title{font-size:42px;margin-top:7px}.ix-rule{margin-top:12px}.ix-window-foot{font-size:5px;margin-top:10px}.ix-chip{font-size:6px;padding:8px 9px}.ix-chip-top{top:5%;left:0}.ix-chip-side{right:0;bottom:12%}.ix-orb{width:65px;height:65px;right:12%;top:58%}.ix-coordinates{font-size:6px;right:7%;bottom:4%}.ix-scroll{bottom:14px;font-size:6px}
+        .ix-intro{padding:65px 0}.ix-intro-grid{grid-template-columns:1fr;gap:22px}.ix-intro h2{font-size:39px}.ix-intro p{font-size:12px;margin-top:15px}
+        .ix-services,.ix-projects{height:auto}.ix-sticky{height:auto;min-height:0;position:relative;padding:68px 0 58px;overflow:hidden}.ix-scene-head{display:block;padding-bottom:24px}.ix-scene-head h2{font-size:42px}.ix-scene-side{text-align:left;margin-top:12px;font-size:7px}.ix-track-clip{overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:0 18px 20px;margin:0 -18px;perspective:900px;scrollbar-width:none}.ix-track-clip::-webkit-scrollbar{display:none}.ix-track{width:max-content;gap:13px;transform:none!important}.ix-service-card{width:min(78vw,310px);height:390px;scroll-snap-align:center;transform:rotateY(-4deg)!important}.ix-service-img{height:55%}.ix-service-copy{padding:18px}.ix-service-copy h3{font-size:24px}.ix-service-copy p{font-size:10px}.ix-service-arrow{margin-top:17px}.ix-scene-foot{margin-top:12px;font-size:7px}.ix-progress{width:90px}
+        .ix-projects{height:auto}.ix-project-stage{height:auto;display:block;perspective:none}.ix-project-track{overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 18px 25px;margin:0 -18px;gap:13px;transform:none!important;scrollbar-width:none}.ix-project-track::-webkit-scrollbar{display:none}.ix-project-card{width:min(82vw,330px);flex:0 0 auto;scroll-snap-align:center;transform:none!important}.ix-project-img{height:190px}.ix-project-info{padding:18px}.ix-project-info h3{font-size:21px}.ix-project-bottom{margin-top:4px}
+        .ix-cta{min-height:75svh;padding:80px 0}.ix-cta h2{font-size:54px}.ix-cta p{font-size:12px}.ix-footer{font-size:6px;gap:12px;flex-wrap:wrap}
+      }
+      @media(prefers-reduced-motion:reduce){.ix-world *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+    `}</style>
+    <header className="ix-nav ix-shell"><Link href="/" className="ix-brand"><span className="ix-brand-mark">A</span><span>AMAN DIGITAL SOLUTIONS</span></Link><nav className="ix-nav-links"><a href="#capabilities">Capabilities</a><a href="#work">Selected work</a><Link href="/start-a-project">LET’S TALK ↗</Link></nav></header>
+    <section className="ix-hero" ref={heroRef}><div className="ix-grid"/>
+      <motion.div className="ix-shell ix-hero-copy" style={reduce?undefined:{y:hy,opacity:ho,scale:hs}}>
+        <div className="ix-eyebrow">INDEPENDENT DIGITAL STUDIO · SHIMLA / WORLDWIDE</div><h1>We build digital<br/><em>experiences</em> that<br/>move businesses.</h1>
+        <p>Strategy, design and engineering come together to turn ambitious ideas into useful digital products.</p>
+        <div className="ix-actions"><Link href="/start-a-project" className="ix-button">START A PROJECT <span>↗</span></Link><a href="#capabilities" className="ix-text-link">Explore what we do ↓</a></div>
+        <div className="ix-meta"><span>DESIGN WITH PURPOSE</span><span>ENGINEER WITH CARE</span><span>BUILT TO GROW</span></div>
+      </motion.div>
+      <motion.div className="ix-art-wrap" style={reduce?undefined:{y:hy,rotate:hr,scale:hs}}><HeroObject/></motion.div><div className="ix-scroll">SCROLL TO EXPLORE</div>
+    </section>
+    <section className="ix-intro"><div className="ix-shell ix-intro-grid"><div className="ix-label">01 / THE APPROACH</div><div><h2>Not just another website.<br/><em>A better digital feeling.</em></h2><p>Every interaction has a purpose. Every detail earns its place. We bring brand, experience and technology together to create digital work people remember — and businesses can grow with.</p></div></div></section>
+    <section className="ix-services" id="capabilities" ref={servicesRef}><div className="ix-sticky"><div className="ix-shell">
+      <div className="ix-scene-head"><div><div className="ix-label">02 / WHAT WE CREATE</div><h2>Built around your<br/><em>next big move.</em></h2></div><div className="ix-scene-side">SCROLL TO MOVE THROUGH<br/>OUR CAPABILITIES ↘</div></div>
+      <div className="ix-track-clip"><motion.div className="ix-track" style={reduce?undefined:{x:smoothX,rotateY:sr}}>{services.map((s,i)=><article className="ix-service-card" key={s[0]} style={{"--i":i} as React.CSSProperties}><div className="ix-service-img" style={{backgroundImage:`linear-gradient(180deg,rgba(5,7,8,.03),rgba(5,7,8,.78)),url('${s[3]}')`}}><small>{s[4]}</small><b>{s[0]}</b><i className="ix-img-orbit"/></div><div className="ix-service-copy"><h3>{s[1]}</h3><p>{s[2]}</p><div className="ix-service-arrow">EXPLORE CAPABILITY <b>↗</b></div></div></article>)}</motion.div></div>
+      <div className="ix-scene-foot"><span>01 — 05 / DIGITAL CAPABILITIES</span><div className="ix-progress"><motion.span style={{width:reduce?"0%":sw}}/></div><span>KEEP SCROLLING ↗</span></div>
+    </div></div></section>
+    <section className="ix-projects" id="work" ref={projectsRef}><div className="ix-sticky ix-project-scene"><div className="ix-shell">
+      <div className="ix-scene-head"><div><div className="ix-label">03 / SELECTED WORK</div><h2>Real work.<br/><em>Real-world impact.</em></h2></div><div className="ix-scene-side">A FEW THINGS WE’VE<br/>PUT INTO THE WORLD ↗</div></div>
+      <motion.div className="ix-project-stage" style={reduce?undefined:{y:py,rotateX:pr}}><div className="ix-project-track">{projects.map((p,i)=><a href={p.url} target="_blank" rel="noreferrer" className="ix-project-card" key={p.name} style={{"--i":i,"--accent":p.accent} as React.CSSProperties}><div className="ix-project-img" style={{backgroundImage:`linear-gradient(180deg,transparent 40%,rgba(0,0,0,.48)),url('${p.image}')`}}><small>CASE STUDY / 0{i+1}</small><b>↗</b></div><div className="ix-project-info"><small>{p.category}</small><h3>{p.name}</h3><p>{p.description}</p></div></a>)}</div></motion.div>
+      <div className="ix-project-bottom"><span>SELECTED DIGITAL EXPERIENCES</span><span>OPEN A PROJECT ↗</span></div>
+    </div></div></section>
+    <section className="ix-cta"><div className="ix-shell ix-cta-content"><div className="ix-label">04 / YOUR TURN</div><h2>Have an idea?<br/><em>Let’s make it real.</em></h2><p>Tell us what you’re building. We’ll bring the right thinking, design and technology to move it forward.</p><Link href="/start-a-project" className="ix-button">LET’S BUILD SOMETHING <span>↗</span></Link></div></section>
+    <footer className="ix-footer ix-shell"><span>© {new Date().getFullYear()} AMAN DIGITAL SOLUTIONS</span><span>SHIMLA · INDIA · WORLDWIDE</span><Link href="/">BACK TO MAIN WEBSITE ↗</Link></footer>
+  </main>;
 }
