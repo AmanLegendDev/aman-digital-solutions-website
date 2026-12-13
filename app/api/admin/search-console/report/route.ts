@@ -81,8 +81,8 @@ export async function GET(request: NextRequest) {
 
     const [
       totalRows, dailyRows, queryRows, pageRows, countryRows, deviceRows,
-      appearanceRows, previousTotalRows, previousQueryRows, previousPageRows,
-      queryPageRows,
+      appearanceRows, availableCountryRows, availableDeviceRows,
+      previousTotalRows, previousQueryRows, previousPageRows, queryPageRows,
     ] = await Promise.all([
       queryGsc(accessToken, startDate, endDate, [], filters, 1),
       queryGsc(accessToken, startDate, endDate, ["date"], filters, 1000),
@@ -91,6 +91,8 @@ export async function GET(request: NextRequest) {
       queryGsc(accessToken, startDate, endDate, ["country"], filters, 25000),
       queryGsc(accessToken, startDate, endDate, ["device"], filters, 1000),
       queryGsc(accessToken, startDate, endDate, ["searchAppearance"], filters, 1000),
+      queryGsc(accessToken, startDate, endDate, ["country"], [], 25000),
+      queryGsc(accessToken, startDate, endDate, ["device"], [], 1000),
       canCompare ? queryGsc(accessToken, previousStart, previousEnd, [], filters, 1) : Promise.resolve([]),
       canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["query"], filters, 25000) : Promise.resolve([]),
       canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000) : Promise.resolve([]),
@@ -155,17 +157,13 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.impressions - a.impressions)
       .slice(0, 30);
 
-    const daily = rowsWithDimension(dailyRows).map((row) => {
-      const source = dailyRows.find((item) => item.keys?.[0] === row.dimension);
-      return {
-        date: row.dimension,
-        clicks: row.clicks,
-        impressions: row.impressions,
-        ctr: row.ctr,
-        position: row.position,
-        ...(source ? {} : {}),
-      };
-    }).sort((a, b) => a.date.localeCompare(b.date));
+    const daily = rowsWithDimension(dailyRows).map((row) => ({
+      date: row.dimension,
+      clicks: row.clicks,
+      impressions: row.impressions,
+      ctr: row.ctr,
+      position: row.position,
+    })).sort((a, b) => a.date.localeCompare(b.date));
 
     const rowLimit = 25000;
     const rowCoverage = {
@@ -191,6 +189,10 @@ export async function GET(request: NextRequest) {
       pages,
       countries: rowsWithDimension(countryRows),
       devices: rowsWithDimension(deviceRows),
+      filterOptions: {
+        countries: rowsWithDimension(availableCountryRows).map((row) => row.dimension),
+        devices: rowsWithDimension(availableDeviceRows).map((row) => row.dimension),
+      },
       searchAppearance: rowsWithDimension(appearanceRows),
       insights: { keywordOpportunities, pageOpportunities, decliningPages, cannibalizationCandidates },
       rowCoverage,
