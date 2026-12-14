@@ -118,10 +118,10 @@ function sendFirstPartyEvent(
   eventName: AnalyticsEventName,
   params: AnalyticsParams
 ) {
-  // This function is called only after persisted analytics consent is verified.
-  const storedVisitorId = window.localStorage.getItem(VISITOR_ID_KEY);
+  // This function is called only after session analytics consent is verified.
+  const storedVisitorId = window.sessionStorage.getItem(VISITOR_ID_KEY);
   const visitorId = storedVisitorId || createAnalyticsId();
-  if (!storedVisitorId) window.localStorage.setItem(VISITOR_ID_KEY, visitorId);
+  if (!storedVisitorId) window.sessionStorage.setItem(VISITOR_ID_KEY, visitorId);
 
   const now = Date.now();
   const storedSessionId = window.sessionStorage.getItem(SESSION_ID_KEY);
@@ -190,7 +190,7 @@ export function trackEvent(
 
   try {
     const consent = parseCookieConsent(
-      window.localStorage.getItem(COOKIE_CONSENT_KEY)
+      window.sessionStorage.getItem(COOKIE_CONSENT_KEY)
     );
     if (!consent?.analytics) return false;
 
