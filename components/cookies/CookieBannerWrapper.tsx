@@ -4,13 +4,9 @@ import CookieBanner from "./CookieBanner";
 export default async function CookieBannerWrapper() {
   const settings = await getSiteSettings();
 
-  const message =
-    settings?.cookieMessage?.trim() ||
-    "Optional analytics and advertising technologies stay off unless you accept them. You can reject optional cookies and change your choice later.";
-
   return (
     <CookieBanner
-      message={message}
+      message="We use analytics to understand how visitors use our website and improve it. Your choice lasts for this browser session."
       enabled={settings?.showCookieBanner === true}
     />
   );
