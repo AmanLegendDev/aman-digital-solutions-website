@@ -72,7 +72,7 @@ export default function NavbarClient({
     const syncConsent = () => {
       try {
         setOfferConsentReady(
-          Boolean(parseCookieConsent(window.localStorage.getItem(COOKIE_CONSENT_KEY)))
+          Boolean(parseCookieConsent(window.sessionStorage.getItem(COOKIE_CONSENT_KEY)))
         );
       } catch {
         setOfferConsentReady(false);
