@@ -137,12 +137,12 @@ export default function AnalyticsTracker() {
     const readConsent = () => {
       try {
         const savedConsent = parseCookieConsent(
-          window.localStorage.getItem(COOKIE_CONSENT_KEY)
+          window.sessionStorage.getItem(COOKIE_CONSENT_KEY)
         );
         setConsent(savedConsent);
 
         if (!savedConsent?.analytics) {
-          window.localStorage.removeItem("ads-analytics-visitor-id");
+          window.sessionStorage.removeItem("ads-analytics-visitor-id");
           window.sessionStorage.removeItem("ads-analytics-session-id");
           window.sessionStorage.removeItem("ads-analytics-session-activity");
         }
