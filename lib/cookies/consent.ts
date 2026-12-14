@@ -35,9 +35,8 @@ export function isCookieConsent(
 }
 
 /**
- * Safely parse consent from localStorage.
- * Old "accepted"/"rejected" values are intentionally invalidated
- * so visitors can make a fresh, granular choice.
+ * Safely parse consent from sessionStorage.
+ * Consent is intentionally limited to the current browser tab session.
  */
 export function parseCookieConsent(
   value: string | null
