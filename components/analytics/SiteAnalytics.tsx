@@ -65,7 +65,7 @@ function getGoogleAnalyticsScript(id: string) {
 function getMetaPixelScript(id: string) {
   return [
     "try {",
-    "var savedConsent = JSON.parse(window.localStorage.getItem('ads-cookie-consent') || 'null');",
+    "var savedConsent = JSON.parse(window.sessionStorage.getItem('ads-cookie-consent') || 'null');",
     "if (savedConsent && savedConsent.version === 1 && savedConsent.necessary === true && savedConsent.advertising === true) {",
     "if (!window.__ADS_META_PIXEL_INITIALIZED) {",
     "!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s);}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');",
@@ -93,7 +93,7 @@ export default function SiteAnalytics({
       try {
         setConsent(
           parseCookieConsent(
-            window.localStorage.getItem(COOKIE_CONSENT_KEY)
+            window.sessionStorage.getItem(COOKIE_CONSENT_KEY)
           )
         );
       } catch {
@@ -102,9 +102,6 @@ export default function SiteAnalytics({
     };
 
     readConsent();
-
-    // The event is only a notification. Saved, validated storage is the
-    // source of truth; never trust event.detail as proof of consent.
     window.addEventListener(COOKIE_CONSENT_CHANGE_EVENT, readConsent);
 
     return () => {
@@ -127,8 +124,6 @@ export default function SiteAnalytics({
       ad_personalization: consent.advertising ? "granted" : "denied",
     });
 
-    // Meta Pixel is controlled only by advertising consent. The global
-    // pixel may remain loaded after revocation, but must stop tracking.
     if (consent.advertising) {
       win.fbq?.("consent", "grant");
     } else {
