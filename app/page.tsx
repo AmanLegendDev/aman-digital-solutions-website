@@ -5,6 +5,7 @@ import { getWebPageSchema } from "@/lib/seo/schema";
 import Navbar from "@/components/agency/navbar/Navbar";
 import Hero from "@/components/agency/hero/Hero";
 import ServicesSection from "@/components/agency/services/ServicesSection";
+import ServicesMarquee from "@/components/agency/services/ServicesMarquee";
 import ProjectsSection from "@/components/agency/projects/ProjectsSection";
 import WhyUsSection from "@/components/agency/why-us/WhyUsSection";
 import PricingSection from "@/components/agency/pricing/PricingSection";
@@ -257,6 +258,8 @@ export default async function HomePage() {
 
       <main id="main-content">
         <Hero />
+
+        <ServicesMarquee />
 
         <WhyUsSection />
 
