@@ -144,7 +144,7 @@ export default function BillingCenter({ initialData }: Props) {
     startTransition(async () => {
       const result = await createInvoice({ ...form, items });
       if (!result.success || !result.invoice) { setError(result.error || "Unable to create invoice."); return; }
-      const invoice = result.invoice as Invoice;
+      const invoice = JSON.parse(JSON.stringify(result.invoice)) as Invoice;
       setInvoices(current => [invoice, ...current]);
       setPreview(invoice);
       setCreating(false);
@@ -159,7 +159,7 @@ export default function BillingCenter({ initialData }: Props) {
     startTransition(async () => {
       const result = await createBillingProfile(profileForm);
       if (!result.success) { setError(result.error || "Could not create profile."); return; }
-      setProfiles(current => [...current, result.profile as Profile].sort((a,b) => a.sortOrder - b.sortOrder));
+      setProfiles(current => [...current, JSON.parse(JSON.stringify(result.profile)) as Profile].sort((a,b) => a.sortOrder - b.sortOrder));
       setProfileForm({ name: "", provider: "", slug: "", category: "other", description: "", defaultAmount: "0", billingCycle: "monthly", variableAmount: false, currency: "INR" });
       setProfileFormOpen(false);
       setSuccess("Billing profile saved.");
