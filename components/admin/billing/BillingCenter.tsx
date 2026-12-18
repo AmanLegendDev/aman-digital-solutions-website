@@ -189,6 +189,14 @@ export default function BillingCenter({ initialData }: Props) {
     });
   }
 
+  function downloadPdf() {
+    if (!preview) return;
+    const previousTitle = document.title;
+    document.title = preview.invoiceNumber + "-" + preview.clientName.trim().replace(/[^a-z0-9]+/gi, "-");
+    window.print();
+    document.title = previousTitle;
+  }
+
   function voidInvoice(invoice: Invoice) {
     if (!window.confirm("Cancel " + invoice.invoiceNumber + "? This action will remain in the billing history.")) return;
     startTransition(async () => {
@@ -220,8 +228,8 @@ export default function BillingCenter({ initialData }: Props) {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Total documents" value={String(stats.total)} detail="All invoices and estimates" icon={ReceiptText}/>
-        <MetricCard label="Outstanding" value={money(stats.outstanding)} detail={stats.pending + " awaiting payment"} icon={CircleDollarSign}/>
-        <MetricCard label="Collected" value={money(stats.collected)} detail="Payments recorded" icon={Banknote}/>
+        <MetricCard label="Outstanding (INR)" value={money(stats.outstanding)} detail={stats.pending + " awaiting payment"} icon={CircleDollarSign}/>
+        <MetricCard label="Collected (INR)" value={money(stats.collected)} detail="Payments recorded" icon={Banknote}/>
         <MetricCard label="Overdue" value={String(stats.overdue)} detail="Past their due date" icon={Clock3} danger={stats.overdue > 0}/>
       </div>
 
@@ -340,7 +348,7 @@ export default function BillingCenter({ initialData }: Props) {
       )}
 
       {preview&&<div className="fixed inset-0 z-[100] flex flex-col bg-[#05070A]/95 backdrop-blur-md">
-        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0B0E12] px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><button type="button" aria-label="Close preview" onClick={()=>setPreview(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-white/65 hover:border-[#FFC400]/40 hover:text-[#FFC400]"><X size={17}/></button><div><p className="text-sm font-semibold text-white">{preview.invoiceNumber}</p><p className="text-[10px] text-white/35">{preview.clientName} · {preview.kind}</p></div></div><div className="flex flex-wrap items-center gap-2"><span className={"rounded-full border px-2.5 py-1 text-[10px] font-semibold "+statusClass(dueStatus)}>{statusLabel(dueStatus)}</span><button type="button" onClick={()=>window.print()} className={buttonPrimary}><Download size={15}/> Download PDF</button></div></div>
+        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0B0E12] px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><button type="button" aria-label="Close preview" onClick={()=>setPreview(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-white/65 hover:border-[#FFC400]/40 hover:text-[#FFC400]"><X size={17}/></button><div><p className="text-sm font-semibold text-white">{preview.invoiceNumber}</p><p className="text-[10px] text-white/35">{preview.clientName} · {preview.kind}</p></div></div><div className="flex flex-wrap items-center gap-2"><span className={"rounded-full border px-2.5 py-1 text-[10px] font-semibold "+statusClass(dueStatus)}>{statusLabel(dueStatus)}</span><button type="button" onClick={downloadPdf} className={buttonPrimary}><Download size={15}/> Download PDF</button></div></div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 sm:py-8"><article className="invoice-print-area mx-auto min-h-[297mm] w-full max-w-[210mm] rounded-sm bg-white p-6 text-slate-900 shadow-2xl sm:p-10">
           <div className="flex flex-col justify-between gap-6 border-b-2 border-[#10243A] pb-6 sm:flex-row sm:items-start">
             <div className="flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-xl bg-[#10243A] text-xl font-black tracking-tight text-[#FFC400]">ADS</div><div><h2 className="text-lg font-extrabold tracking-tight text-[#10243A]">AMAN DIGITAL SOLUTIONS</h2><p className="mt-1 text-[10px] font-medium uppercase tracking-[.18em] text-slate-500">Web development · Digital solutions</p><p className="mt-2 text-[10px] text-slate-500">Shimla, Himachal Pradesh, India</p><p className="text-[10px] text-slate-500">amandigitalsolutions.com</p></div></div>
