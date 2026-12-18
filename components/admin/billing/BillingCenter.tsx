@@ -9,7 +9,7 @@ import {
   ReceiptText, Search, Settings2, ShieldCheck, Trash2, X,
 } from "lucide-react";
 import {
-  cancelInvoice, createBillingProfile, createInvoice, updateInvoice, recordInvoicePayment,
+  cancelInvoice, createBillingProfile, createInvoice, updateInvoice, createInvoiceShareLink, recordInvoicePayment,
   toggleBillingProfile,
 } from "@/actions/billing.actions";
 import InvoiceNotesEditor from "./InvoiceNotesEditor";
@@ -68,6 +68,7 @@ export default function BillingCenter({ initialData }: Props) {
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [shareUrl, setShareUrl] = useState("");
   const [preview, setPreview] = useState<Invoice | null>(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -166,6 +167,24 @@ export default function BillingCenter({ initialData }: Props) {
     });
   }
 
+
+
+  function shareInvoice(invoice: Invoice) {
+    const shareWindow = window.open("about:blank", "_blank");
+    startTransition(async () => {
+      const result = await createInvoiceShareLink(invoice._id);
+      if (!result.success || !result.token) {
+        if (shareWindow) shareWindow.close();
+        setError(result.error || "Could not create a client share link.");
+        return;
+      }
+      const url = window.location.origin + "/bill/" + result.token;
+      setShareUrl(url);
+      const message = "Hello " + invoice.clientName + ", here is your " + invoice.kind + " " + invoice.invoiceNumber + ": " + url;
+      const whatsappUrl = "https://wa.me/?text=" + encodeURIComponent(message);
+      if (shareWindow) shareWindow.location.href = whatsappUrl;
+    });
+  }
 
   function editInvoice(invoice: Invoice) {
     if (invoice.status === "cancelled") { setError("Cancelled documents cannot be edited."); return; }
@@ -397,8 +416,8 @@ export default function BillingCenter({ initialData }: Props) {
       )}
 
       {preview&&<div className="fixed inset-0 z-[100] flex flex-col bg-[#05070A]/95 backdrop-blur-md">
-        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0B0E12] px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><button type="button" aria-label="Close preview" onClick={()=>setPreview(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-white/65 hover:border-[#FFC400]/40 hover:text-[#FFC400]"><X size={17}/></button><div><p className="text-sm font-semibold text-white">{preview.invoiceNumber}</p><p className="text-[10px] text-white/35">{preview.clientName} · {preview.kind}</p></div></div><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={()=>editInvoice(preview)} className={buttonSecondary}><FileText size={14}/> Edit bill</button><a target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("Hello "+preview.clientName+", here is your "+preview.kind+" "+preview.invoiceNumber+". Total: "+money(preview.total,preview.currency)+". Please contact Aman Digital Solutions if you need any clarification.")} className={buttonSecondary}>WhatsApp message</a><span className={"rounded-full border px-2.5 py-1 text-[10px] font-semibold "+statusClass(dueStatus)}>{statusLabel(dueStatus)}</span><button type="button" onClick={downloadPdf} className={buttonPrimary}><Download size={15}/> Download PDF</button></div></div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 sm:py-8"><article id="invoice-summary" className="invoice-print-area mx-auto min-h-[297mm] w-full max-w-[210mm] rounded-sm bg-white p-6 text-slate-900 shadow-2xl sm:p-10">
+        <div className="no-print flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0B0E12] px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><button type="button" aria-label="Close preview" onClick={()=>setPreview(null)} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 text-white/65 hover:border-[#FFC400]/40 hover:text-[#FFC400]"><X size={17}/></button><div><p className="text-sm font-semibold text-white">{preview.invoiceNumber}</p><p className="text-[10px] text-white/35">{preview.clientName} · {preview.kind}</p></div></div><div className="flex flex-wrap items-center gap-2"><button type="button" onClick={()=>editInvoice(preview)} className={buttonSecondary}><FileText size={14}/> Edit bill</button><button type="button" onClick={()=>shareInvoice(preview)} disabled={busy} className={buttonSecondary}>Share bill on WhatsApp</button><span className={"rounded-full border px-2.5 py-1 text-[10px] font-semibold "+statusClass(dueStatus)}>{statusLabel(dueStatus)}</span><button type="button" onClick={downloadPdf} className={buttonPrimary}><Download size={15}/> Download PDF</button></div></div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 sm:py-8">{shareUrl&&<div className="no-print mx-auto mb-3 flex max-w-[820px] flex-wrap items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-3 text-xs text-emerald-200"><span className="min-w-0 flex-1 break-all">{shareUrl}</span><button type="button" onClick={()=>navigator.clipboard.writeText(shareUrl)} className="rounded-lg bg-white/10 px-3 py-2 font-semibold">Copy link</button><button type="button" onClick={()=>setShareUrl("")} aria-label="Dismiss share link" className="p-2"><X size={14}/></button></div>}<article id="invoice-summary" className="invoice-print-area mx-auto min-h-[297mm] w-full max-w-[210mm] rounded-sm bg-white p-6 text-slate-900 shadow-2xl sm:p-10">
           <div className="flex flex-col justify-between gap-6 border-b-2 border-[#10243A] pb-6 sm:flex-row sm:items-start">
             <div className="flex items-center gap-3"><div className="grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1"><Image src="/logo.png" alt="Aman Digital Solutions" width={56} height={56} unoptimized className="h-full w-full object-contain"/></div><div><h2 className="text-lg font-extrabold tracking-tight text-[#10243A]">AMAN DIGITAL SOLUTIONS</h2><p className="mt-1 text-[10px] font-medium uppercase tracking-[.18em] text-slate-500">Web development · Digital solutions</p><p className="mt-2 text-[10px] text-slate-500">Shimla, Himachal Pradesh, India</p><p className="text-[10px] text-slate-500">amandigitalsolutions.com</p></div></div>
             <div className="sm:text-right"><p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#176B87]">{preview.kind==="estimate"?"ESTIMATE":"INVOICE"}</p><h1 className="mt-1 text-2xl font-black tracking-tight text-[#10243A]">{preview.invoiceNumber}</h1><p className="mt-2 text-xs text-slate-500">Issue date: <strong className="text-slate-800">{dateLabel(preview.issueDate)}</strong></p><p className="text-xs text-slate-500">Due date: <strong className="text-slate-800">{dateLabel(preview.dueDate)}</strong></p></div>
