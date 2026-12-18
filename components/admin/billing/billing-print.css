@@ -1,7 +1,4 @@
-@page {
-  size: A4;
-  margin: 12mm;
-}
+/* Billing preview: responsive on screen, predictable and readable when printed. */
 
 .invoice-notes-canvas {
   min-height: 112px;
@@ -12,106 +9,34 @@
   outline: none;
 }
 .invoice-notes-canvas p { margin: 6px 0; }
-.invoice-notes-canvas ul, .invoice-notes-canvas ol { padding-left: 22px; margin: 8px 0; }
+.invoice-notes-canvas ul,
+.invoice-notes-canvas ol { margin: 8px 0; padding-left: 22px; }
 .invoice-notes-canvas ul { list-style: disc; }
 .invoice-notes-canvas ol { list-style: decimal; }
-.invoice-notes-canvas blockquote { border-left: 3px solid #ffc400; padding-left: 12px; color: #aeb6c2; }
-
-@media print {
-  html, body { background: #fff !important; color: #111827 !important; height: auto !important; overflow: visible !important; }
-  body * { visibility: hidden !important; }
-  .invoice-print-area, .invoice-print-area * { visibility: visible !important; }
-  .fixed, .overflow-y-auto { overflow: visible !important; }
-  .invoice-print-area {
-    position: absolute !important;
-    inset: 0 auto auto 0 !important;
-    width: 100% !important;
-    min-height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    color: #111827 !important;
-    print-color-adjust: exact;
-    -webkit-print-color-adjust: exact;
-  }
-  .invoice-print-area .no-print { display: none !important; }
-  .invoice-print-area table { page-break-inside: auto; }
-  .invoice-print-area tr { page-break-inside: avoid; page-break-after: auto; }
-  .invoice-print-area .invoice-keep { break-inside: avoid; }
-  .invoice-print-area a { color: #176b87 !important; text-decoration: none !important; }
+.invoice-notes-canvas blockquote {
+  border-left: 3px solid #ffc400;
+  padding-left: 12px;
+  color: #aeb6c2;
 }
 
-
-/* Multi-page project documentation inside the invoice PDF. */
-.invoice-project-overview {
-  break-before: page;
-  page-break-before: always;
-  break-inside: auto;
-}
-.invoice-overview-content {
-  color: #334155;
-  overflow-wrap: anywhere;
-}
-.invoice-overview-content h1,
-.invoice-overview-content h2,
-.invoice-overview-content h3,
-.invoice-overview-content h4 {
-  margin: 1.4rem 0 .65rem;
-  color: #10243A;
-  font-weight: 800;
-  line-height: 1.25;
-  break-after: avoid;
-}
-.invoice-overview-content h1 { font-size: 22px; }
-.invoice-overview-content h2 { font-size: 17px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
-.invoice-overview-content h3,
-.invoice-overview-content h4 { font-size: 13px; }
-.invoice-overview-content p { margin: .55rem 0; }
-.invoice-overview-content ul,
-.invoice-overview-content ol { margin: .65rem 0; padding-left: 22px; }
-.invoice-overview-content ul { list-style: disc; }
-.invoice-overview-content ol { list-style: decimal; }
-.invoice-overview-content blockquote { margin: 1rem 0; padding: .7rem 1rem; border-left: 3px solid #176b87; background: #f1f5f9; }
-.invoice-overview-content table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 10px; }
-.invoice-overview-content th,
-.invoice-overview-content td { border: 1px solid #dbe3eb; padding: 7px; text-align: left; vertical-align: top; }
-.invoice-overview-content th { background: #edf3f7; color: #10243A; font-weight: 700; }
-.invoice-overview-content img { max-width: 100%; height: auto; border-radius: 8px; }
-@media print {
-  .invoice-print-area a[href^="#"] { color: #176b87 !important; text-decoration: underline !important; }
-  .invoice-project-overview { break-before: page !important; page-break-before: always !important; }
-  .invoice-print-area img { break-inside: avoid; page-break-inside: avoid; }
-}
-
-
-/* Responsive billing preview and cleaner phone-to-PDF output. */
 .invoice-print-area,
-.invoice-print-area * {
-  box-sizing: border-box;
-}
+.invoice-print-area * { box-sizing: border-box; }
 .invoice-print-area {
   width: 100%;
   max-width: 820px;
   margin-inline: auto;
   overflow-wrap: anywhere;
-  word-break: normal;
 }
 .invoice-print-area table {
   width: 100%;
   border-collapse: collapse;
 }
 .invoice-print-area td,
-.invoice-print-area th {
-  overflow-wrap: anywhere;
-  word-break: normal;
-}
+.invoice-print-area th { overflow-wrap: anywhere; }
 .invoice-overview-content {
   max-width: 100%;
+  color: #334155;
   overflow-wrap: anywhere;
-  word-break: normal;
 }
 .invoice-overview-content pre,
 .invoice-overview-content code {
@@ -129,289 +54,91 @@
   height: auto;
   object-fit: contain;
 }
-@media screen and (max-width: 640px) {
+.invoice-overview-content h1,
+.invoice-overview-content h2,
+.invoice-overview-content h3,
+.invoice-overview-content h4 {
+  margin: 1.2rem 0 .55rem;
+  color: #10243A;
+  font-weight: 800;
+  line-height: 1.3;
+  break-after: avoid-page;
+}
+.invoice-overview-content h1 { font-size: 22px; }
+.invoice-overview-content h2 {
+  font-size: 17px;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 6px;
+}
+.invoice-overview-content h3,
+.invoice-overview-content h4 { font-size: 14px; }
+.invoice-overview-content p { margin: .55rem 0; }
+.invoice-overview-content ul,
+.invoice-overview-content ol { margin: .65rem 0; padding-left: 22px; }
+.invoice-overview-content ul { list-style: disc; }
+.invoice-overview-content ol { list-style: decimal; }
+.invoice-overview-content blockquote {
+  margin: 1rem 0;
+  padding: .7rem 1rem;
+  border-left: 3px solid #176b87;
+  background: #f1f5f9;
+}
+.invoice-overview-content th,
+.invoice-overview-content td {
+  border: 1px solid #dbe3eb;
+  padding: 7px;
+  text-align: left;
+  vertical-align: top;
+}
+.invoice-overview-content th {
+  background: #edf3f7;
+  color: #10243A;
+  font-weight: 700;
+}
+.invoice-overview-content img { border-radius: 8px; }
+
+@media screen and (max-width: 639px) {
+  .invoice-mobile-line-slider { display: block !important; }
+  .invoice-desktop-line-table { display: none !important; }
   .invoice-print-area {
     padding: 18px !important;
     border-radius: 0 !important;
     box-shadow: none !important;
   }
-  .invoice-print-area table {
-    font-size: 11px;
-  }
+  .invoice-print-area table { font-size: 11px; }
   .invoice-print-area th,
-  .invoice-print-area td {
-    padding: 8px 6px !important;
-  }
-  .invoice-project-overview {
-    margin-top: 28px !important;
-    padding-top: 22px !important;
-  }
-  .invoice-overview-content {
-    font-size: 12px !important;
-    line-height: 1.7 !important;
-  }
-  .invoice-overview-content h1 { font-size: 21px; }
-  .invoice-overview-content h2 { font-size: 17px; }
-  .invoice-overview-content h3,
-  .invoice-overview-content h4 { font-size: 14px; }
-}
-@media print {
-  .invoice-print-area {
-    max-width: none !important;
-    width: 100% !important;
-    padding: 0 !important;
-    overflow: visible !important;
-  }
-  .invoice-print-area table,
-  .invoice-overview-content table {
-    display: table !important;
-    overflow: visible !important;
-    table-layout: fixed;
-  }
-  .invoice-print-area td,
-  .invoice-print-area th {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-  .invoice-overview-content {
-    font-size: 11pt;
-    line-height: 1.55;
-  }
-  .invoice-overview-content p,
-  .invoice-overview-content li {
-    orphans: 3;
-    widows: 3;
-  }
-  .invoice-project-overview h1,
-  .invoice-project-overview h2,
-  .invoice-project-overview h3,
-  .invoice-project-overview h4 {
-    break-after: avoid-page;
-    page-break-after: avoid;
-  }
-  .invoice-project-overview tr,
-  .invoice-project-overview img,
-  .invoice-keep {
-    break-inside: avoid-page;
-    page-break-inside: avoid;
-  }
-}
-
-
-/* Swipeable line-item cards on phones; full table stays available for desktop and PDF. */
-@media screen and (max-width: 639px) {
-  .invoice-mobile-line-slider { display: block !important; }
-  .invoice-desktop-line-table { display: none !important; }
+  .invoice-print-area td { padding: 8px 6px !important; }
+  .invoice-overview-content { font-size: 12px !important; line-height: 1.7 !important; }
 }
 @media screen and (min-width: 640px) {
   .invoice-mobile-line-slider { display: none !important; }
   .invoice-desktop-line-table { display: block !important; }
 }
-@media print {
-  .invoice-mobile-line-slider { display: none !important; }
-  .invoice-desktop-line-table { display: block !important; }
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
 }
 
-
-/* Isolated A4 print layout: detach the invoice from the fixed preview modal. */
 @media print {
-  @page {
-    size: A4 portrait;
-    margin: 10mm;
-  }
-
   html,
   body {
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    background: #fff !important;
-  }
-
-  /* The invoice preview lives inside a fixed, scrollable admin modal.
-     Return those wrappers to normal document flow before printing. */
-  .fixed {
-    position: static !important;
-    inset: auto !important;
-    display: block !important;
     width: auto !important;
     height: auto !important;
     min-height: 0 !important;
-    max-height: none !important;
-    overflow: visible !important;
-    transform: none !important;
-    background: transparent !important;
-    padding: 0 !important;
-  }
-
-  .overflow-y-auto,
-  .overflow-auto {
-    height: auto !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  body * {
-    visibility: hidden !important;
-  }
-
-  .invoice-print-area,
-  .invoice-print-area * {
-    visibility: visible !important;
-  }
-
-  .invoice-print-area {
-    position: relative !important;
-    inset: auto !important;
-    display: block !important;
-    width: 100% !important;
-    max-width: none !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: auto !important;
-    margin: 0 auto !important;
-    padding: 0 !important;
-    overflow: visible !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    background: #fff !important;
-    color: #111827 !important;
-    font-size: 10pt !important;
-    line-height: 1.45 !important;
-    break-inside: auto !important;
-    page-break-inside: auto !important;
-    print-color-adjust: exact !important;
-    -webkit-print-color-adjust: exact !important;
-  }
-
-  .invoice-print-area .no-print {
-    display: none !important;
-    visibility: hidden !important;
-  }
-
-  .invoice-print-area table {
-    display: table !important;
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    table-layout: fixed !important;
-    border-collapse: collapse !important;
-    overflow: visible !important;
-    font-size: 8.5pt !important;
-  }
-
-  .invoice-print-area thead {
-    display: table-header-group !important;
-  }
-
-  .invoice-print-area tr {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-area th,
-  .invoice-print-area td {
-    min-width: 0 !important;
-    padding: 6px 5px !important;
-    overflow-wrap: anywhere !important;
-    word-break: normal !important;
-    vertical-align: top !important;
-  }
-
-  .invoice-print-area img {
-    display: block !important;
-    max-width: 100% !important;
-    height: auto !important;
-    object-fit: contain !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-
-  .invoice-print-area .grid {
-    display: grid !important;
-    min-width: 0 !important;
-  }
-
-  .invoice-print-area .flex {
-    min-width: 0 !important;
-    flex-wrap: wrap !important;
-  }
-
-  .invoice-print-area a {
-    color: #176b87 !important;
-    text-decoration: none !important;
-    overflow-wrap: anywhere !important;
-  }
-
-  .invoice-project-overview {
-    break-before: page !important;
-    page-break-before: always !important;
-  }
-
-  .invoice-overview-content {
-    max-width: 100% !important;
-    overflow: visible !important;
-    font-size: 9.5pt !important;
-    line-height: 1.55 !important;
-  }
-
-  .invoice-overview-content table {
-    display: table !important;
-    width: 100% !important;
-    table-layout: fixed !important;
-  }
-
-  .invoice-overview-content img {
-    max-width: 100% !important;
-    height: auto !important;
-  }
-
-  .invoice-keep,
-  .invoice-print-area section,
-  .invoice-print-area header,
-  .invoice-print-area footer {
-    break-inside: avoid-page;
-    page-break-inside: avoid;
-  }
-
-  .invoice-mobile-line-slider {
-    display: none !important;
-  }
-
-  .invoice-desktop-line-table {
-    display: block !important;
-    overflow: visible !important;
-  }
-}
-
-
-/* Predictable pagination: keep the fixed preview out of admin-page flow. */
-@media print {
-  @page {
-    size: A4 portrait;
-    margin: 12mm;
-  }
-
-  html,
-  body {
-    width: 100% !important;
-    min-height: 0 !important;
-    height: auto !important;
     margin: 0 !important;
     padding: 0 !important;
     overflow: visible !important;
     background: #fff !important;
+    color: #111827 !important;
   }
 
-  /* Keep the preview overlay fixed so the hidden admin dashboard above it
-     cannot push the invoice several pages down. */
-  .fixed {
+  /* The preview overlay is fixed and therefore cannot leave the hidden
+     admin dashboard's height ahead of the invoice in the print document. */
+  body * { visibility: hidden !important; }
+  .fixed:has(.invoice-print-area) {
     position: fixed !important;
-    inset: 0 !important;
+    inset: 0 auto auto 0 !important;
     display: block !important;
     width: 100% !important;
     height: auto !important;
@@ -424,14 +151,18 @@
     background: #fff !important;
     backdrop-filter: none !important;
   }
-
-  .no-print {
+  .fixed:has(.invoice-print-area),
+  .fixed:has(.invoice-print-area) * {
+    visibility: visible !important;
+  }
+  .fixed:has(.invoice-print-area) > .no-print,
+  .fixed:has(.invoice-print-area) .no-print {
     display: none !important;
     visibility: hidden !important;
   }
 
-  .overflow-y-auto,
-  .overflow-auto {
+  .fixed:has(.invoice-print-area) .overflow-y-auto,
+  .fixed:has(.invoice-print-area) .overflow-auto {
     display: block !important;
     width: 100% !important;
     height: auto !important;
@@ -442,18 +173,8 @@
     overflow: visible !important;
   }
 
-  body * {
-    visibility: hidden !important;
-  }
-
-  .invoice-print-area,
-  .invoice-print-area * {
-    visibility: visible !important;
-  }
-
   .invoice-print-area {
     position: relative !important;
-    inset: auto !important;
     display: block !important;
     width: 100% !important;
     max-width: none !important;
@@ -468,96 +189,108 @@
     box-shadow: none !important;
     background: #fff !important;
     color: #111827 !important;
-    font-size: 9.5pt !important;
-    line-height: 1.45 !important;
+    font-size: 10.5pt !important;
+    line-height: 1.5 !important;
     break-inside: auto !important;
     page-break-inside: auto !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
+  .invoice-print-area .invoice-mobile-line-slider { display: none !important; }
+  .invoice-print-area .invoice-desktop-line-table {
+    display: block !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
   .invoice-print-area table {
     display: table !important;
     width: 100% !important;
-    max-width: 100% !important;
     min-width: 0 !important;
+    max-width: 100% !important;
     table-layout: fixed !important;
     border-collapse: collapse !important;
-    font-size: 8pt !important;
+    font-size: 9pt !important;
   }
-
-  .invoice-print-area thead {
-    display: table-header-group !important;
-  }
-
+  .invoice-print-area thead { display: table-header-group !important; }
   .invoice-print-area tr {
-    break-inside: avoid !important;
+    break-inside: avoid-page !important;
     page-break-inside: avoid !important;
   }
-
   .invoice-print-area th,
   .invoice-print-area td {
     min-width: 0 !important;
-    padding: 5px 4px !important;
+    padding: 8px 7px !important;
     overflow-wrap: anywhere !important;
     vertical-align: top !important;
   }
-
   .invoice-print-area img {
     display: block !important;
     max-width: 100% !important;
     height: auto !important;
     object-fit: contain !important;
-    break-inside: avoid !important;
+    break-inside: avoid-page !important;
     page-break-inside: avoid !important;
   }
-
-  /* Do not keep large sections together: let content flow naturally
-     and split across A4 pages instead of creating mostly blank pages. */
   .invoice-print-area section,
   .invoice-print-area header,
   .invoice-print-area footer,
-  .invoice-keep {
+  .invoice-print-area .invoice-keep {
     break-inside: auto !important;
     page-break-inside: auto !important;
   }
-
-  .invoice-project-overview {
-    break-before: page !important;
-    page-break-before: always !important;
+  .invoice-print-area .invoice-keep {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
   }
-
-  .invoice-project-overview h1,
-  .invoice-project-overview h2,
-  .invoice-project-overview h3,
-  .invoice-project-overview h4 {
-    break-after: avoid !important;
-    page-break-after: avoid !important;
+  .invoice-print-area .grid {
+    min-width: 0 !important;
   }
-
-  .invoice-overview-content {
-    max-width: 100% !important;
-    overflow: visible !important;
-    font-size: 9pt !important;
-    line-height: 1.5 !important;
+  .invoice-print-area .flex {
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
   }
-
-  .invoice-overview-content table {
-    display: table !important;
-    width: 100% !important;
-    table-layout: fixed !important;
-  }
-
-  .invoice-mobile-line-slider {
-    display: none !important;
-  }
-
-  .invoice-desktop-line-table {
-    display: block !important;
-    overflow: visible !important;
-  }
-
   .invoice-print-area a {
     color: #176b87 !important;
     text-decoration: none !important;
     overflow-wrap: anywhere !important;
+  }
+
+  /* Project overview continues naturally; it must not force a blank page. */
+  .invoice-project-overview {
+    break-before: auto !important;
+    page-break-before: auto !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+    margin-top: 28px !important;
+    padding-top: 20px !important;
+  }
+  .invoice-overview-content {
+    max-width: 100% !important;
+    overflow: visible !important;
+    font-size: 10pt !important;
+    line-height: 1.55 !important;
+  }
+  .invoice-overview-content p,
+  .invoice-overview-content li {
+    orphans: 3;
+    widows: 3;
+  }
+  .invoice-overview-content h1,
+  .invoice-overview-content h2,
+  .invoice-overview-content h3,
+  .invoice-overview-content h4 {
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
+  }
+  .invoice-overview-content table {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    font-size: 8.5pt !important;
+  }
+  .invoice-overview-content img {
+    max-width: 100% !important;
+    height: auto !important;
   }
 }
