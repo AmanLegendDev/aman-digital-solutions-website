@@ -1,5 +1,7 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
+
 import { getServerSession } from "next-auth";
 import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
@@ -232,6 +234,21 @@ export async function updateInvoice(id: string, input: Record<string, any>) {
   });
   try { await invoice.save(); revalidatePath(BILLING_PATH); return { success: true, invoice: serialize(invoice.toObject()) }; }
   catch (error) { console.error("BILLING_INVOICE_UPDATE_ERROR", error); return { success: false, error: "Unable to update this document." }; }
+}
+
+
+export async function createInvoiceShareLink(id: string) {
+  await assertAdmin();
+  if (!Types.ObjectId.isValid(id)) return { success: false, error: "Invalid document." };
+  await connectDB();
+  const invoice = await Invoice.findById(id).select("+shareToken");
+  if (!invoice || invoice.status === "cancelled") return { success: false, error: "This document cannot be shared." };
+  if (!invoice.shareToken) {
+    invoice.shareToken = randomBytes(32).toString("hex");
+    await invoice.save();
+  }
+  revalidatePath(BILLING_PATH);
+  return { success: true, token: invoice.shareToken };
 }
 
 export async function recordInvoicePayment(id: string, input: Record<string, unknown>) {
