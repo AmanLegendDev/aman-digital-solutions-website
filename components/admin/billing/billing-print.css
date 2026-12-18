@@ -43,3 +43,45 @@
   .invoice-print-area .invoice-keep { break-inside: avoid; }
   .invoice-print-area a { color: #176b87 !important; text-decoration: none !important; }
 }
+
+
+/* Multi-page project documentation inside the invoice PDF. */
+.invoice-project-overview {
+  break-before: page;
+  page-break-before: always;
+  break-inside: auto;
+}
+.invoice-overview-content {
+  color: #334155;
+  overflow-wrap: anywhere;
+}
+.invoice-overview-content h1,
+.invoice-overview-content h2,
+.invoice-overview-content h3,
+.invoice-overview-content h4 {
+  margin: 1.4rem 0 .65rem;
+  color: #10243A;
+  font-weight: 800;
+  line-height: 1.25;
+  break-after: avoid;
+}
+.invoice-overview-content h1 { font-size: 22px; }
+.invoice-overview-content h2 { font-size: 17px; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+.invoice-overview-content h3,
+.invoice-overview-content h4 { font-size: 13px; }
+.invoice-overview-content p { margin: .55rem 0; }
+.invoice-overview-content ul,
+.invoice-overview-content ol { margin: .65rem 0; padding-left: 22px; }
+.invoice-overview-content ul { list-style: disc; }
+.invoice-overview-content ol { list-style: decimal; }
+.invoice-overview-content blockquote { margin: 1rem 0; padding: .7rem 1rem; border-left: 3px solid #176b87; background: #f1f5f9; }
+.invoice-overview-content table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 10px; }
+.invoice-overview-content th,
+.invoice-overview-content td { border: 1px solid #dbe3eb; padding: 7px; text-align: left; vertical-align: top; }
+.invoice-overview-content th { background: #edf3f7; color: #10243A; font-weight: 700; }
+.invoice-overview-content img { max-width: 100%; height: auto; border-radius: 8px; }
+@media print {
+  .invoice-print-area a[href^="#"] { color: #176b87 !important; text-decoration: underline !important; }
+  .invoice-project-overview { break-before: page !important; page-break-before: always !important; }
+  .invoice-print-area img { break-inside: avoid; page-break-inside: avoid; }
+}
