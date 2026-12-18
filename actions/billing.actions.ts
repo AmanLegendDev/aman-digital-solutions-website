@@ -182,6 +182,58 @@ export async function createInvoice(input: Record<string, any>) {
   }
 }
 
+
+export async function updateInvoice(id: string, input: Record<string, any>) {
+  await assertAdmin();
+  if (!Types.ObjectId.isValid(id)) return { success: false, error: "Invalid invoice." };
+  await connectDB();
+  const invoice = await Invoice.findById(id);
+  if (!invoice) return { success: false, error: "Document not found." };
+  if (invoice.status === "cancelled") return { success: false, error: "Cancelled documents cannot be edited." };
+  const clientName = typeof input.clientName === "string" ? input.clientName.trim() : "";
+  const rawItems = Array.isArray(input.items) ? input.items : [];
+  if (!clientName || clientName.length > 120 || !rawItems.length || rawItems.length > 60) return { success: false, error: "Enter a client name and 1–60 bill items." };
+  const items = [];
+  for (const raw of rawItems) {
+    const description = typeof raw.description === "string" ? raw.description.trim() : "";
+    const quantity = Number(raw.quantity), unitPrice = Number(raw.unitPrice);
+    if (!description || description.length > 500 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000 || !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 100000000) return { success: false, error: "One or more bill items are invalid." };
+    items.push({ description, ...(Types.ObjectId.isValid(String(raw.profileId || "")) ? { profileId: new Types.ObjectId(String(raw.profileId)) } : {}), category: typeof raw.category === "string" ? raw.category.slice(0,80) : "", quantity, unitPrice: roundMoney(unitPrice), amount: roundMoney(quantity * unitPrice), billingPeriod: typeof raw.billingPeriod === "string" ? raw.billingPeriod.slice(0,120) : "" });
+  }
+  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.amount, 0));
+  const discount = roundMoney(Number(input.discount || 0)), taxRate = Number(input.taxRate || 0);
+  if (!Number.isFinite(discount) || discount < 0 || discount > subtotal || !Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) return { success: false, error: "Check discount and tax values." };
+  const taxAmount = roundMoney(Math.max(0, subtotal - discount) * taxRate / 100);
+  const total = roundMoney(Math.max(0, subtotal - discount) + taxAmount);
+  if (total < Number(invoice.amountPaid || 0)) return { success: false, error: "The revised total cannot be lower than payments already recorded." };
+  const proofImages = Array.isArray(input.proofImages) ? input.proofImages.slice(0,8).flatMap((image: any) => {
+    if (!image || typeof image.url !== "string") return [];
+    try { const parsed = new URL(image.url); if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return []; return [{ url: parsed.toString(), ...(typeof image.publicId === "string" ? { publicId: image.publicId.slice(0,255) } : {}) }]; } catch { return []; }
+  }) : [];
+  const notesRaw = typeof input.notesHtml === "string" ? input.notesHtml.slice(0,12000) : "";
+  const overviewRaw = typeof input.overviewHtml === "string" ? input.overviewHtml.slice(0,30000) : "";
+  invoice.set({
+    clientName, companyName: typeof input.companyName === "string" ? input.companyName.trim().slice(0,160) : "",
+    email: typeof input.email === "string" ? input.email.trim().toLowerCase().slice(0,180) : "",
+    phone: typeof input.phone === "string" ? input.phone.trim().slice(0,40) : "",
+    address: typeof input.address === "string" ? input.address.trim().slice(0,500) : "",
+    projectName: typeof input.projectName === "string" ? input.projectName.trim().slice(0,180) : "",
+    projectUrl: typeof input.projectUrl === "string" ? input.projectUrl.trim().slice(0,500) : "",
+    issueDate: validDate(input.issueDate) || invoice.issueDate, dueDate: validDate(input.dueDate),
+    billingPeriodStart: validDate(input.billingPeriodStart), billingPeriodEnd: validDate(input.billingPeriodEnd),
+    currency: input.currency === "USD" ? "USD" : "INR", items, subtotal, discount, taxRate,
+    taxLabel: typeof input.taxLabel === "string" && input.taxLabel.trim() ? input.taxLabel.trim().slice(0,50) : "Tax",
+    taxAmount, total, balanceDue: roundMoney(total - Number(invoice.amountPaid || 0)),
+    status: Number(invoice.amountPaid || 0) > 0 ? (total <= Number(invoice.amountPaid) ? "paid" : "partially-paid") : invoice.status,
+    notesHtml: notesRaw ? sanitizeBlogContent(notesRaw).html : "",
+    overviewHtml: overviewRaw ? sanitizeBlogContent(overviewRaw).html : "",
+    proofImages, terms: typeof input.terms === "string" ? input.terms.trim().slice(0,3000) : "",
+    internalNotes: typeof input.internalNotes === "string" ? input.internalNotes.trim().slice(0,3000) : "",
+  });
+  try { await invoice.save(); revalidatePath(BILLING_PATH); return { success: true, invoice: serialize(invoice.toObject()) }; }
+  catch (error) { console.error("BILLING_INVOICE_UPDATE_ERROR", error); return { success: false, error: "Unable to update this document." }; }
+}
+
 export async function recordInvoicePayment(id: string, input: Record<string, unknown>) {
   await assertAdmin();
   if (!Types.ObjectId.isValid(id)) return { success: false, error: "Invalid invoice." };
