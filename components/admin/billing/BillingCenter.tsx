@@ -1,11 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowDownToLine, ArrowLeft, ArrowUpRight, BadgeCheck, Banknote, CalendarDays,
-  Check, ChevronDown, CircleDollarSign, Clock3, CreditCard, Download, Eye,
-  FilePlus2, FileText, Filter, Layers3, Mail, MoreHorizontal, Plus, Printer,
+  ArrowLeft, ArrowUpRight, BadgeCheck, Banknote, Check, CircleDollarSign,
+  Clock3, CreditCard, Download, Eye, FilePlus2, FileText, Layers3, Plus,
   ReceiptText, Search, Settings2, ShieldCheck, Trash2, X,
 } from "lucide-react";
 import {
@@ -71,6 +70,12 @@ export default function BillingCenter({ initialData }: Props) {
   const [success, setSuccess] = useState("");
   const [paymentFor, setPaymentFor] = useState<Invoice | null>(null);
   const [profileFormOpen, setProfileFormOpen] = useState(false);
+
+  useEffect(() => {
+    setProfiles(initialData.profiles);
+    setInvoices(initialData.invoices);
+    setStats(initialData.stats);
+  }, [initialData]);
 
   const [form, setForm] = useState({
     kind: "invoice", clientName: "", companyName: "", email: "", phone: "", address: "",
@@ -195,7 +200,6 @@ export default function BillingCenter({ initialData }: Props) {
     });
   }
 
-  const currency = preview?.currency || (form.currency as "INR" | "USD");
   const dueStatus = preview?.displayStatus || preview?.status || "pending";
 
   return (
