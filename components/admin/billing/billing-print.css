@@ -294,3 +294,12 @@
     height: auto !important;
   }
 }
+
+/* Client delivery PDF: print the invoice summary only. The complete project
+   documentation remains available on the secure, tokenised client bill page. */
+@media print {
+  .invoice-project-overview {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
