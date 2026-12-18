@@ -4,7 +4,7 @@ export type InvoiceStatus = "pending" | "partially-paid" | "paid" | "cancelled";
 export type InvoiceKind = "invoice" | "estimate";
 
 export interface IInvoiceLineItem {
-  description: string; profileId?: Types.ObjectId; category?: string;
+  serviceName?: string; description: string; profileId?: Types.ObjectId; category?: string;
   quantity: number; unitPrice: number; amount: number; billingPeriod?: string;
 }
 export interface IInvoicePayment {
@@ -21,6 +21,7 @@ export interface IInvoice extends Document {
 }
 
 const LineItemSchema = new Schema<IInvoiceLineItem>({
+  serviceName: { type: String, trim: true, maxlength: 160 },
   description: { type: String, required: true, trim: true, maxlength: 500 },
   profileId: { type: Schema.Types.ObjectId, ref: "BillingProfile" },
   category: { type: String, trim: true, maxlength: 80 },
