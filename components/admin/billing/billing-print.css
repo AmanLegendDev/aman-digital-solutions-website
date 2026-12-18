@@ -196,3 +196,18 @@
     page-break-inside: avoid;
   }
 }
+
+
+/* Swipeable line-item cards on phones; full table stays available for desktop and PDF. */
+@media screen and (max-width: 639px) {
+  .invoice-mobile-line-slider { display: block !important; }
+  .invoice-desktop-line-table { display: none !important; }
+}
+@media screen and (min-width: 640px) {
+  .invoice-mobile-line-slider { display: none !important; }
+  .invoice-desktop-line-table { display: block !important; }
+}
+@media print {
+  .invoice-mobile-line-slider { display: none !important; }
+  .invoice-desktop-line-table { display: block !important; }
+}
