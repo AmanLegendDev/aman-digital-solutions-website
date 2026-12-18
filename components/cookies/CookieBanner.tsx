@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Cookie } from "lucide-react";
 
 import {
@@ -20,6 +21,8 @@ export default function CookieBanner({
   message,
   enabled,
 }: CookieBannerProps) {
+  const pathname = usePathname();
+  const isClientBillPage = pathname.startsWith("/bill/");
   const [visible, setVisible] = useState(false);
   // Optional categories intentionally start unchecked for a first-time visitor.
   const [analytics, setAnalytics] = useState(false);
@@ -134,7 +137,7 @@ export default function CookieBanner({
     }
   };
 
-  if (!enabled || !visible) return null;
+  if (!enabled || !visible || isClientBillPage) return null;
 
   return (
     <div className="fixed inset-0 z-[9999] flex items-end justify-center bg-black/65 p-2 backdrop-blur-sm sm:items-center sm:p-6">
