@@ -22,10 +22,11 @@ function validDate(value: unknown): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 const defaultProfiles = [
-  { name: "Hostinger KVM 2 VPS", slug: "hostinger-kvm-2", provider: "Hostinger", category: "hosting", description: "VPS hosting and application infrastructure.", defaultAmount: 2476.82, billingCycle: "monthly", variableAmount: false, sortOrder: 1 },
+  { name: "Hostinger KVM 2 VPS", slug: "hostinger-kvm-2", provider: "Hostinger", category: "hosting", description: "Regular monthly renewal estimate including the currently displayed tax. Adjust the rate for first-month promotions or the final provider checkout.", defaultAmount: 2476.82, billingCycle: "monthly", variableAmount: false, sortOrder: 1 },
   { name: "Bunny.net Storage & CDN", slug: "bunny-storage-cdn", provider: "Bunny.net", category: "storage", description: "Media storage and CDN delivery. Enter actual usage for each billing period.", defaultAmount: 0, billingCycle: "usage-based", variableAmount: true, sortOrder: 2 },
   { name: "MongoDB Atlas — Mechanic Near You", slug: "mongodb-mechanic-near-you", provider: "MongoDB Atlas", category: "database", description: "Mechanic Near You database. Verify current plan and usage before billing.", defaultAmount: 0, billingCycle: "monthly", variableAmount: true, sortOrder: 3 },
   { name: "MongoDB Atlas — Mobile Car Services", slug: "mongodb-mobile-car-services", provider: "MongoDB Atlas", category: "database", description: "Mobile Car Services database. Verify current plan and usage before billing.", defaultAmount: 0, billingCycle: "monthly", variableAmount: true, sortOrder: 4 },
+  { name: "ADS Website Maintenance & Management", slug: "ads-website-maintenance", provider: "Aman Digital Solutions", category: "maintenance", description: "Monthly technical management and routine maintenance for existing websites. New features and major development are excluded.", defaultAmount: 1500, billingCycle: "monthly", variableAmount: false, sortOrder: 5 },
 ] as const;
 
 async function ensureDefaultProfiles() {
