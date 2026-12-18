@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function BillingPage() {
   const data = await getBillingCenterData();
-  return <BillingCenter initialData={data} />;
+  return <BillingCenter initialData={JSON.parse(JSON.stringify(data))} />;
 }
