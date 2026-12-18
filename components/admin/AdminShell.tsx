@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import {
   ArrowUpRight, BarChart3, Search, BookOpen, BriefcaseBusiness, CalendarCheck, ChevronRight,
   CircleHelp, GalleryHorizontal, LayoutDashboard, LogOut, MapPin, Menu,
-  MessageSquare, MessageSquareQuote, Settings2, Tags, Wallet, Wrench, X,
+  MessageSquare, MessageSquareQuote, ReceiptText, Settings2, Tags, Wallet, Wrench, X,
 } from "lucide-react";
 
 const groups = [
@@ -18,6 +18,9 @@ const groups = [
     { href: "/admin/search-console", label: "Search Console", icon: Search },
     { href: "/admin/bookings", label: "Project bookings", icon: CalendarCheck },
     { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
+  ]},
+  { label: "Business", links: [
+    { href: "/admin/billing", label: "Billing & Invoices", icon: ReceiptText },
   ]},
   { label: "Website CMS", links: [
     { href: "/admin/services", label: "Services", icon: Wrench },

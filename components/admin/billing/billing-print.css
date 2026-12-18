@@ -1,0 +1,44 @@
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+.invoice-notes-canvas {
+  min-height: 112px;
+  padding: 14px 16px;
+  color: #e5e7eb;
+  font-size: 13px;
+  line-height: 1.65;
+  outline: none;
+}
+.invoice-notes-canvas p { margin: 6px 0; }
+.invoice-notes-canvas ul, .invoice-notes-canvas ol { padding-left: 22px; margin: 8px 0; }
+.invoice-notes-canvas ul { list-style: disc; }
+.invoice-notes-canvas ol { list-style: decimal; }
+.invoice-notes-canvas blockquote { border-left: 3px solid #ffc400; padding-left: 12px; color: #aeb6c2; }
+
+@media print {
+  html, body { background: #fff !important; color: #111827 !important; }
+  body * { visibility: hidden !important; }
+  .invoice-print-area, .invoice-print-area * { visibility: visible !important; }
+  .invoice-print-area {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    min-height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111827 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .invoice-print-area .no-print { display: none !important; }
+  .invoice-print-area table { page-break-inside: auto; }
+  .invoice-print-area tr { page-break-inside: avoid; page-break-after: auto; }
+  .invoice-print-area .invoice-keep { break-inside: avoid; }
+  .invoice-print-area a { color: #176b87 !important; text-decoration: none !important; }
+}
