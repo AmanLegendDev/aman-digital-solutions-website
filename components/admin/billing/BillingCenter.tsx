@@ -34,7 +34,7 @@ type Invoice = {
 type Stats = { total: number; pending: number; overdue: number; paid: number; collected: number; outstanding: number };
 type Props = { initialData: { profiles: Profile[]; invoices: Invoice[]; stats: Stats } };
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
 const emptyItem = (): Item => ({ description: "", profileId: "", category: "other", quantity: 1, unitPrice: 0, billingPeriod: "" });
 const money = (value: number, currency: "INR" | "USD" = "INR") => new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value || 0));
 const dateLabel = (value?: string) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
