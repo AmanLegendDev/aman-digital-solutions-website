@@ -45,7 +45,7 @@ export async function getBillingCenterData() {
   await ensureDefaultProfiles();
   const [profiles, invoices] = await Promise.all([
     BillingProfile.find({}).sort({ active: -1, sortOrder: 1, name: 1 }).lean(),
-    Invoice.find({}).sort({ createdAt: -1 }).limit(250).lean(),
+    Invoice.find({}).sort({ createdAt: -1 }).lean(),
   ]);
   const now = new Date();
   const normalizedInvoices = invoices.map((invoice: any) => {
