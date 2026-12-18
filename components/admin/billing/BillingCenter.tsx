@@ -20,7 +20,7 @@ type Profile = {
   description: string; defaultAmount: number; currency: "INR" | "USD";
   billingCycle: string; variableAmount: boolean; active: boolean; sortOrder: number;
 };
-type Item = { description: string; profileId: string; category: string; quantity: number; unitPrice: number; billingPeriod: string };
+type Item = { description: string; profileId: string; category: string; quantity: number; unitPrice: number; amount?: number; billingPeriod: string };
 type Payment = { amount: number; paidAt: string; method: string; reference?: string; note?: string };
 type Invoice = {
   _id: string; invoiceNumber: string; kind: "invoice" | "estimate"; clientName: string;
