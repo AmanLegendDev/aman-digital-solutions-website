@@ -143,6 +143,16 @@ export async function createInvoice(input: Record<string, any>) {
   const invoiceNumber = prefix + "-" + issueDate.getFullYear() + "-" + String(sequence?.sequence ?? 1).padStart(5, "0");
   const notesRaw = typeof input.notesHtml === "string" ? input.notesHtml.slice(0, 12000) : "";
   const notesHtml = notesRaw ? sanitizeBlogContent(notesRaw).html : "";
+  const overviewRaw = typeof input.overviewHtml === "string" ? input.overviewHtml.slice(0, 30000) : "";
+  const overviewHtml = overviewRaw ? sanitizeBlogContent(overviewRaw).html : "";
+  const proofImages = Array.isArray(input.proofImages) ? input.proofImages.slice(0, 8).flatMap((image: any) => {
+    if (!image || typeof image.url !== "string") return [];
+    try {
+      const parsed = new URL(image.url);
+      if (parsed.protocol !== "https:" || parsed.hostname !== "res.cloudinary.com") return [];
+      return [{ url: parsed.toString(), ...(typeof image.publicId === "string" ? { publicId: image.publicId.slice(0, 255) } : {}) }];
+    } catch { return []; }
+  }) : [];
 
   try {
     const invoice = await Invoice.create({
@@ -159,7 +169,7 @@ export async function createInvoice(input: Record<string, any>) {
       items, subtotal, discount, taxRate,
       taxLabel: typeof input.taxLabel === "string" && input.taxLabel.trim() ? input.taxLabel.trim().slice(0, 50) : "Tax",
       taxAmount, total, amountPaid: 0, balanceDue: total, status: "pending",
-      notesHtml,
+      notesHtml, overviewHtml, proofImages,
       terms: typeof input.terms === "string" ? input.terms.trim().slice(0, 3000) : "",
       internalNotes: typeof input.internalNotes === "string" ? input.internalNotes.trim().slice(0, 3000) : "",
       payments: [],
