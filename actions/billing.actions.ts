@@ -121,6 +121,7 @@ export async function createInvoice(input: Record<string, any>) {
       return { success: false, error: "One or more bill items are invalid." };
     }
     items.push({
+      serviceName: typeof raw.serviceName === "string" ? raw.serviceName.trim().slice(0, 160) : "",
       description,
       ...(Types.ObjectId.isValid(String(raw.profileId || "")) ? { profileId: new Types.ObjectId(String(raw.profileId)) } : {}),
       category: typeof raw.category === "string" ? raw.category.slice(0, 80) : "",
@@ -200,7 +201,7 @@ export async function updateInvoice(id: string, input: Record<string, any>) {
     const description = typeof raw.description === "string" ? raw.description.trim() : "";
     const quantity = Number(raw.quantity), unitPrice = Number(raw.unitPrice);
     if (!description || description.length > 500 || !Number.isFinite(quantity) || quantity <= 0 || quantity > 100000 || !Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 100000000) return { success: false, error: "One or more bill items are invalid." };
-    items.push({ description, ...(Types.ObjectId.isValid(String(raw.profileId || "")) ? { profileId: new Types.ObjectId(String(raw.profileId)) } : {}), category: typeof raw.category === "string" ? raw.category.slice(0,80) : "", quantity, unitPrice: roundMoney(unitPrice), amount: roundMoney(quantity * unitPrice), billingPeriod: typeof raw.billingPeriod === "string" ? raw.billingPeriod.slice(0,120) : "" });
+    items.push({ serviceName: typeof raw.serviceName === "string" ? raw.serviceName.trim().slice(0,160) : "", description, ...(Types.ObjectId.isValid(String(raw.profileId || "")) ? { profileId: new Types.ObjectId(String(raw.profileId)) } : {}), category: typeof raw.category === "string" ? raw.category.slice(0,80) : "", quantity, unitPrice: roundMoney(unitPrice), amount: roundMoney(quantity * unitPrice), billingPeriod: typeof raw.billingPeriod === "string" ? raw.billingPeriod.slice(0,120) : "" });
   }
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.amount, 0));
   const discount = roundMoney(Number(input.discount || 0)), taxRate = Number(input.taxRate || 0);
