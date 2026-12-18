@@ -387,3 +387,177 @@
     overflow: visible !important;
   }
 }
+
+
+/* Predictable pagination: keep the fixed preview out of admin-page flow. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  /* Keep the preview overlay fixed so the hidden admin dashboard above it
+     cannot push the invoice several pages down. */
+  .fixed {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .overflow-y-auto,
+  .overflow-auto {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .invoice-print-area,
+  .invoice-print-area * {
+    visibility: visible !important;
+  }
+
+  .invoice-print-area {
+    position: relative !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    color: #111827 !important;
+    font-size: 9.5pt !important;
+    line-height: 1.45 !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .invoice-print-area table {
+    display: table !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    font-size: 8pt !important;
+  }
+
+  .invoice-print-area thead {
+    display: table-header-group !important;
+  }
+
+  .invoice-print-area tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .invoice-print-area th,
+  .invoice-print-area td {
+    min-width: 0 !important;
+    padding: 5px 4px !important;
+    overflow-wrap: anywhere !important;
+    vertical-align: top !important;
+  }
+
+  .invoice-print-area img {
+    display: block !important;
+    max-width: 100% !important;
+    height: auto !important;
+    object-fit: contain !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Do not keep large sections together: let content flow naturally
+     and split across A4 pages instead of creating mostly blank pages. */
+  .invoice-print-area section,
+  .invoice-print-area header,
+  .invoice-print-area footer,
+  .invoice-keep {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .invoice-project-overview {
+    break-before: page !important;
+    page-break-before: always !important;
+  }
+
+  .invoice-project-overview h1,
+  .invoice-project-overview h2,
+  .invoice-project-overview h3,
+  .invoice-project-overview h4 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
+  }
+
+  .invoice-overview-content {
+    max-width: 100% !important;
+    overflow: visible !important;
+    font-size: 9pt !important;
+    line-height: 1.5 !important;
+  }
+
+  .invoice-overview-content table {
+    display: table !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  .invoice-mobile-line-slider {
+    display: none !important;
+  }
+
+  .invoice-desktop-line-table {
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  .invoice-print-area a {
+    color: #176b87 !important;
+    text-decoration: none !important;
+    overflow-wrap: anywhere !important;
+  }
+}
