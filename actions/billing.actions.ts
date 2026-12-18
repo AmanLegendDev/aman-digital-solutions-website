@@ -49,18 +49,18 @@ export async function getBillingCenterData() {
   ]);
   const now = new Date();
   const normalizedInvoices = invoices.map((invoice: any) => {
-    const overdue = invoice.status !== "paid" && invoice.status !== "cancelled" &&
+    const overdue = invoice.kind === "invoice" && invoice.status !== "paid" && invoice.status !== "cancelled" &&
       invoice.dueDate && new Date(invoice.dueDate) < now && Number(invoice.balanceDue || 0) > 0;
     return { ...invoice, displayStatus: overdue ? "overdue" : invoice.status };
   });
   const active = normalizedInvoices.filter((invoice: any) => invoice.status !== "cancelled");
   const stats = {
     total: invoices.length,
-    pending: normalizedInvoices.filter((invoice: any) => ["pending", "partially-paid"].includes(invoice.displayStatus)).length,
-    overdue: normalizedInvoices.filter((invoice: any) => invoice.displayStatus === "overdue").length,
-    paid: invoices.filter((invoice: any) => invoice.status === "paid").length,
-    collected: roundMoney(invoices.reduce((sum: number, invoice: any) => sum + Number(invoice.amountPaid || 0), 0)),
-    outstanding: roundMoney(active.reduce((sum: number, invoice: any) => sum + Number(invoice.balanceDue || 0), 0)),
+    pending: normalizedInvoices.filter((invoice: any) => invoice.kind === "invoice" && ["pending", "partially-paid"].includes(invoice.displayStatus)).length,
+    overdue: normalizedInvoices.filter((invoice: any) => invoice.kind === "invoice" && invoice.displayStatus === "overdue").length,
+    paid: invoices.filter((invoice: any) => invoice.kind === "invoice" && invoice.status === "paid").length,
+    collected: roundMoney(invoices.filter((invoice: any) => invoice.kind === "invoice" && invoice.currency === "INR").reduce((sum: number, invoice: any) => sum + Number(invoice.amountPaid || 0), 0)),
+    outstanding: roundMoney(active.filter((invoice: any) => invoice.kind === "invoice" && invoice.currency === "INR").reduce((sum: number, invoice: any) => sum + Number(invoice.balanceDue || 0), 0)),
   };
   return serialize({ profiles, invoices: normalizedInvoices, stats });
 }
@@ -80,7 +80,7 @@ export async function createBillingProfile(input: Record<string, unknown>) {
   if (!["one-time", "monthly", "yearly", "usage-based"].includes(billingCycle)) return { success: false, error: "Choose a valid billing cycle." };
   try {
     const profile = await BillingProfile.create({
-      name, provider, slug, description, category, billingCycle, defaultAmount,
+      name, provider, slug, description, category: category as any, billingCycle: billingCycle as any, defaultAmount,
       variableAmount: Boolean(input.variableAmount), currency: input.currency === "USD" ? "USD" : "INR", active: true,
     });
     revalidatePath(BILLING_PATH);
@@ -139,7 +139,7 @@ export async function createInvoice(input: Record<string, any>) {
     { new: true, upsert: true, setDefaultsOnInsert: true },
   );
   const prefix = input.kind === "estimate" ? "ADS-EST" : "ADS-INV";
-  const invoiceNumber = prefix + "-" + issueDate.getFullYear() + "-" + String(sequence.sequence).padStart(5, "0");
+  const invoiceNumber = prefix + "-" + issueDate.getFullYear() + "-" + String(sequence?.sequence ?? 1).padStart(5, "0");
   const notesRaw = typeof input.notesHtml === "string" ? input.notesHtml.slice(0, 12000) : "";
   const notesHtml = notesRaw ? sanitizeBlogContent(notesRaw).html : "";
 
