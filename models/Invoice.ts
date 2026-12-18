@@ -11,7 +11,7 @@ export interface IInvoicePayment {
   amount: number; paidAt: Date; method: string; reference?: string; note?: string;
 }
 export interface IInvoice extends Document {
-  invoiceNumber: string; kind: InvoiceKind; clientName: string; companyName?: string;
+  invoiceNumber: string; shareToken?: string; kind: InvoiceKind; clientName: string; companyName?: string;
   email?: string; phone?: string; address?: string; projectName?: string; projectUrl?: string;
   issueDate: Date; dueDate?: Date; billingPeriodStart?: Date; billingPeriodEnd?: Date;
   currency: "INR" | "USD"; items: IInvoiceLineItem[]; subtotal: number; discount: number;
@@ -40,6 +40,7 @@ const PaymentSchema = new Schema<IInvoicePayment>({
 
 const InvoiceSchema = new Schema<IInvoice>({
   invoiceNumber: { type: String, required: true, unique: true, index: true },
+  shareToken: { type: String, unique: true, sparse: true, select: false },
   kind: { type: String, enum: ["invoice", "estimate"], default: "invoice" },
   clientName: { type: String, required: true, trim: true, maxlength: 120 },
   companyName: { type: String, trim: true, maxlength: 160 },
