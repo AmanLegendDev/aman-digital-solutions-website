@@ -41,6 +41,21 @@ async function ensureDefaultProfiles() {
   }
 }
 function serialize<T>(value: T): T { return JSON.parse(JSON.stringify(value)); }
+function paymentDetails(input: Record<string, any>) {
+  const rawQr = typeof input.paymentQrUrl === "string" ? input.paymentQrUrl.trim() : "";
+  let paymentQrUrl = "";
+  if (rawQr) {
+    try { const parsed = new URL(rawQr); if (parsed.protocol === "https:" && parsed.hostname === "res.cloudinary.com") paymentQrUrl = parsed.toString(); } catch { /* Ignore invalid QR URLs. */ }
+  }
+  const paymentUpiId = typeof input.paymentUpiId === "string" ? input.paymentUpiId.trim().slice(0, 120) : "";
+  const paymentPhone = typeof input.paymentPhone === "string" ? input.paymentPhone.trim().slice(0, 40) : "";
+  return {
+    paymentQrUrl,
+    paymentQrPublicId: paymentQrUrl && typeof input.paymentQrPublicId === "string" ? input.paymentQrPublicId.trim().slice(0, 255) : "",
+    paymentUpiId: /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z0-9.-]{2,64}$/.test(paymentUpiId) ? paymentUpiId : "",
+    paymentPhone,
+  };
+}
 
 export async function getBillingCenterData() {
   await assertAdmin();
@@ -172,7 +187,7 @@ export async function createInvoice(input: Record<string, any>) {
       items, subtotal, discount, taxRate,
       taxLabel: typeof input.taxLabel === "string" && input.taxLabel.trim() ? input.taxLabel.trim().slice(0, 50) : "Tax",
       taxAmount, total, amountPaid: 0, balanceDue: total, status: "pending",
-      notesHtml, overviewHtml, proofImages,
+      notesHtml, overviewHtml, proofImages, ...paymentDetails(input),
       terms: typeof input.terms === "string" ? input.terms.trim().slice(0, 3000) : "",
       internalNotes: typeof input.internalNotes === "string" ? input.internalNotes.trim().slice(0, 3000) : "",
       payments: [],
@@ -230,7 +245,7 @@ export async function updateInvoice(id: string, input: Record<string, any>) {
     status: Number(invoice.amountPaid || 0) > 0 ? (total <= Number(invoice.amountPaid) ? "paid" : "partially-paid") : invoice.status,
     notesHtml: notesRaw ? sanitizeBlogContent(notesRaw).html : "",
     overviewHtml: overviewRaw ? sanitizeBlogContent(overviewRaw).html : "",
-    proofImages, terms: typeof input.terms === "string" ? input.terms.trim().slice(0,3000) : "",
+    proofImages, ...paymentDetails(input), terms: typeof input.terms === "string" ? input.terms.trim().slice(0,3000) : "",
     internalNotes: typeof input.internalNotes === "string" ? input.internalNotes.trim().slice(0,3000) : "",
   });
   try { await invoice.save(); revalidatePath(BILLING_PATH); return { success: true, invoice: serialize(invoice.toObject()) }; }

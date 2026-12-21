@@ -17,7 +17,9 @@ export interface IInvoice extends Document {
   currency: "INR" | "USD"; items: IInvoiceLineItem[]; subtotal: number; discount: number;
   taxRate: number; taxLabel: string; taxAmount: number; total: number; amountPaid: number;
   balanceDue: number; status: InvoiceStatus; notesHtml: string; terms: string;
-  internalNotes: string; overviewHtml: string; proofImages: { url: string; publicId?: string }[]; payments: IInvoicePayment[]; createdAt: Date; updatedAt: Date;
+  internalNotes: string; overviewHtml: string; proofImages: { url: string; publicId?: string }[]; payments: IInvoicePayment[];
+  paymentQrUrl?: string; paymentQrPublicId?: string; paymentUpiId?: string; paymentPhone?: string;
+  createdAt: Date; updatedAt: Date;
 }
 
 const LineItemSchema = new Schema<IInvoiceLineItem>({
@@ -64,6 +66,10 @@ const InvoiceSchema = new Schema<IInvoice>({
   internalNotes: { type: String, trim: true, maxlength: 3000, default: "" },
   overviewHtml: { type: String, default: "", maxlength: 30000 },
   proofImages: { type: [{ url: { type: String, required: true, maxlength: 1500 }, publicId: { type: String, maxlength: 255 } }], default: [], validate: [(images: unknown[]) => images.length <= 8, "A maximum of 8 project images is allowed."] },
+  paymentQrUrl: { type: String, trim: true, maxlength: 1500, default: "" },
+  paymentQrPublicId: { type: String, trim: true, maxlength: 255, default: "" },
+  paymentUpiId: { type: String, trim: true, maxlength: 120, default: "" },
+  paymentPhone: { type: String, trim: true, maxlength: 40, default: "" },
   payments: { type: [PaymentSchema], default: [] },
 }, { timestamps: true });
 
