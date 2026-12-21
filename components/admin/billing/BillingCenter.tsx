@@ -237,7 +237,7 @@ export default function BillingCenter({ initialData }: Props) {
     const confirmed = window.confirm(`Confirm you have received ${money(invoice.balanceDue, invoice.currency)} for ${invoice.invoiceNumber}? This will mark the invoice as paid.`);
     if (!confirmed) return;
     startTransition(async () => {
-      const result = await recordInvoicePayment(invoice._id, { amount: invoice.balanceDue, paidAt: today(), method: "UPI / manually verified" });
+      const result = await recordInvoicePayment(invoice._id, { amount: invoice.balanceDue, paidAt: today(), method: "Manually verified" });
       if (!result.success) { setError(result.error || "Could not update payment status."); return; }
       setSuccess(`${invoice.invoiceNumber} marked as paid.`);
       router.refresh();
