@@ -1,3 +1,4 @@
+import { whatsappLink } from "@/lib/contact/links";
 import type {
   AMIAction,
   AMIIntent,
@@ -691,12 +692,10 @@ export function buildDirectResponse(
     if (parts.length === 0) return null;
 
     const actions: AMIAction[] = [];
-    const digits = String(site.whatsapp ?? "").replace(/\D/g, "");
-    const wa = digits.length === 10 ? `91${digits}` : digits;
-
-    if (wa.length >= 11) actions.push({ type: "WHATSAPP", label: "Chat on WhatsApp", href: `https://wa.me/${wa}` });
-    if (site.phone) actions.push({ type: "CALL", label: "Call Aman" });
-    if (site.email) actions.push({ type: "EMAIL", label: "Send Email" });
+    const wa = whatsappLink(str(site.whatsapp));
+    if (wa) actions.push({ type: "WHATSAPP", label: "Chat on WhatsApp", href: wa });
+    if (site.phone) actions.push({ type: "CONTACT", label: "View phone number", href: "/contact" });
+    if (site.email) actions.push({ type: "CONTACT", label: "View email address", href: "/contact" });
     actions.push({ type: "CONTACT", label: "Contact Page", href: "/contact" });
 
     return reply(

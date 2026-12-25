@@ -2,6 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 import { Types } from "mongoose";
 
 import { authOptions } from "@/lib/auth/auth";
@@ -164,6 +165,8 @@ export async function createFAQ(
               )
             : undefined,
       });
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/faq");
     revalidatePath("/faq");

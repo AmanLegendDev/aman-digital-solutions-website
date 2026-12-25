@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 import { Types, type Model } from "mongoose";
 import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
 import Blog from "@/models/Blog";
@@ -143,6 +144,7 @@ export async function updateAdminContentItem(type: AdminContentType, id: string,
     console.error("ADMIN_CONTENT_UPDATE_ERROR", error);
     return { success: false, error: "Update failed. Check required fields and unique slugs." };
   }
+  invalidatePublicContent();
   revalidatePath(config.route);
   revalidatePath("/");
   revalidatePath("/sitemap.xml");
@@ -157,6 +159,7 @@ export async function deleteAdminContentItem(type: AdminContentType, id: string)
   const result = await config.model.findByIdAndDelete(id);
   if (!result) return { success: false, error: "Record not found." };
   revalidatePublicContent(type, [result.get("slug")]);
+  invalidatePublicContent();
   revalidatePath(config.route);
   revalidatePath("/");
   revalidatePath("/sitemap.xml");

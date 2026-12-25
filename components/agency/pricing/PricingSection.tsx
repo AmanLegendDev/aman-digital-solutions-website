@@ -1,3 +1,4 @@
+import { cachePublicContent } from "@/lib/content/public-cache";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -9,7 +10,7 @@ import { serviceQuoteLink } from "@/lib/services/quote-link";
 import PricingIntro from "./PricingIntro";
 import PricingCard from "./PricingCard";
 
-async function getPricingPlans() {
+const getPricingPlans = cachePublicContent("home-pricing", async () => {
   await connectDB();
 
   const plans = await PricingPlan.find({
@@ -69,7 +70,7 @@ async function getPricingPlans() {
     isFeatured: plan.isFeatured,
     featuredLabel: plan.featuredLabel ?? null,
   }));
-}
+});
 
 export default async function PricingSection() {
   const plans = await getPricingPlans();

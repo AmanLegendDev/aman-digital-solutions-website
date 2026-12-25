@@ -1,48 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { connectDB } from "@/lib/db/connect";
-import FAQ from "@/models/FAQ";
-import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
+import { getHomepageFAQs } from "@/lib/content/home-faq";
 
 import FAQIntro from "./FAQIntro";
 import FAQAccordion from "./FAQAccordion";
 
-async function getFAQs() {
-  await connectDB();
-
-  const faqs = await FAQ.find({
-    published: true,
-  })
-    .sort({
-      featured: -1,
-      displayOrder: 1,
-      createdAt: -1,
-    })
-    .limit(10)
-    .select(
-      [
-        "question",
-        "slug",
-        "answer",
-        "category",
-        "featured",
-      ].join(" ")
-    )
-    .lean();
-
-  return faqs.map((faq) => ({
-    id: faq._id.toString(),
-    question: faq.question,
-    slug: faq.slug,
-    answer: sanitizeBlogContent(faq.answer || "").html,
-    category: faq.category ?? null,
-    featured: faq.featured,
-  }));
-}
-
 export default async function FAQSection() {
-  const faqs = await getFAQs();
+  const faqs = await getHomepageFAQs();
 
   if (faqs.length === 0) {
     return null;

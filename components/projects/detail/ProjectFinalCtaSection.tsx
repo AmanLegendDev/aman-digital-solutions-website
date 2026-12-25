@@ -1,3 +1,5 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
+import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -10,9 +12,10 @@ type ProjectFinalCtaSectionProps = {
   projectTitle: string;
 };
 
-export default function ProjectFinalCtaSection({
+export default async function ProjectFinalCtaSection({
   projectTitle,
 }: ProjectFinalCtaSectionProps) {
+  const whatsappUrl = settingsWhatsApp(await getSiteSettings(), "Hi Aman, I would like to discuss a project.");
   return (
     <section
       id="project-final-cta"
@@ -133,8 +136,8 @@ export default function ProjectFinalCtaSection({
             </div>
 
           <a
-  href="https://wa.me/918219174058?text=Hi%20Aman%2C%20I%27d%20like%20to%20discuss%20a%20project."
-  target="_blank"
+  href={whatsappUrl || "/contact"}
+  target={whatsappUrl ? "_blank" : undefined}
   rel="noopener noreferrer"
   className="group inline-flex shrink-0 items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-neutral-500 transition-colors hover:text-[#FFC400]"
 >

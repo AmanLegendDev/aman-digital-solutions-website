@@ -18,9 +18,8 @@ import FinalCTA from "@/components/agency/cta/FinalCTA";
 import Footer from "@/components/agency/footer/Footer";
 import ReviewsSection from "@/components/agency/reviews/ReviewsSection";
 
-import FAQ from "@/models/FAQ";
+import { getHomepageFAQs } from "@/lib/content/home-faq";
 import { sanitizeBlogContent } from "@/lib/security/sanitize-blog-html";
-import { connectDB } from "@/lib/db/connect";
 
 
 /* =========================================================
@@ -48,32 +47,6 @@ export const revalidate = 3600;
 /* =========================================================
    HOMEPAGE FAQS
 ========================================================= */
-
-async function getHomepageFAQs() {
-  await connectDB();
-
-  const faqs = await FAQ.find({
-    published: true,
-  })
-    .sort({
-      featured: -1,
-      displayOrder: 1,
-      createdAt: -1,
-    })
-    .limit(7)
-    .select(
-      "question answer featured displayOrder"
-    )
-    .lean();
-
-  return faqs.filter(
-    (faq) =>
-      typeof faq.question === "string" &&
-      faq.question.trim().length > 0 &&
-      typeof faq.answer === "string" &&
-      faq.answer.trim().length > 0
-  );
-}
 
 /* =========================================================
    HOMEPAGE METADATA

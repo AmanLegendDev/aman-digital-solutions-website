@@ -16,12 +16,14 @@ import type { ServiceCardData } from "./AllServices";
 import ServicesFAQSection from "./ServicesFAQSection";
 
 type ServicesPageClientProps = {
+  whatsappUrl?: string;
   servicesCount: number;
   featuredServices: FeaturedServiceCard[];
   allServices: ServiceCardData[];
 };
 
 export default function ServicesPageClient({
+  whatsappUrl,
   servicesCount,
   featuredServices, 
   allServices,
@@ -55,7 +57,7 @@ export default function ServicesPageClient({
 <ServicesFAQSection />
 
 {/* 06 — FINAL CTA */}
-<ServicesBottomCta />
+<ServicesBottomCta whatsappUrl={whatsappUrl} />
     </div>
   );
 }

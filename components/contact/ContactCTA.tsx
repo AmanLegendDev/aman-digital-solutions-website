@@ -1,3 +1,4 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -18,17 +19,7 @@ export default async function ContactCTA() {
     settings?.contact?.email?.trim() ||
     "";
 
-  const whatsappNumber =
-    settings?.whatsappNumber?.trim() ||
-    settings?.contact?.whatsapp?.trim() ||
-    "";
-
-  const whatsappDigits =
-    whatsappNumber.replace(/\D/g, "");
-
-  const whatsappHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}`
-    : "";
+  const whatsappHref = settingsWhatsApp(settings);
 
   return (
     <section

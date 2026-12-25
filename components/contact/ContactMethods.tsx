@@ -1,3 +1,4 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
 import {
   Mail,
   MapPin,
@@ -29,12 +30,7 @@ export default async function ContactMethods() {
     settings?.contact?.whatsapp?.trim() ||
     "";
 
-  const whatsappDigits =
-    whatsappNumber.replace(/\D/g, "");
-
-  const whatsappHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}`
-    : "";
+  const whatsappHref = settingsWhatsApp(settings);
 
   const phoneDigits =
     phone.replace(/[^\d+]/g, "");
@@ -72,7 +68,7 @@ export default async function ContactMethods() {
       ? {
           icon: MessageCircle,
           label: "WhatsApp",
-          value: phone || whatsappNumber,
+          value: whatsappNumber,
           description:
             "Best for quick questions, project discussions and sharing references.",
           href: whatsappHref,

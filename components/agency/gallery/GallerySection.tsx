@@ -1,3 +1,4 @@
+import { cachePublicContent } from "@/lib/content/public-cache";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -7,7 +8,7 @@ import Gallery from "@/models/Gallery";
 import GalleryIntro from "./GalleryIntro";
 import GalleryGrid from "./GalleryGrid";
 
-async function getGalleryItems() {
+const getGalleryItems = cachePublicContent("home-gallery", async () => {
   await connectDB();
 
   const galleries = await Gallery.find({
@@ -81,7 +82,7 @@ async function getGalleryItems() {
       media,
     };
   });
-}
+});
 
 export default async function GallerySection() {
   const galleries = await getGalleryItems();

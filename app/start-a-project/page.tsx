@@ -1,3 +1,4 @@
+import { getPublicServices, sortNavigationServices } from "@/lib/content/services";
 import { isOfferActive, currentOfferTitle, currentOfferCopy } from "@/lib/offers/status";
 import { offerHasCapacity } from "@/lib/offers/capacity";
 import type { Metadata } from "next";
@@ -112,20 +113,7 @@ type SearchParams = {
 ========================================================= */
 
 async function getProjectServices() {
-  await connectDB();
-
-  const services =
-    await Service.find({
-      published: true,
-    })
-      .select(
-        "_id title slug shortDescription"
-      )
-      .sort({
-        displayOrder: 1,
-        title: 1,
-      })
-      .lean();
+  const services = sortNavigationServices(await getPublicServices());
 
   return services
     .filter(

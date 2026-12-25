@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import { optimizeCloudinaryUrl } from "@/lib/cloudinary/optimize";
 import {
@@ -7,7 +5,6 @@ import {
   Check,
   Sparkles,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type ServiceCardData = {
   id: string;
@@ -38,24 +35,7 @@ export default function ServiceCard({
   index,
 }: ServiceCardProps) {
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 22,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-      }}
-      transition={{
-        duration: 0.5,
-        delay: Math.min(index * 0.06, 0.24),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className={[
         "group relative overflow-hidden border-b border-[#202020]",
         service.featured ? "bg-[#0A0A0A]" : "",
@@ -199,6 +179,6 @@ export default function ServiceCard({
           </div>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

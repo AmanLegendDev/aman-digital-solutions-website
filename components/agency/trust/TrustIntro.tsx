@@ -1,18 +1,9 @@
-"use client";
-
+import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { motion } from "framer-motion";
 
 export default function TrustIntro() {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <div
       className="max-w-xl"
     >
       {/* EYEBROW */}
@@ -46,7 +37,7 @@ export default function TrustIntro() {
       </p>
 
       {/* SMALL LINK */}
-      <a
+      <Link
         href="/services"
         className="group mt-7 inline-flex items-center gap-2 text-sm font-medium text-[#D8D8D8] transition-colors duration-200 hover:text-[#FFC400]"
       >
@@ -59,7 +50,7 @@ export default function TrustIntro() {
             className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
           />
         </span>
-      </a>
-    </motion.div>
+      </Link>
+    </div>
   );
 }

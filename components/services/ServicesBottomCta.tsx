@@ -7,7 +7,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
-export default function ServicesBottomCta() {
+export default function ServicesBottomCta({ whatsappUrl }: { whatsappUrl?: string }) {
   return (
     <section
       aria-labelledby="services-bottom-cta-heading"
@@ -109,8 +109,8 @@ export default function ServicesBottomCta() {
               </Link>
 
            <a
-  href="https://wa.me/918219174058"
-  target="_blank"
+  href={whatsappUrl || "/contact"}
+  target={whatsappUrl ? "_blank" : undefined}
   rel="noopener noreferrer"
   className="group inline-flex min-w-[190px] items-center justify-between gap-6 rounded-2xl border border-white/[0.08] bg-white/[0.02] px-5 py-4 text-sm font-medium text-neutral-300 transition-all duration-300 hover:border-white/[0.15] hover:bg-white/[0.045] hover:text-white"
 >

@@ -1,18 +1,16 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
   ExternalLink,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type ProjectCardData = {
   id: string;
   title: string;
   slug: string;
   client: string;
+  classificationLabel: string;
   industry: string;
   shortDescription: string;
   technologies: string[];
@@ -31,27 +29,9 @@ type ProjectCardProps = {
 
 export default function ProjectCard({
   project,
-  index,
 }: ProjectCardProps) {
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 24,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-      }}
-      transition={{
-        duration: 0.55,
-        delay: Math.min(index * 0.08, 0.24),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className="group relative overflow-hidden rounded-[24px] border border-[#202020] bg-[#0A0A0A] transition-colors duration-300 hover:border-[#303030]"
     >
       {/* IMAGE */}
@@ -85,9 +65,9 @@ export default function ProjectCard({
           />
 
           {/* FEATURED */}
-          {project.featured && (
+          {project.classificationLabel && (
             <span className="absolute left-4 top-4 inline-flex items-center rounded-full border border-[#FFC400]/25 bg-black/55 px-3 py-1.5 text-[9px] font-medium uppercase tracking-[0.16em] text-[#FFC400] backdrop-blur-md">
-              Featured work
+              {project.classificationLabel}
             </span>
           )}
 
@@ -183,6 +163,6 @@ export default function ProjectCard({
           </Link>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

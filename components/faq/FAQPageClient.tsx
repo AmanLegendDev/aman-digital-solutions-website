@@ -33,6 +33,7 @@ export type FAQData = {
 ========================================================= */
 
 type FAQPageClientProps = {
+  whatsappUrl?: string;
   faqs: FAQData[];
   category?: string;
 };
@@ -42,6 +43,7 @@ type FAQPageClientProps = {
 ========================================================= */
 
 export default function FAQPageClient({
+  whatsappUrl,
   faqs,
   category,
 }: FAQPageClientProps) {
@@ -110,7 +112,7 @@ export default function FAQPageClient({
           FINAL CTA
       =================================================== */}
 
-      <FAQFinalCtaSection />
+      <FAQFinalCtaSection whatsappUrl={whatsappUrl} />
     </main>
   );
 }

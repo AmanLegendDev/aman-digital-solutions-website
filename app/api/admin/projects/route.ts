@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { Types } from "mongoose";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -318,6 +319,8 @@ export async function POST(request: NextRequest) {
     /* -----------------------------------------------------
        REVALIDATION
     ----------------------------------------------------- */
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/projects");
     revalidatePath("/projects");

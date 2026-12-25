@@ -1,12 +1,9 @@
-"use client";
-
 import Link from "next/link";
 import {
   ArrowUpRight,
   Check,
   Sparkles,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type PricingType =
   | "FIXED"
@@ -97,14 +94,14 @@ function getPriceContent(plan: PricingPlanData) {
         : ""),
     price: `${plan.currency}${formatPrice(plan.price)}`,
     suffix:
-      plan.priceSuffix ??
-      getBillingLabel(plan.billingPeriod),
+      ["MONTHLY", "YEARLY", "ONE_TIME"].includes(plan.billingPeriod)
+        ? getBillingLabel(plan.billingPeriod)
+        : plan.priceSuffix || getBillingLabel(plan.billingPeriod),
   };
 }
 
 export default function PricingCard({
   plan,
-  index,
 }: PricingCardProps) {
   const priceContent = getPriceContent(plan);
 
@@ -132,24 +129,7 @@ export default function PricingCard({
   );
 
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 24,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-      }}
-      transition={{
-        duration: 0.55,
-        delay: Math.min(index * 0.08, 0.2),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className={[
         "group relative flex min-w-0 w-full flex-col overflow-hidden rounded-[26px] border transition-all duration-300",
         plan.isFeatured
@@ -287,6 +267,6 @@ export default function PricingCard({
           )}
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

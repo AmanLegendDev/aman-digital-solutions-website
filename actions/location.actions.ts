@@ -2,6 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 import { Types } from "mongoose";
 
 import { authOptions } from "@/lib/auth/auth";
@@ -113,6 +114,8 @@ export async function createLocation(
         (id) => new Types.ObjectId(id)
       ),
     });
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/locations");
     revalidatePath("/locations");

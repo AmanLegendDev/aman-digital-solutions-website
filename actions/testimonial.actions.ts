@@ -2,6 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -77,6 +78,8 @@ export async function createTestimonial(
 
     const testimonial =
       await Testimonial.create(parsed.data);
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/testimonials");
     revalidatePath("/reviews");

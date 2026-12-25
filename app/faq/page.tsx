@@ -1,3 +1,5 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
+import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -302,6 +304,7 @@ function createBreadcrumbSchema() {
 export default async function FAQPage() {
   const faqs =
     await getPublishedFAQs();
+  const whatsappUrl = settingsWhatsApp(await getSiteSettings(), "Hi Aman, I would like to discuss a project.");
 
   /* =======================================================
      STRUCTURED DATA
@@ -370,6 +373,7 @@ export default async function FAQPage() {
         className="min-h-screen"
       >
         <FAQPageClient
+          whatsappUrl={whatsappUrl}
           faqs={faqs}
         />
       </main>
