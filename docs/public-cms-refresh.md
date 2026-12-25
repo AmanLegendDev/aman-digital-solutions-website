@@ -3,9 +3,14 @@
 This release changes public metadata, selected service FAQ associations, pricing enquiry destinations, and public article markup. It does not change prices, billing intervals, client project classifications, historical proof, offer availability/capacity/dates, private enquiries, invoices or credentials.
 
 ## Production data
-The initial targeted refresh was applied to 20 public records (9 services, 9 pricing plans, singleton settings and one New Year offer) using exact-field and updatedAt comparisons. Each original field was backed up before editing in `ads_public_cms_refresh_backups`, batch `atlas-20261226-ads-public-refresh-v1`. No values or credentials are committed. Source record IDs and exact before/after values are kept inside the private ADS database.
+The targeted refresh was applied to 30 public records using exact-field and updatedAt comparisons, then all 30 were verified by reading the changed fields back. Each original field was backed up before editing in `ads_public_cms_refresh_backups`:
 
-## Remaining article cleanup and index validation
+- `atlas-20261226-ads-public-refresh-v1`: 9 services, 9 pricing plans, singleton settings and one New Year offer (20 records).
+- `atlas-20261226-ads-article-markup-v1`: 10 of the 17 published blogs required source-HTML repairs (heading hierarchy, known internal project aliases and internal nofollow attributes).
+
+No private values or credentials are committed. Source record IDs and exact before/after values are kept inside the private ADS database. All 34 checked commercial invariants, including price and offer terms/capacity/dates, matched the pre-change state.
+
+## Verify the refresh and check indexes
 Run locally from the ADS repo with Node 22, installed dependencies and an authorized `.env.local` containing MONGODB_URI explicitly targeting `aman-digital-solutions`. Never paste the URI into a PR or chat.
 
 ```powershell
@@ -21,7 +26,7 @@ Review the dry-run record/field table. The tool never reads leads; `--ensure-ind
 npm run cms:refresh -- --apply --ensure-indexes
 ```
 
-This creates a new backup batch before changing any public content. Copy the batch ID from the terminal. The script preserves existing editor markup and JSON-LD while correcting body H1s, known internal project aliases, and internal nofollow attributes. Changes are idempotent. The public renderer already normalizes those issues, so this persistent cleanup is safe to defer until after the review. Direct DB writes do not call Next.js cache invalidation; deploy/redeploy after changes, or allow the public cache interval to expire. Verify live rendering, not just database success.
+This creates a new backup batch before changing any public content. Copy the batch ID from the terminal. The script preserves existing editor markup and JSON-LD while correcting body H1s, known internal project aliases, and internal nofollow attributes. Changes are idempotent. The initial fixes are already applied and verified; on unchanged data the dry run should find no further content edits. Index verification remains necessary because Atlas connector does not expose unique/sparse index options. Direct DB writes do not call Next.js cache invalidation; deploy/redeploy after changes, or allow the public cache interval to expire. Verify live rendering, not just database success.
 
 If a specific batch must be reversed:
 
