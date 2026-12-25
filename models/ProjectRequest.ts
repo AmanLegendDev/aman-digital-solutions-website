@@ -60,6 +60,9 @@ export type ProjectRequestStatus =
 export interface IProjectRequest
   extends Document {
   requestId: string;
+  submissionKey?: string;
+  notificationStatus?: "pending" | "accepted" | "failed";
+  notificationUpdatedAt?: Date;
 
   /* -------------------------------------------------------
      PROJECT REQUIREMENTS
@@ -90,7 +93,8 @@ export interface IProjectRequest
 
   offerPrice?: number;
 
-  offerClaimedAt?: Date;
+  offerClaimedAt?: Date; // Legacy reservation; preserve for reconciliation.
+  offerConfirmedAt?: Date;
 
   projectType: ProjectType;
 
@@ -161,6 +165,9 @@ const ProjectRequestSchema =
          REQUEST ID
       =================================================== */
 
+    submissionKey: { type: String, unique: true, sparse: true },
+    notificationStatus: { type: String, enum: ["pending", "accepted", "failed"] },
+    notificationUpdatedAt: { type: Date },
       requestId: {
         type: String,
         required: true,
@@ -297,6 +304,7 @@ offerPrice: {
 offerClaimedAt: {
   type: Date,
 },
+offerConfirmedAt: { type: Date },
 
 /* ===================================================
    LEAD SOURCE

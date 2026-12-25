@@ -1,3 +1,5 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
+import { cache } from "react";
 import type { Metadata } from "next";
 
 export const revalidate = 3600;
@@ -26,9 +28,7 @@ import { getWebPageSchema } from "@/lib/seo/schema";
    SITE
 ========================================================= */
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 /* =========================================================
    PARAMS
@@ -135,9 +135,9 @@ type PopulatedProject = {
    FETCH PROJECT
 ========================================================= */
 
-async function getProjectBySlug(
+const getProjectBySlug = cache(async (
   slug: string
-): Promise<PopulatedProject | null> {
+): Promise<PopulatedProject | null> => {
   await connectDB();
 
   const project = await Project.findOne({
@@ -157,7 +157,7 @@ async function getProjectBySlug(
   }
 
   return project as unknown as PopulatedProject;
-}
+});
 
 /* =========================================================
    METADATA
@@ -699,7 +699,7 @@ export default async function ProjectPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               projectSchema
             ),
         }}
@@ -714,7 +714,7 @@ export default async function ProjectPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 faqSchema
               ),
           }}
@@ -729,7 +729,7 @@ export default async function ProjectPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               webPageSchema
             ),
         }}

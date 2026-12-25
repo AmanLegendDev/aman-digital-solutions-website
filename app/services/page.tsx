@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
@@ -13,7 +14,7 @@ import Navbar from "@/components/agency/navbar/Navbar";
 import Footer from "@/components/agency/footer/Footer";
 import { serviceFAQSchema } from "@/components/services/ServicesFAQSection";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
  title:
@@ -169,7 +170,7 @@ const servicesCollection = getCollectionPageSchema({
       <script
   type="application/ld+json"
   dangerouslySetInnerHTML={{
-    __html: JSON.stringify({
+    __html: safeJsonLd({
       "@context": "https://schema.org",
       "@graph": [
         servicesCollection,

@@ -1,7 +1,9 @@
 "use server";
 
 import { getServerSession } from "next-auth";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
+import Offer from "@/models/Offer";
+import { offerConfirmationFilter } from "@/lib/offers/capacity";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -24,8 +26,8 @@ export async function getAdminCrmData() {
   await requireAdmin();
   await connectDB();
   const [bookings, inquiries, bookingCounts, inquiryCounts] = await Promise.all([
-    ProjectRequest.find({}).select("requestId fullName companyName email phone location currentWebsite preferredContactMethod projectType projectDescription requiredPages requiredFeatures timeline budgetRange leadSource status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
-    Contact.find({}).select("name email phone company service budget message status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
+    ProjectRequest.find({}).select("requestId fullName companyName email phone location currentWebsite preferredContactMethod projectType projectDescription requiredPages requiredFeatures timeline budgetRange leadSource offerId offerTitle offerClaimedAt offerConfirmedAt notificationStatus notificationUpdatedAt status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
+    Contact.find({}).select("name email phone company service budget message notificationStatus notificationUpdatedAt status adminNotes followUpAt createdAt updatedAt").sort({ createdAt: -1 }).limit(250).lean(),
     ProjectRequest.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
     Contact.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
   ]);
@@ -56,8 +58,8 @@ export async function deleteProjectBooking(id: string) {
   await requireAdmin();
   if (!Types.ObjectId.isValid(id)) return { success: false, error: "Invalid booking." };
   await connectDB();
-  const result = await ProjectRequest.deleteOne({ _id: new Types.ObjectId(id) });
-  if (!result.deletedCount) return { success: false, error: "Booking not found." };
+  const result = await ProjectRequest.deleteOne({ _id: new Types.ObjectId(id), offerClaimedAt: null, offerConfirmedAt: null });
+  if (!result.deletedCount) return { success: false, error: "Booking not found or capacity is reserved. Release it first if eligible." };
   revalidatePath("/admin/bookings");
   revalidatePath("/admin/dashboard");
   return { success: true };
@@ -87,4 +89,66 @@ export async function deleteContactInquiry(id: string) {
   revalidatePath("/admin/inquiries");
   revalidatePath("/admin/dashboard");
   return { success: true };
+}
+
+/**
+ * Explicit payment/approval decision, independent of workflow status.
+ * Existing offerClaimedAt records were counted under the legacy system and
+ * require reconciliation by the owner; never increment or release them blindly.
+ */
+export async function setOfferBookingConfirmation(id: string, confirmed: boolean) {
+  await requireAdmin();
+  if (!Types.ObjectId.isValid(id) || typeof confirmed !== "boolean") {
+    return { success: false, error: "Invalid booking decision." };
+  }
+  await connectDB();
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const booking = await ProjectRequest.findById(id).session(session);
+      if (!booking?.offerId) throw new Error("NO_OFFER");
+      if (booking.offerClaimedAt && !booking.offerConfirmedAt) throw new Error("LEGACY");
+      if (Boolean(booking.offerConfirmedAt) === confirmed) return;
+
+      if (confirmed) {
+        // Capture the time during the transaction (including a retry).
+        const now = new Date();
+        const result = await Offer.updateOne(
+          offerConfirmationFilter(booking.offerId, now),
+          { $inc: { claimedCount: 1 } },
+          { session },
+        );
+        if (!result.matchedCount) throw new Error("UNAVAILABLE");
+        booking.offerConfirmedAt = now;
+      } else {
+        const result = await Offer.updateOne(
+          { _id: booking.offerId, claimedCount: { $gt: 0 } },
+          { $inc: { claimedCount: -1 } },
+          { session },
+        );
+        if (!result.matchedCount) throw new Error("RECONCILE");
+        booking.offerConfirmedAt = undefined;
+      }
+      await booking.save({ session });
+    });
+    revalidatePath("/admin/bookings");
+    revalidatePath("/admin/dashboard");
+    revalidatePath("/admin/offers");
+    revalidatePath("/offers");
+    revalidatePath("/offers/[slug]", "page");
+    revalidatePath("/");
+    revalidatePath("/sitemap.xml");
+    return { success: true };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const messages: Record<string, string> = {
+      NO_OFFER: "This request has no linked offer.",
+      LEGACY: "This reservation predates the new confirmation flow. Reconcile its existing count before changing it.",
+      UNAVAILABLE: "The offer is expired, unpublished, scheduled or has no remaining slots.",
+      RECONCILE: "The stored offer count needs review before a slot can be released.",
+    };
+    return { success: false, error: messages[message] ?? "Unable to update the confirmation. Please retry." };
+  } finally {
+    await session.endSession();
+  }
 }

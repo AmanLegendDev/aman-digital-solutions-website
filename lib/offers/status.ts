@@ -30,6 +30,8 @@ export function getOfferLifecycleStatus(
       offer.endDate,
     ).getTime();
 
+  if (!Number.isFinite(startTime) || !Number.isFinite(endTime) || endTime <= startTime) return "expired";
+
   if (currentTime < startTime) {
     return "scheduled";
   }
@@ -54,4 +56,16 @@ export function isOfferActive(
       now,
     ) === "active"
   );
+}
+/** Preserve the established URL and price while removing outdated delivery wording. */
+export function currentOfferTitle(slug: string, title: string) {
+  return slug === "get-your-business-online-before-2027" && /before 2027/i.test(title)
+    ? "New Year Business Website Offer"
+    : title;
+}
+
+export function currentOfferCopy(slug: string, text: string) {
+  if (slug !== "get-your-business-online-before-2027") return text;
+  return text.replace(/Get Your Business Online Before 2027/gi, "New Year Business Website Offer")
+    .replace(/before 2027/gi, "this New Year");
 }

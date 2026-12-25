@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -21,10 +22,7 @@ import {
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const BLOG_URL = `${SITE_URL}/blog`;
 
@@ -309,7 +307,7 @@ export default async function BlogPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(structuredData).replace(
+          __html: safeJsonLd(structuredData).replace(
             /</g,
             "\\u003c"
           ),

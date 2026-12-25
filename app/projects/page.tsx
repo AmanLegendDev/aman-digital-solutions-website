@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 export const revalidate = 3600;
@@ -15,7 +16,7 @@ import {
   getItemListSchema,
 } from "@/lib/seo/schema";
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const PROJECTS_URL = `${SITE_URL}/projects`;
 
@@ -240,7 +241,7 @@ export default async function ProjectsPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: safeJsonLd({
             "@context": "https://schema.org",
 
             "@graph": [

@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
@@ -21,9 +22,7 @@ import {
 
 export const revalidate = 3600;
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const GALLERY_URL = `${SITE_URL}/gallery`;
 
@@ -277,7 +276,7 @@ export default async function GalleryPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify({
+            safeJsonLd({
               "@context":
                 "https://schema.org",
 

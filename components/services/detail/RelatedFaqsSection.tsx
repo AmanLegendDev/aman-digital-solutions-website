@@ -156,7 +156,7 @@ export default function RelatedFaqsSection({
 
                         {/* FAQ DETAIL LINK */}
                         <Link
-                          href={`/faq/${faq.slug}`}
+                          href="/faq"
                           className="group mt-5 inline-flex items-center gap-2 text-[10px] font-medium text-neutral-500 transition-colors hover:text-[#FFC400]"
                         >
                           Read full answer

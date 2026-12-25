@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, Eye, Mail, MessageCircle, Phone, Search, Trash2, UserRound, X } from "lucide-react";
-import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking } from "@/actions/admin-crm.actions";
+import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking, setOfferBookingConfirmation } from "@/actions/admin-crm.actions";
 
 type Kind = "booking" | "inquiry";
 type RecordItem = Record<string, any>;
@@ -35,6 +35,19 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
     const payload = { id: String(item._id), status: String(data.get("status")), adminNotes: String(data.get("adminNotes") || ""), followUpAt: String(data.get("followUpAt") || "") };
     startTransition(async () => {
       const result = isBooking ? await updateProjectBooking(payload) : await updateContactInquiry(payload);
+      if (!result.success) { window.alert(result.error); return; }
+      router.refresh();
+    });
+  }
+
+  function confirmOffer(item: RecordItem) {
+    const confirmed = !item.offerConfirmedAt;
+    const message = confirmed
+      ? "Confirm that the written scope and required advance have been received. This uses one offer slot."
+      : "Release this confirmed offer slot? Only do this after the cancellation is agreed.";
+    if (!window.confirm(message)) return;
+    startTransition(async () => {
+      const result = await setOfferBookingConfirmation(String(item._id), confirmed);
       if (!result.success) { window.alert(result.error); return; }
       router.refresh();
     });
@@ -77,6 +90,14 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
               <div className="mt-4 rounded-xl bg-black/20 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-white/30">{isBooking ? "Project brief" : "Message"}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/75">{isBooking ? item.projectDescription : item.message}</p></div>
             </div>
           </div>
+          {item.notificationStatus && <div className="border-b border-white/10 px-5 py-3 text-xs text-white/65" role="status">
+            Email notification: {item.notificationStatus === "accepted" ? "accepted by email provider" : item.notificationStatus === "failed" ? "failed — follow up from this saved record" : "pending or unverified — check your inbox and this saved record"}.
+          </div>}
+          {isBooking && item.offerId && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
+            <div><p className="text-xs font-semibold text-white">{item.offerTitle || "Offer enquiry"}</p>
+              <p className="mt-1 text-[11px] text-white/55">{item.offerConfirmedAt ? "Confirmed slot" : item.offerClaimedAt ? "Legacy reservation — check recorded capacity" : "Enquiry only — no slot reserved"}</p></div>
+            {(!item.offerClaimedAt || item.offerConfirmedAt) && <button type="button" disabled={busy} onClick={() => confirmOffer(item)} className="rounded-lg border border-[#FFC400]/30 px-3 py-2 text-xs font-semibold text-[#FFC400] disabled:opacity-50">{item.offerConfirmedAt ? "Release slot" : "Confirm paid booking"}</button>}
+          </div>}
           <form onSubmit={e=>{e.preventDefault();save(item,e.currentTarget);}} className="grid gap-3 p-5 md:grid-cols-[180px_1fr_190px_auto] md:items-end">
             <label className="text-[11px] text-white/45">Status<select name="status" defaultValue={item.status} className="mt-2 h-11 w-full rounded-xl border border-white/10 bg-[#171B20] px-3 text-sm text-white outline-none">{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>
             <label className="text-[11px] text-white/45">Internal notes<textarea name="adminNotes" defaultValue={item.adminNotes || ""} rows={2} placeholder="Call notes, requirements, next action..." className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-white outline-none placeholder:text-white/20"/></label>

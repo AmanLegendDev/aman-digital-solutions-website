@@ -14,10 +14,7 @@ import MotionProvider from "@/components/providers/MotionProvider";
    SITE CONFIG
 ========================================================= */
 
-const FALLBACK_SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const FALLBACK_SITE_NAME =
   "Aman Digital Solutions";
@@ -39,11 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings =
     await getSiteSettings();
 
-  const siteUrl =
-    (
-      settings?.defaultCanonicalBaseUrl ||
-      FALLBACK_SITE_URL
-    ).replace(/\/+$/, "");
+  const siteUrl = SITE_URL;
 
   const siteName =
     settings?.siteName ||
@@ -96,9 +89,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
     category: "technology",
 
-    alternates: {
-      canonical: siteUrl,
-    },
 
     robots: {
       index: true,
@@ -130,8 +120,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
       description,
 
-      url: siteUrl,
-
       siteName,
 
       type: "website",
@@ -142,9 +130,7 @@ export async function generateMetadata(): Promise<Metadata> {
         {
           url: ogImage,
 
-          width: 1200,
-
-          height: 630,
+          ...(ogImage === FALLBACK_OG_IMAGE ? { width: 1200, height: 628 } : {}),
 
           alt: title,
         },

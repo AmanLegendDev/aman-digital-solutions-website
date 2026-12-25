@@ -1,3 +1,4 @@
+import { offerHasCapacity } from "@/lib/offers/capacity";
 import { NextResponse } from "next/server";
 
 import mongoose from "mongoose";
@@ -197,7 +198,7 @@ function projectRequestEmail({
             letter-spacing:1.5px;
             text-transform:uppercase;
           ">
-            Offer claim
+            Offer enquiry
           </div>
 
           ${detailRow(
@@ -692,6 +693,13 @@ export async function POST(
   await session.withTransaction(
     async () => {
         const now = new Date();
+        if (parsed.data.submissionKey) {
+          const previous = await ProjectRequest.findOne({ submissionKey: parsed.data.submissionKey }).session(session);
+          if (previous) {
+            if (previous.email !== parsed.data.email.trim().toLowerCase()) throw new Error("SUBMISSION_KEY_CONFLICT");
+            return { createdRequest: previous, serviceNames: [], reused: true };
+          }
+        }
 
         const {
           offerSlug,
@@ -737,7 +745,7 @@ export async function POST(
           }
 
           if (
-            now > offer.endDate
+            now >= offer.endDate
           ) {
             throw new Error(
               "OFFER_EXPIRED",
@@ -763,37 +771,9 @@ export async function POST(
             );
           }
 
-          /* ===============================================
-             ATOMIC OFFER CLAIM
-          =============================================== */
-const claimedOffer = await Offer.findOneAndUpdate(
-  {
-    _id: offer._id,
-    ...(offer.isClaimLimitEnabled
-      ? {
-          $expr: {
-            $lt: [
-              { $ifNull: ["$claimedCount", 0] },
-              { $ifNull: ["$claimLimit", 0] },
-            ],
-          },
-        }
-      : {}),
-  },
-  {
-    $inc: {
-      claimedCount: 1,
-    },
-  },
-  {
-    new: true,
-    session,
-  },
-);
-
-if (!claimedOffer) {
-  throw new Error("OFFER_FULLY_CLAIMED");
-}
+          // An enquiry does not reserve capacity. Only explicit confirmation
+          // by an administrator after written approval and advance consumes it.
+          if (!offerHasCapacity(offer)) throw new Error("OFFER_FULLY_CLAIMED");
           /* ===============================================
              SERVICE LOCK
           =============================================== */
@@ -888,8 +868,6 @@ if (!claimedOffer) {
                   offer.originalPrice,
                 offerPrice:
                   offer.offerPrice,
-                offerClaimedAt:
-                  now,
               }
             : {};
 
@@ -898,6 +876,9 @@ if (!claimedOffer) {
             [
               {
                 requestId,
+                submissionKey: parsed.data.submissionKey,
+                notificationStatus: "pending",
+                notificationUpdatedAt: now,
 
                 /* CLIENT */
 
@@ -998,6 +979,7 @@ if (!createdRequest) {
 return {
   createdRequest,
   serviceNames,
+  reused: false,
 };
       },
     );
@@ -1016,21 +998,19 @@ serviceNames =
       await session.endSession();
       session = null;
     }
+    if (transactionResult.reused) {
+      return NextResponse.json({
+        success: true, recorded: false, requestId: createdRequest.requestId,
+        offerClaimed: false, offerRequested: createdRequest.leadSource === "OFFER",
+        offerTitle: createdRequest.offerTitle || null, offerPrice: createdRequest.offerPrice ?? null,
+      });
+    }
 
   
 
     /* =====================================================
    ADMIN EMAIL
 ===================================================== */
-
-console.log(
-  "PROJECT_REQUEST_EMAIL_ATTEMPT:",
-  {
-    requestId: createdRequest.requestId,
-    from: EMAIL_FROM,
-    to: ADMIN_EMAIL,
-  },
-);
 
 try {
   const {
@@ -1042,7 +1022,7 @@ try {
 
     subject:
       createdRequest.leadSource === "OFFER"
-        ? `🎟️ Offer Claim — ${createdRequest.requestId}`
+        ? `🎟️ Offer Enquiry — ${createdRequest.requestId}`
         : `🚀 New Project Request — ${createdRequest.requestId}`,
 
     html: projectRequestEmail({
@@ -1102,7 +1082,7 @@ try {
         name: "event",
         value:
           createdRequest.leadSource === "OFFER"
-            ? "offer-claim-created"
+            ? "offer-enquiry-created"
             : "project-request-created",
       },
       {
@@ -1118,33 +1098,18 @@ try {
           ]
         : []),
     ],
-  });
+  }, { idempotencyKey: `project-request-${createdRequest.requestId}` });
 
-  if (emailError) {
-    console.error(
-      "PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED:",
-      {
-        requestId: createdRequest.requestId,
-        error: emailError,
-      },
-    );
-  } else {
-    console.log(
-      "PROJECT_REQUEST_EMAIL_SENT_SUCCESSFULLY:",
-      {
-        requestId: createdRequest.requestId,
-        emailId: emailData?.id,
-      },
-    );
-  }
-} catch (emailError) {
-  console.error(
-    "PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED:",
-    {
-      requestId: createdRequest.requestId,
-      error: emailError,
-    },
-  );
+  await ProjectRequest.updateOne({ _id: createdRequest._id }, {
+    $set: { notificationStatus: emailError ? "failed" : "accepted", notificationUpdatedAt: new Date() },
+  }).catch(() => undefined);
+  if (emailError) console.error("PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED", createdRequest.requestId);
+  else console.log("PROJECT_REQUEST_EMAIL_ACCEPTED", createdRequest.requestId, emailData?.id);
+} catch {
+  await ProjectRequest.updateOne({ _id: createdRequest._id }, {
+    $set: { notificationStatus: "failed", notificationUpdatedAt: new Date() },
+  }).catch(() => undefined);
+  console.error("PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED", createdRequest.requestId);
 }
 
     /* =====================================================
@@ -1158,9 +1123,8 @@ try {
         requestId:
           createdRequest.requestId,
 
-        offerClaimed:
-          createdRequest.leadSource ===
-          "OFFER",
+        offerClaimed: false,
+        offerRequested: createdRequest.leadSource === "OFFER",
 
         offerTitle:
           createdRequest.offerTitle ||
@@ -1177,6 +1141,9 @@ try {
   } catch (error) {
     if (session) {
       await session.endSession();
+    }
+    if (error instanceof Error && error.message === "SUBMISSION_KEY_CONFLICT") {
+      return NextResponse.json({ success: false, error: "Please reload the form and start a new request." }, { status: 409 });
     }
 
     console.error(
@@ -1253,7 +1220,7 @@ try {
           success: false,
           code: "OFFER_FULLY_CLAIMED",
           error:
-            "All available offer slots have already been claimed.",
+            "All available offer slots have already been confirmed.",
         },
         {
           status: 409,
@@ -1271,7 +1238,7 @@ try {
           code:
             "OFFER_ALREADY_CLAIMED",
           error:
-            "This offer has already been claimed using this email address.",
+            "An enquiry for this offer has already been received using this email address.",
         },
         {
           status: 409,

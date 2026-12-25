@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
+import { publicAnalyticsFilter } from "@/lib/analytics/privacy";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import AnalyticsVisitorLabel from "@/models/AnalyticsVisitorLabel";
 
@@ -54,6 +55,7 @@ export async function GET(request: NextRequest) {
 
     const visitorId = request.nextUrl.searchParams.get("visitorId");
     const match = {
+      ...publicAnalyticsFilter,
       createdAt: { $gte: range.from, $lte: range.to },
       ...(visitorId ? { visitorId } : {}),
     };

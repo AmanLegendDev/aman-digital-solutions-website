@@ -10,6 +10,7 @@ import {
   HONEYPOT_FIELD,
 } from "@/lib/security/rate-limit";
 import Contact from "@/models/Contact";
+import { z } from "zod";
 
 import {
   sendEmail,
@@ -429,7 +430,11 @@ export async function createContactEnquiry(
 
     await connectDB();
 
-    const contact = await Contact.create({
+    const rawKey = formData.get("submissionKey");
+    const parsedKey = z.string().uuid().optional().safeParse(rawKey || undefined);
+    if (!parsedKey.success) return { success: false, message: "Please reload the form and try again." };
+    const submissionKey = parsedKey.data;
+    const document = {
       name,
       email,
       phone: phone || undefined,
@@ -437,8 +442,33 @@ export async function createContactEnquiry(
       service: service || undefined,
       budget: budget || undefined,
       message,
-      status: "new",
-    });
+      status: "new" as const,
+      notificationStatus: "pending" as const,
+      notificationUpdatedAt: new Date(),
+      ...(submissionKey ? { submissionKey } : {}),
+    };
+    let contact;
+    if (submissionKey) {
+      try {
+        const result = await Contact.findOneAndUpdate(
+          { submissionKey }, { $setOnInsert: document }, {
+            upsert: true, new: true, includeResultMetadata: true, runValidators: true,
+          },
+        );
+        contact = result.value;
+        if (!contact || contact.email !== email) return { success: false, message: "Please reload the form and start a new enquiry." };
+        if (result.lastErrorObject?.updatedExisting) return {
+          success: true, recorded: false, message: "Your enquiry has already been received.",
+        };
+      } catch (error) {
+        if (!(error && typeof error === "object" && "code" in error && error.code === 11000)) throw error;
+        const existing = await Contact.findOne({ submissionKey, email });
+        if (!existing) throw error;
+        return { success: true, recorded: false, message: "Your enquiry has already been received." };
+      }
+    } else {
+      contact = await Contact.create(document);
+    }
 
     /* =====================================================
        ADMIN EMAIL NOTIFICATION
@@ -480,17 +510,15 @@ export async function createContactEnquiry(
           },
         );
 
-      if (emailError) {
-        console.error(
-          "CONTACT_EMAIL_NOTIFICATION_FAILED:",
-          emailError,
-        );
-      }
-    } catch (emailError) {
-      console.error(
-        "CONTACT_EMAIL_NOTIFICATION_FAILED:",
-        emailError,
-      );
+      await Contact.updateOne({ _id: contact._id }, {
+        $set: { notificationStatus: emailError ? "failed" : "accepted", notificationUpdatedAt: new Date() },
+      }).catch(() => undefined);
+      if (emailError) console.error("CONTACT_EMAIL_NOTIFICATION_FAILED", String(contact._id));
+    } catch {
+      await Contact.updateOne({ _id: contact._id }, {
+        $set: { notificationStatus: "failed", notificationUpdatedAt: new Date() },
+      }).catch(() => undefined);
+      console.error("CONTACT_EMAIL_NOTIFICATION_FAILED", String(contact._id));
     }
 
     /* =====================================================

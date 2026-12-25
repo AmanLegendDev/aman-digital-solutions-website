@@ -1,7 +1,4 @@
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const ORGANIZATION_ID =
   `${SITE_URL}/#organization`;

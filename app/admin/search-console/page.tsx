@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, CheckCircle2, Download, ExternalLink, Eye, MousePointerClick,
   RefreshCw, Search, ShieldCheck, Target, Unplug,
@@ -22,8 +22,9 @@ type Report = {
   devices: MetricRow[];
   searchAppearance: MetricRow[];
   insights: { keywordOpportunities: MetricRow[]; pageOpportunities: MetricRow[]; decliningPages: Array<MetricRow & { previousClicks: number; changePercent: number }>; cannibalizationCandidates: Array<{ query: string; page: string; clicks: number; impressions: number; ctr: number; position: number }> };
-  rowCoverage: { queries: { returned: number; mayBeTruncated: boolean }; pages: { returned: number; mayBeTruncated: boolean }; queryPagePairs: { returned: number; mayBeTruncated: boolean } };
+  rowCoverage: { queries: { returned: number; mayBeTruncated: boolean }; pages: { returned: number; mayBeTruncated: boolean }; queryPagePairs: { returned: number; mayBeTruncated: boolean; loaded?: boolean } };
   filterOptions: { countries: string[]; devices: string[] };
+  unavailable?: string[];
   limitations: { rowLimit: number; dataState: string; note: string };
 };
 
@@ -86,6 +87,33 @@ export default function SearchConsolePage() {
   const [connectedAt, setConnectedAt] = useState<string | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pairsLoading, setPairsLoading] = useState(false);
+  const [pairsError, setPairsError] = useState("");
+  const reportRequest = useRef(0);
+  async function loadPairs() {
+    if (!report || report.rowCoverage.queryPagePairs.loaded) return;
+    const version = reportRequest.current;
+    const selected = report;
+    setPairsLoading(true);
+    setPairsError("");
+    try {
+      const params = new URLSearchParams({
+        startDate: selected.range.startDate, endDate: selected.range.endDate, pairsOnly: "1",
+      });
+      if (selected.filters.country) params.set("country", selected.filters.country);
+      if (selected.filters.device) params.set("device", selected.filters.device);
+      const response = await fetch("/api/admin/search-console/report?" + params, { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || "Unable to load query/page pairs.");
+      if (version === reportRequest.current) setReport(current => current ? {
+        ...current,
+        insights: { ...current.insights, cannibalizationCandidates: data.candidates },
+        rowCoverage: { ...current.rowCoverage, queryPagePairs: { ...data.coverage, loaded: true } },
+      } : current);
+    } catch (error) {
+      if (version === reportRequest.current) setPairsError(error instanceof Error ? error.message : "Unable to load query/page pairs.");
+    } finally { setPairsLoading(false); }
+  }
   const [statusLoading, setStatusLoading] = useState(true);
   const [error, setError] = useState("");
   const [country, setCountry] = useState("");
@@ -108,6 +136,8 @@ export default function SearchConsolePage() {
 
   const loadReport = useCallback(async () => {
     if (!connected) return;
+    const version = ++reportRequest.current;
+    setPairsError("");
     setLoading(true);
     setError("");
     try {
@@ -117,12 +147,14 @@ export default function SearchConsolePage() {
       const response = await fetch("/api/admin/search-console/report?" + params.toString(), { cache: "no-store" });
       const data = await response.json();
       if (!response.ok || !data.success) throw new Error(data.error || "Unable to load Search Console data.");
-      setReport(data as Report);
+      if (version === reportRequest.current) setReport(data as Report);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load Search Console data.");
-      setReport(null);
+      if (version === reportRequest.current) {
+        setError(caught instanceof Error ? caught.message : "Unable to load Search Console data.");
+        setReport(null);
+      }
     } finally {
-      setLoading(false);
+      if (version === reportRequest.current) setLoading(false);
     }
   }, [connected, startDate, endDate, country, device]);
 
@@ -135,6 +167,7 @@ export default function SearchConsolePage() {
     if (!window.confirm("Disconnect Google Search Console from this admin dashboard?")) return;
     const response = await fetch("/api/admin/search-console/disconnect", { method: "DELETE" });
     if (!response.ok) { setError("Unable to disconnect Search Console."); return; }
+    reportRequest.current++;
     setConnected(false); setReport(null); setConnectedAt(null);
   };
 
@@ -164,6 +197,7 @@ export default function SearchConsolePage() {
         <p className="ml-auto max-w-sm text-[10px] leading-4 text-white/30">Final data only. Search Console reporting commonly lags by a few days; the end date is capped at three days ago.</p>
       </section>
 
+      {Boolean(report?.unavailable?.length) && <p role="status" className="text-xs text-amber-300">Unavailable sections: {report?.unavailable?.join(", ")}. These are missing data, not measured zeroes.</p>}
       {loading && !report ? <div className="rounded-2xl border border-white/10 bg-[#11161C] p-10 text-center text-sm text-white/45">Loading Search Console report…</div> : report ? <>
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard label="Total clicks" value={formatNumber(report.totals.clicks)} detail="Organic Google search clicks" icon={MousePointerClick} />
@@ -194,13 +228,13 @@ export default function SearchConsolePage() {
             <DataTable title="Keyword opportunities" subtitle="20+ impressions, average position 4–20 and CTR below 3%. Improve title/meta relevance and match search intent." rows={report.insights.keywordOpportunities} kind="opportunity" />
             <DataTable title="Page CTR opportunities" subtitle="30+ impressions, position 5–25 and CTR below 2.5%. Review title tags, descriptions and snippet clarity." rows={report.insights.pageOpportunities} kind="opportunity" />
             <DataTable title="Declining pages" subtitle="Pages down at least 30% in clicks versus the immediately preceding equal-length period." rows={report.insights.decliningPages} kind="decline" />
-            <section className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#11161C] xl:col-span-2"><div className="border-b border-white/[.07] px-5 py-4"><h2 className="font-bold text-white">Possible keyword cannibalisation</h2><p className="mt-1 text-[11px] text-white/35">One query receiving impressions on multiple URLs. This is a review signal, not proof of cannibalisation.</p></div>{report.insights.cannibalizationCandidates.length ? <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-xs"><thead className="text-[10px] uppercase text-white/35"><tr><th className="px-5 py-3">Query</th><th className="px-5 py-3">Page</th><th className="px-3 py-3 text-right">Clicks</th><th className="px-5 py-3 text-right">Impressions</th></tr></thead><tbody>{report.insights.cannibalizationCandidates.map((row,index)=><tr key={row.query+row.page+index} className="border-t border-white/[.05]"><td className="max-w-[220px] px-5 py-3 text-white/75">{row.query}</td><td className="max-w-[360px] truncate px-5 py-3 text-white/55" title={row.page}>{row.page}</td><td className="px-3 py-3 text-right text-white/65">{formatNumber(row.clicks)}</td><td className="px-5 py-3 text-right text-white/65">{formatNumber(row.impressions)}</td></tr>)}</tbody></table></div> : <p className="px-5 py-7 text-xs text-white/35">No multi-page query candidates in this report.</p>}</section>
+            <section className="overflow-hidden rounded-2xl border border-white/[.08] bg-[#11161C] xl:col-span-2"><div className="border-b border-white/[.07] px-5 py-4"><h2 className="font-bold text-white">Possible keyword cannibalisation</h2><p className="mt-1 text-[11px] text-white/35">One query receiving impressions on multiple URLs. This is a review signal, not proof of cannibalisation.</p></div>{!report.rowCoverage.queryPagePairs.loaded ? <div className="px-5 py-5"><button onClick={() => void loadPairs()} disabled={pairsLoading || loading} className="rounded-lg border border-[#FFC400]/30 px-3 py-2 text-xs font-semibold text-[#FFC400] disabled:opacity-50">{pairsLoading ? "Loading query/page pairs…" : "Load detailed query/page analysis"}</button>{pairsError && <p role="alert" className="mt-2 text-xs text-red-300">{pairsError}</p>}</div> : report.insights.cannibalizationCandidates.length ? <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-xs"><thead className="text-[10px] uppercase text-white/35"><tr><th className="px-5 py-3">Query</th><th className="px-5 py-3">Page</th><th className="px-3 py-3 text-right">Clicks</th><th className="px-5 py-3 text-right">Impressions</th></tr></thead><tbody>{report.insights.cannibalizationCandidates.map((row,index)=><tr key={row.query+row.page+index} className="border-t border-white/[.05]"><td className="max-w-[220px] px-5 py-3 text-white/75">{row.query}</td><td className="max-w-[360px] truncate px-5 py-3 text-white/55" title={row.page}>{row.page}</td><td className="px-3 py-3 text-right text-white/65">{formatNumber(row.clicks)}</td><td className="px-5 py-3 text-right text-white/65">{formatNumber(row.impressions)}</td></tr>)}</tbody></table></div> : <p className="px-5 py-7 text-xs text-white/35">No multi-page query candidates in this report.</p>}</section>
           </div>
         </section>
 
         <section className="rounded-2xl border border-[#FFC400]/15 bg-[#11161C] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#FFC400]">Search-led content research</p><h2 className="mt-1 text-lg font-bold text-white">Build content from real search queries</h2><p className="mt-2 max-w-3xl text-xs leading-5 text-white/45">Use the Search queries table above as the source of real impressions and clicks. Group closely related queries by intent, map each group to one relevant page, and avoid creating pages just because a third-party trend tool shows a spike.</p><div className="mt-4 grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">1. Find demand already visible</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Filter queries with impressions but low clicks. Review whether the page answers the exact search intent.</p></div><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">2. Map query to one URL</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Use page-level and multi-page query signals to decide whether to improve an existing page or create a genuinely new one.</p></div><div className="rounded-xl border border-white/[.06] p-3 text-xs text-white/65"><strong className="text-white">3. Measure after publishing</strong><p className="mt-1 text-[11px] leading-5 text-white/40">Record the change date and compare clicks, impressions, CTR and position after 28–56 days.</p></div></div><p className="mt-3 text-[10px] text-white/30">No search volume, trend score or keyword demand is estimated when Search Console does not provide it.</p></section>
 
-        <section className="rounded-2xl border border-white/[.08] bg-sky-400/[.035] p-4 text-xs leading-5 text-white/60"><p className="font-semibold text-white">API row coverage</p><div className="mt-3 grid gap-3 sm:grid-cols-3"><div><strong className="text-white">{report.rowCoverage.queries.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Query rows returned{report.rowCoverage.queries.mayBeTruncated ? " · may be capped" : ""}</p></div><div><strong className="text-white">{report.rowCoverage.pages.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Page rows returned{report.rowCoverage.pages.mayBeTruncated ? " · may be capped" : ""}</p></div><div><strong className="text-white">{report.rowCoverage.queryPagePairs.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Query/page pairs{report.rowCoverage.queryPagePairs.mayBeTruncated ? " · may be capped" : ""}</p></div></div><p className="mt-2 text-[10px] text-white/35">{report.limitations.note}</p></section>
+        <section className="rounded-2xl border border-white/[.08] bg-sky-400/[.035] p-4 text-xs leading-5 text-white/60"><p className="font-semibold text-white">API row coverage</p><div className="mt-3 grid gap-3 sm:grid-cols-3"><div><strong className="text-white">{report.rowCoverage.queries.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Query rows returned{report.rowCoverage.queries.mayBeTruncated ? " · may be capped" : ""}</p></div><div><strong className="text-white">{report.rowCoverage.pages.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Page rows returned{report.rowCoverage.pages.mayBeTruncated ? " · may be capped" : ""}</p></div><div><strong className="text-white">{report.rowCoverage.queryPagePairs.returned.toLocaleString("en-IN")}</strong><p className="text-[10px] text-white/40">Query/page pairs{!report.rowCoverage.queryPagePairs.loaded ? " · not loaded" : ""}{report.rowCoverage.queryPagePairs.mayBeTruncated ? " · may be capped" : ""}</p></div></div><p className="mt-2 text-[10px] text-white/35">{report.limitations.note}</p></section>
 
         <section className="rounded-2xl border border-white/[.08] bg-[#11161C] p-5"><p className="text-[10px] font-semibold uppercase tracking-[.2em] text-[#FFC400]">Technical SEO checks</p><h2 className="mt-1 text-lg font-bold text-white">Verification shortcuts</h2><p className="mt-1 text-xs text-white/40">These are direct inspection tools, not automated pass/fail results. Open them during a technical review and record any fixes separately.</p><div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><a href="https://www.amandigitalsolutions.com/sitemap.xml" target="_blank" rel="noreferrer" className="rounded-xl border border-white/[.07] p-3 hover:border-[#FFC400]/30"><strong className="text-xs text-white">XML sitemap ↗</strong><p className="mt-1 text-[11px] text-white/40">Check submitted URLs and sitemap response.</p></a><a href="https://www.amandigitalsolutions.com/robots.txt" target="_blank" rel="noreferrer" className="rounded-xl border border-white/[.07] p-3 hover:border-[#FFC400]/30"><strong className="text-xs text-white">Robots.txt ↗</strong><p className="mt-1 text-[11px] text-white/40">Review crawl directives and sitemap reference.</p></a><a href="https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fwww.amandigitalsolutions.com%2F" target="_blank" rel="noreferrer" className="rounded-xl border border-white/[.07] p-3 hover:border-[#FFC400]/30"><strong className="text-xs text-white">PageSpeed Insights ↗</strong><p className="mt-1 text-[11px] text-white/40">Check Core Web Vitals and page performance.</p></a><a href="https://search.google.com/test/rich-results" target="_blank" rel="noreferrer" className="rounded-xl border border-white/[.07] p-3 hover:border-[#FFC400]/30"><strong className="text-xs text-white">Rich Results Test ↗</strong><p className="mt-1 text-[11px] text-white/40">Validate eligible structured data on key URLs.</p></a></div></section>
 

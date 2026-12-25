@@ -4,6 +4,7 @@ import Project from "@/models/Project";
 import FAQ from "@/models/FAQ";
 import Testimonial from "@/models/Testimonial";
 import Offer from "@/models/Offer";
+import { currentOfferTitle, currentOfferCopy } from "@/lib/offers/status";
 import PricingPlan from "@/models/PricingPlan";
 import SiteSettings from "@/models/SiteSettings";
 import Blog from "@/models/Blog";
@@ -291,8 +292,8 @@ function serializeOffer(o: DbRecord) {
   const claimedCount = typeof o.claimedCount === "number" ? o.claimedCount : 0;
 
   return {
-    id: id(o._id), title: text(o.title, 130), slug: offerSlug, href: href("/offers/", offerSlug),
-    badge: text(o.badge, 60), shortDescription: text(o.shortDescription, 300), description: text(o.description, 500),
+    id: id(o._id), title: currentOfferTitle(offerSlug, text(o.title, 130)), slug: offerSlug, href: href("/offers/", offerSlug),
+    badge: text(o.badge, 60), shortDescription: currentOfferCopy(offerSlug, text(o.shortDescription, 300)), description: currentOfferCopy(offerSlug, text(o.description, 500)),
     offerType: text(o.offerType, 60), discountType: text(o.discountType, 40), discountValue: price(o.discountValue),
     discountLabel: text(o.discountLabel, 80), originalPrice: price(o.originalPrice), offerPrice: price(o.offerPrice),
     couponCode: text(o.couponCode, 60), serviceId: id(o.serviceId), highlights: strings(o.highlights, 6, 120),
@@ -343,7 +344,7 @@ function activeOffer(o: DbRecord, now = Date.now()): boolean {
   if (o.published !== true) return false;
   const start = o.startDate ? new Date(o.startDate).getTime() : NaN;
   const end = o.endDate ? new Date(o.endDate).getTime() : NaN;
-  if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now > end) return false;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || now < start || now >= end) return false;
   return !(o.isClaimLimitEnabled === true && typeof o.claimLimit === "number" && typeof o.claimedCount === "number" && o.claimedCount >= o.claimLimit);
 }
 
@@ -653,10 +654,10 @@ export async function retrieveAMIData({
       : [];
 
     const expiredOffers = (expiredRecords as DbRecord[]).map((o) => ({
-      title: text(o.title, 130),
+      title: currentOfferTitle(slug(o.slug), text(o.title, 130)),
       slug: slug(o.slug),
       href: href("/offers/", o.slug),
-      shortDescription: text(o.shortDescription, 200),
+      shortDescription: currentOfferCopy(slug(o.slug), text(o.shortDescription, 200)),
       discountLabel: text(o.discountLabel, 80),
       endDate: date(o.endDate),
     }));

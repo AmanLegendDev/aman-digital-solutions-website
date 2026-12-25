@@ -62,6 +62,9 @@ function formatDate(value: string) {
     month: "long",
     year: "numeric",
     timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(new Date(value));
 }
 
@@ -164,7 +167,7 @@ export default function OfferDetailHero({
                 {isActive && !isFullyClaimed
                   ? "Limited-time offer"
                   : isActive && isFullyClaimed
-                    ? "Offer fully claimed"
+                    ? "Offer fully booked"
                     : isScheduled
                       ? "Available soon"
                       : "Promotional offer ended"}
@@ -218,15 +221,15 @@ export default function OfferDetailHero({
                       <div>
                         <p className="text-xs font-semibold text-[#F8FAFC]">
                           {isFullyClaimed
-                            ? "All slots claimed"
+                            ? "All slots confirmed"
                             : slotsRemaining === 1
                               ? "Last slot available"
-                              : "Limited claim slots"}
+                              : "Limited confirmed slots"}
                         </p>
 
                         <p className="mt-1 text-[11px] text-[#52525B]">
                           {offer.claimedCount}/
-                          {offer.claimLimit} claimed
+                          {offer.claimLimit} confirmed
                         </p>
                       </div>
                     </div>
@@ -334,7 +337,7 @@ export default function OfferDetailHero({
                   className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#FFD400] px-6 py-3.5 text-sm font-semibold text-black transition-all duration-300 hover:bg-[#F5C800]"
                 >
                   {offer.ctaLabel ||
-                    "Claim Offer"}
+                    "Request Offer"}
 
                   <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>
@@ -344,7 +347,7 @@ export default function OfferDetailHero({
                 </span>
               ) : isFullyClaimed ? (
                 <span className="inline-flex cursor-not-allowed items-center justify-center rounded-full border border-[#27272A] bg-[#111111] px-6 py-3.5 text-sm font-semibold text-[#52525B]">
-                  Offer Fully Claimed
+                  Offer Fully Booked
                 </span>
               ) : (
                 <Link

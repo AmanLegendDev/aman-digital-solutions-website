@@ -1,5 +1,6 @@
 import { connectDB } from "@/lib/db/connect";
 import Offer from "@/models/Offer";
+import { currentOfferTitle, currentOfferCopy } from "./status";
 
 export type ActiveOffer = {
   title: string;
@@ -22,7 +23,7 @@ export async function getActiveOffer(): Promise<ActiveOffer | null> {
   const offer = await Offer.findOne({
     published: true,
     startDate: { $lte: now },
-    endDate: { $gte: now },
+    endDate: { $gt: now },
     $or: [
       { isClaimLimitEnabled: false },
       { isClaimLimitEnabled: true, $expr: { $lt: ["$claimedCount", "$claimLimit"] } },
@@ -35,11 +36,11 @@ export async function getActiveOffer(): Promise<ActiveOffer | null> {
   if (!offer) return null;
 
   return {
-    title: offer.title,
+    title: currentOfferTitle(offer.slug, offer.title),
     slug: offer.slug,
     badge: offer.badge,
-    shortDescription: offer.shortDescription,
-    description: offer.description,
+    shortDescription: currentOfferCopy(offer.slug, offer.shortDescription),
+    description: currentOfferCopy(offer.slug, offer.description),
     highlights: offer.highlights ?? [],
     includedFeatures: offer.includedFeatures ?? [],
     termsAndConditions: offer.termsAndConditions,

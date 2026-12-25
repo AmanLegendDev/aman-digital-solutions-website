@@ -120,22 +120,28 @@ export default function ContactForm() {
      SUBMIT
   ======================================================= */
 
+  const submissionKey = useRef<string | null>(null);
+  const submittingRef = useRef(false);
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
-    if (loading) {
+    if (loading || submittingRef.current) {
       return;
     }
 
     const form = event.currentTarget;
 
+    submittingRef.current = true;
     setLoading(true);
 
     try {
       const formData =
         new FormData(form);
+      submissionKey.current ??= window.crypto.randomUUID();
+      formData.set("submissionKey", submissionKey.current);
 
       const result =
         await createContactEnquiry(
@@ -166,6 +172,7 @@ export default function ContactForm() {
         });
       }
 
+      submissionKey.current = null;
       form.reset();
 
       showToast(
@@ -183,6 +190,7 @@ export default function ContactForm() {
         "Something went wrong. Please try again."
       );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }

@@ -206,6 +206,7 @@ export const projectRequestSchema =
     .merge(projectRequirementsSchema)
     .merge(offerContextSchema)
     .extend({
+      submissionKey: z.string().uuid().optional(),
       privacyConsent: z.literal(true, {
         error:
           "Please accept the privacy policy.",

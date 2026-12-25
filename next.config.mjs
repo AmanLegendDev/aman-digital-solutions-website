@@ -60,6 +60,10 @@ const nextConfig = {
         permanent: true,
       },
 
+      // Permanent slug changes; preserve the destination's existing search intent.
+      { source: "/projects/the-musafir-diaries", destination: "/projects/the-musafir-diaries-travel-website", permanent: true },
+      { source: "/projects/gr-pest-control", destination: "/projects/gr-pests-control", permanent: true },
+
       // Old booking URL
       {
         source: "/booking",
@@ -119,6 +123,16 @@ const nextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
+        ],
+      },
+      {
+        source: "/bill/:path*",
+        headers: [
+          { key: "Cache-Control", value: "private, no-store, max-age=0" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" },
         ],
       },
     ];

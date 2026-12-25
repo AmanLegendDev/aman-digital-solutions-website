@@ -122,7 +122,9 @@ function mentioned<T extends { title: string }>(message: string, items: T[]): T 
 
 function serviceStartPrice(s: Rec, hi: boolean): string {
   if (typeof s.startingPrice === "number") {
-    return hi ? `${inr(s.startingPrice)} se shuru` : `from ${inr(s.startingPrice)}`;
+    const label = str(s.priceLabel);
+    const unit = /month/i.test(label) ? (hi ? " / mahina" : " / month") : /year/i.test(label) ? (hi ? " / saal" : " / year") : "";
+    return hi ? `${inr(s.startingPrice)} se shuru${unit}` : `from ${inr(s.startingPrice)}${unit}`;
   }
   return str(s.priceLabel) || "custom quote";
 }

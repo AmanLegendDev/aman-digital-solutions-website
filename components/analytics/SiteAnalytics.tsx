@@ -1,6 +1,8 @@
 "use client";
 
 import Script from "next/script";
+import { usePathname } from "next/navigation";
+import { safeAnalyticsPath } from "@/lib/analytics/privacy";
 import { useEffect, useState } from "react";
 
 import {
@@ -86,6 +88,8 @@ export default function SiteAnalytics({
   googleTagManagerId,
   facebookPixelId,
 }: SiteAnalyticsProps) {
+  const pathname = usePathname();
+  const publicPage = Boolean(pathname && safeAnalyticsPath(pathname));
   const [consent, setConsent] = useState<CookieConsent | null>(null);
 
   useEffect(() => {
@@ -113,28 +117,26 @@ export default function SiteAnalytics({
   }, []);
 
   useEffect(() => {
-    if (!consent) return;
-
     const win = window as Window & {
       gtag?: (...args: unknown[]) => void;
       fbq?: (...args: unknown[]) => void;
     };
 
     win.gtag?.("consent", "update", {
-      analytics_storage: consent.analytics ? "granted" : "denied",
-      ad_storage: consent.advertising ? "granted" : "denied",
-      ad_user_data: consent.advertising ? "granted" : "denied",
-      ad_personalization: consent.advertising ? "granted" : "denied",
+      analytics_storage: publicPage && consent?.analytics ? "granted" : "denied",
+      ad_storage: publicPage && consent?.advertising ? "granted" : "denied",
+      ad_user_data: publicPage && consent?.advertising ? "granted" : "denied",
+      ad_personalization: publicPage && consent?.advertising ? "granted" : "denied",
     });
 
     // Meta Pixel is controlled only by advertising consent. The global
     // pixel may remain loaded after revocation, but must stop tracking.
-    if (consent.advertising) {
+    if (publicPage && consent?.advertising) {
       win.fbq?.("consent", "grant");
     } else {
       win.fbq?.("consent", "revoke");
     }
-  }, [consent]);
+  }, [consent, publicPage]);
 
   const gaId = validGoogleAnalyticsId(googleAnalyticsId)
     ? googleAnalyticsId!.trim()
@@ -146,7 +148,7 @@ export default function SiteAnalytics({
     ? facebookPixelId!.trim()
     : undefined;
 
-  if (!consent) return null;
+  if (!consent || !publicPage) return null;
 
   const hasOptionalConsent = consent.analytics || consent.advertising;
   const shouldLoadDirectGA = Boolean(gaId) && !gtmId && consent.analytics;

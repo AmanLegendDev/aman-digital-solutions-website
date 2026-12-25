@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
@@ -15,7 +16,7 @@ import { reviewsFaqs } from "@/components/reviews/reviewsFaqs";
 
 export const revalidate = 3600;
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: "Client Reviews | Aman Digital Solutions",
@@ -190,7 +191,7 @@ export default async function ReviewsPage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(pageSchema),
+          __html: safeJsonLd(pageSchema),
         }}
       />
     </>

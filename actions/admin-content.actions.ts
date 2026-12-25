@@ -41,6 +41,18 @@ const registry: Record<AdminContentType, { model: Model<any>; editable: string[]
   testimonials: { model: Testimonial, editable: ["name", "slug", "quote", "image", "ogImage", "role", "company", "location", "rating", "featured", "published", "displayOrder"], route: "/admin/testimonials" },
 };
 
+function revalidatePublicContent(type: AdminContentType, slugs: Array<string | undefined>) {
+  const route = type === "testimonials" ? "/reviews" : `/${type}`;
+  revalidatePath(route);
+  if (["blog", "gallery", "locations", "offers"].includes(type)) {
+    for (const slug of new Set(slugs)) {
+      if (slug && /^[a-z0-9-]+$/i.test(slug)) revalidatePath(`${route}/${slug}`);
+    }
+  }
+  if (type === "faq" || type === "pricing" || type === "testimonials") revalidatePath("/services/[slug]", "page");
+  if (type === "offers") revalidatePath("/start-a-project");
+}
+
 async function assertAdmin() {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== "admin") throw new Error("Unauthorized");
@@ -124,8 +136,9 @@ export async function updateAdminContentItem(type: AdminContentType, id: string,
   if (!Object.keys(updates).length) return { success: false, error: "No editable fields were supplied." };
   await connectDB();
   try {
-    const updated = await config.model.findByIdAndUpdate(id, { $set: updates }, { new: true, runValidators: true });
+    const updated = await config.model.findByIdAndUpdate(id, { $set: updates }, { new: false, runValidators: true });
     if (!updated) return { success: false, error: "Record not found." };
+    revalidatePublicContent(type, [updated.get("slug"), typeof updates.slug === "string" ? updates.slug : undefined]);
   } catch (error) {
     console.error("ADMIN_CONTENT_UPDATE_ERROR", error);
     return { success: false, error: "Update failed. Check required fields and unique slugs." };
@@ -141,8 +154,9 @@ export async function deleteAdminContentItem(type: AdminContentType, id: string)
   const config = registry[type];
   if (!config || !Types.ObjectId.isValid(id)) return { success: false, error: "Invalid content record." };
   await connectDB();
-  const result = await config.model.deleteOne({ _id: new Types.ObjectId(id) });
-  if (!result.deletedCount) return { success: false, error: "Record not found." };
+  const result = await config.model.findByIdAndDelete(id);
+  if (!result) return { success: false, error: "Record not found." };
+  revalidatePublicContent(type, [result.get("slug")]);
   revalidatePath(config.route);
   revalidatePath("/");
   revalidatePath("/sitemap.xml");

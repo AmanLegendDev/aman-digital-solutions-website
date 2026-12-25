@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
@@ -20,7 +21,7 @@ import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const LOCATIONS_URL =
   `${SITE_URL}/locations`;
@@ -346,7 +347,7 @@ export default async function LocationsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               structuredData
             ),
         }}

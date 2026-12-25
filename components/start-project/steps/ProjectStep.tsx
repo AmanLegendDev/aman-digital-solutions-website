@@ -339,7 +339,7 @@ export default function ProjectStep({
 
             <span className="text-[11px] font-medium text-[#FFC400]">
               {offer.claimedCount} /{" "}
-              {offer.claimLimit} claimed
+              {offer.claimLimit} confirmed
             </span>
           </div>
         )}

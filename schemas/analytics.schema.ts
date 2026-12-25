@@ -59,7 +59,7 @@ const allowedProperties: Record<(typeof ANALYTICS_EVENT_NAMES)[number], string[]
   project_view: ["project_slug"],
   blog_view: ["blog_slug"],
   start_project_click: ["click_location"],
-  project_request_submitted: ["form_type", "offer_claimed"],
+  project_request_submitted: ["form_type", "offer_claimed", "offer_requested"],
   service_card_click: ["service_slug"],
   phone_click: ["click_location"],
   whatsapp_click: ["click_location"],
