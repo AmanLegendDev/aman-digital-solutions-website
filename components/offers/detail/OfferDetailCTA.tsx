@@ -159,9 +159,9 @@ export default function OfferDetailCTA({
 
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#71717A] sm:text-base sm:leading-8">
               {isActive && !isFullyClaimed
-                ? `Claim ${title} and tell us what you want to build. Your offer context will be carried into the project form.`
+                ? `Request ${title} and tell us what you want to build. An enquiry does not reserve a slot; written approval and the required advance are needed, subject to availability.`
                 : isActive && isFullyClaimed
-                  ? `All ${claimLimit} available claims have already been used. The promotional price is no longer available for new claims.`
+                  ? `All ${claimLimit} slots have been confirmed. The promotional price is no longer available for new bookings.`
                   : isScheduled
                     ? `This offer starts on ${formatDate(startDate)}. You can review everything now and return when it goes live.`
                     : `${title} ended on ${formatDate(endDate)}. The promotional price is no longer available, but we can still discuss your project.`}

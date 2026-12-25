@@ -266,3 +266,29 @@ test("does not collect private message content or contact details", () => {
     page_path: "/",
   });
 });
+
+
+test("direct Google tag uses gtag event commands rather than GTM objects", () => {
+  withMockWindow(consent(true, false), (queue) => {
+    Object.assign(window, { __ADS_DIRECT_GA_MODE: true, __ADS_DIRECT_GA_READY: true });
+    assert.equal(trackEvent("ami_open", { page_path: "/" }), true);
+    assert.deepEqual(Array.from(queue[2] as IArguments), ["event", "ami_open", { page_path: "/" }]);
+  });
+});
+
+test("direct Google tag queues early events until configured", () => {
+  withMockWindow(consent(true, false), (queue) => {
+    Object.assign(window, { __ADS_DIRECT_GA_MODE: true, __ADS_DIRECT_GA_READY: false });
+    assert.equal(trackEvent("page_view", { page_path: "/" }), true);
+    assert.equal(queue.length, 2);
+    assert.deepEqual((window as Window & { __ADS_PENDING_GA_EVENTS?: unknown[] }).__ADS_PENDING_GA_EVENTS, [{ event: "page_view", page_path: "/" }]);
+  });
+});
+
+test("private billing pages cannot enqueue analytics even with consent", () => {
+  withMockWindow(consent(true, true), (queue) => {
+    Object.assign(window.location, { pathname: "/bill/synthetic-token" });
+    assert.equal(trackEvent("page_view", { page_path: "/bill/synthetic-token" }), false);
+    assert.equal(queue.length, 0);
+  });
+});

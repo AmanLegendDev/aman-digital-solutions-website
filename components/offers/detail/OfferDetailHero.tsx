@@ -307,10 +307,10 @@ export default function OfferDetailHero({
 
               {isFullyClaimed && (
                 <div className="rounded-2xl border border-[#27272A] bg-[#0A0A0A] px-4 py-3.5 text-sm text-[#71717A]">
-                  All available claims have
-                  been used. The promotional
+                  All available slots have
+                  been confirmed. The promotional
                   price is no longer available
-                  for new claims.
+                  for new bookings.
                 </div>
               )}
 
@@ -418,7 +418,7 @@ export default function OfferDetailHero({
                 <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                   <div className="rounded-full border border-white/15 bg-black/70 px-5 py-2.5 text-xs font-bold tracking-[0.16em] text-[#A1A1AA] uppercase backdrop-blur-md">
                     {isFullyClaimed
-                      ? "All Slots Claimed"
+                      ? "All Slots Confirmed"
                       : "Offer Expired"}
                   </div>
                 </div>

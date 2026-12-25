@@ -36,6 +36,11 @@ const getOffer = cache(async (slug: string) => {
     title: currentOfferTitle(slug, offer.title),
     description: currentOfferCopy(slug, offer.description),
     shortDescription: currentOfferCopy(slug, offer.shortDescription),
+    seoTitle: offer.seoTitle ? currentOfferCopy(slug, offer.seoTitle) : undefined,
+    seoDescription: offer.seoDescription ? currentOfferCopy(slug, offer.seoDescription) : undefined,
+    ogTitle: offer.ogTitle ? currentOfferCopy(slug, offer.ogTitle) : undefined,
+    ogDescription: offer.ogDescription ? currentOfferCopy(slug, offer.ogDescription) : undefined,
+    ctaLabel: !offer.ctaLabel || /claim/i.test(offer.ctaLabel) ? "Request Offer" : offer.ctaLabel,
   };
 });
 
@@ -192,11 +197,13 @@ export default async function OfferDetailPage({
     "@id": `${canonicalUrl}#webpage`,
     url: canonicalUrl,
     name:
-      offer.seoTitle ||
-      `${offer.title} | Aman Digital Solutions`,
+      lifecycleStatus === "expired"
+        ? `${offer.title} — Campaign Ended | Aman Digital Solutions`
+        : offer.seoTitle || `${offer.title} | Aman Digital Solutions`,
     description:
-      offer.seoDescription ||
-      offer.shortDescription,
+      lifecycleStatus === "expired"
+        ? "This campaign has ended. Explore current offers and regular pricing."
+        : offer.seoDescription || offer.shortDescription,
 
     isPartOf: {
       "@type": "WebSite",

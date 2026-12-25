@@ -3,7 +3,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Check, Clock3, Eye, Mail, MessageCircle, Phone, Search, Trash2, UserRound, X } from "lucide-react";
-import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking, setOfferBookingConfirmation } from "@/actions/admin-crm.actions";
+import { deleteContactInquiry, deleteProjectBooking, updateContactInquiry, updateProjectBooking, setOfferBookingConfirmation, retryLeadNotification } from "@/actions/admin-crm.actions";
 
 type Kind = "booking" | "inquiry";
 type RecordItem = Record<string, any>;
@@ -53,6 +53,15 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
     });
   }
 
+  function retryNotification(item: RecordItem) {
+    if (!window.confirm("Send an admin-only reminder for this saved record? Check your inbox first; no new enquiry or customer email will be created.")) return;
+    startTransition(async () => {
+      const result = await retryLeadNotification(kind, String(item._id));
+      router.refresh();
+      if (!result.success) window.alert(result.error);
+    });
+  }
+
   function remove(item: RecordItem) {
     const who = isBooking ? item.fullName : item.name;
     if (!window.confirm(`Delete this ${kind} from the database? This cannot be undone.\n\n${who}`)) return;
@@ -90,8 +99,9 @@ export default function CrmManager({ kind, records, counts }: { kind: Kind; reco
               <div className="mt-4 rounded-xl bg-black/20 p-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-white/30">{isBooking ? "Project brief" : "Message"}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/75">{isBooking ? item.projectDescription : item.message}</p></div>
             </div>
           </div>
-          {item.notificationStatus && <div className="border-b border-white/10 px-5 py-3 text-xs text-white/65" role="status">
-            Email notification: {item.notificationStatus === "accepted" ? "accepted by email provider" : item.notificationStatus === "failed" ? "failed — follow up from this saved record" : "pending or unverified — check your inbox and this saved record"}.
+          {item.notificationStatus && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3 text-xs text-white/65">
+            <span role="status">Email notification: {item.notificationStatus === "accepted" ? "accepted by email provider" : item.notificationStatus === "failed" ? "failed — follow up from this saved record" : "pending or unverified — check your inbox and this saved record"}.</span>
+            {item.notificationStatus !== "accepted" && <button type="button" disabled={busy} onClick={() => retryNotification(item)} className="rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold hover:text-[#FFC400] disabled:opacity-50">Retry admin reminder</button>}
           </div>}
           {isBooking && item.offerId && <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
             <div><p className="text-xs font-semibold text-white">{item.offerTitle || "Offer enquiry"}</p>

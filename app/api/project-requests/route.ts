@@ -1,4 +1,5 @@
 import { offerHasCapacity } from "@/lib/offers/capacity";
+import { currentOfferTitle } from "@/lib/offers/status";
 import { NextResponse } from "next/server";
 
 import mongoose from "mongoose";
@@ -859,7 +860,7 @@ export async function POST(
                 offerSlug:
                   offer.slug,
                 offerTitle:
-                  offer.title,
+                  currentOfferTitle(offer.slug, offer.title),
                 offerCouponCode:
                   offer.couponCode,
                 offerDiscountLabel:

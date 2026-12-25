@@ -219,6 +219,9 @@ export function trackEvent(
       dataLayer?: Array<unknown>;
       gtag?: (...args: unknown[]) => void;
       __ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED?: boolean;
+      __ADS_DIRECT_GA_MODE?: boolean;
+      __ADS_DIRECT_GA_READY?: boolean;
+      __ADS_PENDING_GA_EVENTS?: AnalyticsEvent[];
     };
 
     target.dataLayer = target.dataLayer || [];
@@ -245,7 +248,20 @@ export function trackEvent(
       ad_personalization: consent.advertising ? "granted" : "denied",
     });
 
-    target.dataLayer.push(buildAnalyticsEvent(eventName, params));
+    const analyticsEvent = buildAnalyticsEvent(eventName, params);
+    if (target.__ADS_DIRECT_GA_MODE) {
+      // Direct gtag.js does not dispatch GTM-style dataLayer event objects.
+      // Hold initial events until the direct Google tag has been configured.
+      if (target.__ADS_DIRECT_GA_READY) {
+        const { event, ...dimensions } = analyticsEvent;
+        target.gtag("event", event, dimensions);
+      } else {
+        target.__ADS_PENDING_GA_EVENTS ??= [];
+        if (target.__ADS_PENDING_GA_EVENTS.length < 100) target.__ADS_PENDING_GA_EVENTS.push(analyticsEvent);
+      }
+    } else {
+      target.dataLayer.push(analyticsEvent);
+    }
     sendFirstPartyEvent(eventName, params);
     return true;
   } catch {

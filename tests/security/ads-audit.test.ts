@@ -56,3 +56,15 @@ test("offer availability is exclusive at end and capacity is based on confirmed 
   assert.equal(offerHasCapacity({ isClaimLimitEnabled: true }), false);
   assert.deepEqual(offerConfirmationFilter("id", startDate).endDate, { $gt: startDate });
 });
+
+import { notificationRetryFilter, notificationReminderKey } from "../../lib/admin/lead-notifications";
+
+test("notification retries only claim failed or stale pending attempts", () => {
+  const now = new Date("2026-12-26T01:00:00Z");
+  const filter = notificationRetryFilter("example", now);
+  assert.equal(filter._id, "example");
+  assert.equal(filter.$or[0].notificationUpdatedAt.$lte.getTime(), now.getTime() - 30000);
+  assert.equal(filter.$or[1].notificationUpdatedAt.$lte.getTime(), now.getTime() - 300000);
+  assert.equal(notificationReminderKey("booking", "example"), notificationReminderKey("booking", "example"));
+  assert.notEqual(notificationReminderKey("booking", "example"), notificationReminderKey("inquiry", "example"));
+});

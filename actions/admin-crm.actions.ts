@@ -4,6 +4,9 @@ import { getServerSession } from "next-auth";
 import mongoose, { Types } from "mongoose";
 import Offer from "@/models/Offer";
 import { offerConfirmationFilter } from "@/lib/offers/capacity";
+import { notificationRetryFilter, notificationReminderKey } from "@/lib/admin/lead-notifications";
+import { ADMIN_EMAIL, EMAIL_FROM, sendEmail } from "@/lib/email/resend";
+import { SITE_URL } from "@/lib/seo/site-url";
 import { revalidatePath } from "next/cache";
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -151,4 +154,52 @@ export async function setOfferBookingConfirmation(id: string, confirmed: boolean
   } finally {
     await session.endSession();
   }
+}
+
+
+/**
+ * An explicit admin reminder for a saved record — never create another lead
+ * or send to the customer. Keep personal information inside the CRM.
+ */
+export async function retryLeadNotification(kind: "booking" | "inquiry", id: string) {
+  await requireAdmin();
+  if ((kind !== "booking" && kind !== "inquiry") || !Types.ObjectId.isValid(id)) {
+    return { success: false, error: "Invalid enquiry." };
+  }
+  await connectDB();
+  const objectId = new Types.ObjectId(id);
+  const now = new Date();
+  const filter = notificationRetryFilter(objectId, now);
+  const claim = { $set: { notificationStatus: "pending", notificationUpdatedAt: now } };
+  const result = kind === "booking"
+    ? await ProjectRequest.updateOne(filter, claim)
+    : await Contact.updateOne(filter, claim);
+  if (!result.matchedCount) {
+    return { success: false, error: "Already accepted, another attempt is pending, or the retry cooldown has not elapsed." };
+  }
+  const path = kind === "booking" ? "/admin/bookings" : "/admin/inquiries";
+  let accepted = false;
+  try {
+    const { error, data } = await sendEmail({
+      from: EMAIL_FROM,
+      to: [ADMIN_EMAIL],
+      subject: "ADS: saved enquiry needs review",
+      text: `A saved ${kind === "booking" ? "project request" : "contact enquiry"} needs attention. Sign in to the CRM: ${SITE_URL}${path}\nRecord ID: ${id}\nThis is an admin reminder, not a new enquiry.`,
+    }, { idempotencyKey: notificationReminderKey(kind, id) });
+    accepted = !error && Boolean(data);
+  } catch {
+    accepted = false;
+  }
+  // Do not overwrite a newer retry attempt if this request finishes late.
+  const lease = { _id: objectId, notificationStatus: "pending" as const, notificationUpdatedAt: now };
+  const outcome = { $set: { notificationStatus: accepted ? "accepted" : "failed", notificationUpdatedAt: new Date() } };
+  try {
+    if (kind === "booking") await ProjectRequest.updateOne(lease, outcome);
+    else await Contact.updateOne(lease, outcome);
+  } catch {
+    return { success: false, error: "Notification outcome could not be recorded. Check the email inbox and CRM before retrying." };
+  }
+  revalidatePath(path);
+  revalidatePath("/admin/dashboard");
+  return accepted ? { success: true } : { success: false, error: "The reminder was not accepted by the email provider. The enquiry is still saved." };
 }
