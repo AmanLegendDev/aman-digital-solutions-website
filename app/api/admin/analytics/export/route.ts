@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
+import { publicAnalyticsFilter } from "@/lib/analytics/privacy";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import AnalyticsVisitorLabel from "@/models/AnalyticsVisitorLabel";
 
@@ -51,7 +52,7 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     const cursor = AnalyticsEvent.aggregate([
-      { $match: { createdAt: { $gte: from, $lte: to } } },
+      { $match: { ...publicAnalyticsFilter, createdAt: { $gte: from, $lte: to } } },
       { $sort: { createdAt: 1, _id: 1 } },
       {
         $lookup: {

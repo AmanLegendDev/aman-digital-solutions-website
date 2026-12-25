@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
 import OfferCard from "./OfferCard";
+import { getOfferLifecycleStatus } from "@/lib/offers/status";
 
 export type OfferCardData = {
   id: string;
@@ -56,6 +57,12 @@ type OffersGridProps = {
 export default function OffersGrid({
   offers,
 }: OffersGridProps) {
+  const now = new Date();
+  const isArchived = (offer: OfferCardData) => getOfferLifecycleStatus({
+    published: true, startDate: new Date(offer.startDate), endDate: new Date(offer.endDate)
+  }, now) === "expired";
+  const current = offers.filter(offer => !isArchived(offer));
+  const archived = offers.filter(isArchived);
   return (
     <section
       id="offers-list"
@@ -92,9 +99,9 @@ export default function OffersGrid({
         </div>
 
         {/* Offers */}
-        {offers.length > 0 ? (
+        {current.length > 0 ? (
           <div className="grid gap-7 lg:grid-cols-2">
-            {offers.map((offer) => (
+            {current.map((offer) => (
               <OfferCard
                 key={offer.id}
                 offer={offer}
@@ -129,6 +136,14 @@ export default function OffersGrid({
               />
             </Link>
           </div>
+        )}
+        {archived.length > 0 && (
+          <details className="mt-12 border-t border-white/10 pt-6">
+            <summary className="cursor-pointer text-sm font-semibold text-white/70">Past campaigns ({archived.length})</summary>
+            <div className="mt-6 grid gap-7 lg:grid-cols-2">
+              {archived.map(offer => <OfferCard key={offer.id} offer={offer} />)}
+            </div>
+          </details>
         )}
       </div>
     </section>

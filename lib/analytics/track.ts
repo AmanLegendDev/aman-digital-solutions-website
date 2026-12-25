@@ -1,3 +1,4 @@
+import { safeAnalyticsPath, safeAnalyticsReferrer } from "./privacy";
 import {
   COOKIE_CONSENT_KEY,
   parseCookieConsent,
@@ -47,7 +48,7 @@ const ALLOWED_PARAMETERS: Record<AnalyticsEventName, readonly string[]> = {
   project_view: ["project_slug", "page_path"],
   blog_view: ["blog_slug", "page_path"],
   start_project_click: ["click_location", "page_path"],
-  project_request_submitted: ["form_type", "page_path", "offer_claimed"],
+  project_request_submitted: ["form_type", "page_path", "offer_claimed", "offer_requested"],
   service_card_click: ["service_slug", "page_path"],
   phone_click: ["click_location", "page_path"],
   whatsapp_click: ["click_location", "page_path"],
@@ -87,7 +88,16 @@ export function buildAnalyticsEvent(
     const value = params[key];
 
     if (typeof value === "string") {
-      const safeValue = value.trim().slice(0, 100);
+      let safeValue = value.trim().slice(0, 100);
+      if (key === "page_path" || key === "destination_path") safeValue = safeAnalyticsPath(value) || "";
+      if (key === "page_referrer") safeValue = safeAnalyticsReferrer(value) || "";
+      if (key === "page_location") {
+        try {
+          const url = new URL(value);
+          const path = safeAnalyticsPath(url.pathname);
+          safeValue = path && safeAnalyticsReferrer(value) ? url.origin + path : "";
+        } catch { safeValue = ""; }
+      }
       if (safeValue) event[key] = safeValue;
       continue;
     }
@@ -149,7 +159,7 @@ function sendFirstPartyEvent(
   }
 
   const search = new URLSearchParams(window.location.search);
-  const utm = {
+  const currentUtm = {
     source: search.get("utm_source")?.slice(0, 100) || undefined,
     medium: search.get("utm_medium")?.slice(0, 100) || undefined,
     campaign: search.get("utm_campaign")?.slice(0, 100) || undefined,
@@ -157,13 +167,22 @@ function sendFirstPartyEvent(
     content: search.get("utm_content")?.slice(0, 100) || undefined,
   };
 
+  // Preserve first-touch attribution within the consenting analytics session.
+  const utmKey = "ads-analytics-session-utm";
+  if (sessionId !== storedSessionId) window.sessionStorage.removeItem(utmKey);
+  const savedUtm = window.sessionStorage.getItem(utmKey);
+  const utm = savedUtm ? JSON.parse(savedUtm) as typeof currentUtm : currentUtm;
+  if (!savedUtm && Object.values(utm).some(Boolean)) {
+    window.sessionStorage.setItem(utmKey, JSON.stringify(utm));
+  }
+
   const payload = {
     eventId: createAnalyticsId(),
     visitorId,
     sessionId,
     eventName,
     pagePath: pagePath.startsWith("/") ? pagePath : "/",
-    referrer: document.referrer || undefined,
+    referrer: safeAnalyticsReferrer(document.referrer),
     utm: Object.values(utm).some(Boolean) ? utm : undefined,
     properties: Object.keys(properties).length ? properties : undefined,
   };
@@ -186,7 +205,9 @@ export function trackEvent(
   eventName: AnalyticsEventName,
   params: AnalyticsParams = {}
 ): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || !safeAnalyticsPath(window.location.pathname)) return false;
+  if (typeof params.page_path === "string" && !safeAnalyticsPath(params.page_path)) return false;
+  if (typeof params.destination_path === "string" && !safeAnalyticsPath(params.destination_path)) return false;
 
   try {
     const consent = parseCookieConsent(
@@ -198,6 +219,9 @@ export function trackEvent(
       dataLayer?: Array<unknown>;
       gtag?: (...args: unknown[]) => void;
       __ADS_ANALYTICS_CONSENT_DEFAULT_QUEUED?: boolean;
+      __ADS_DIRECT_GA_MODE?: boolean;
+      __ADS_DIRECT_GA_READY?: boolean;
+      __ADS_PENDING_GA_EVENTS?: AnalyticsEvent[];
     };
 
     target.dataLayer = target.dataLayer || [];
@@ -224,7 +248,20 @@ export function trackEvent(
       ad_personalization: consent.advertising ? "granted" : "denied",
     });
 
-    target.dataLayer.push(buildAnalyticsEvent(eventName, params));
+    const analyticsEvent = buildAnalyticsEvent(eventName, params);
+    if (target.__ADS_DIRECT_GA_MODE) {
+      // Direct gtag.js does not dispatch GTM-style dataLayer event objects.
+      // Hold initial events until the direct Google tag has been configured.
+      if (target.__ADS_DIRECT_GA_READY) {
+        const { event, ...dimensions } = analyticsEvent;
+        target.gtag("event", event, dimensions);
+      } else {
+        target.__ADS_PENDING_GA_EVENTS ??= [];
+        if (target.__ADS_PENDING_GA_EVENTS.length < 100) target.__ADS_PENDING_GA_EVENTS.push(analyticsEvent);
+      }
+    } else {
+      target.dataLayer.push(analyticsEvent);
+    }
     sendFirstPartyEvent(eventName, params);
     return true;
   } catch {

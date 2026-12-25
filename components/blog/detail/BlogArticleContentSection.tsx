@@ -21,7 +21,7 @@ export default function BlogArticleContentSection({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [activeImage, setActiveImage] = useState<ActiveImage | null>(null);
 
-  const { html: safeContent, jsonLd } = sanitizeBlogContent(content || "");
+  const { html: safeContent, jsonLd } = sanitizeBlogContent(content || "", { article: true });
 
   useEffect(() => {
     const article = articleRef.current;

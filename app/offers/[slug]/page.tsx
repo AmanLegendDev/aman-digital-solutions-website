@@ -1,3 +1,5 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -6,7 +8,7 @@ import Footer from "@/components/agency/footer/Footer";
 
 import { connectDB } from "@/lib/db/connect";
 import Offer from "@/models/Offer";
-import { getOfferLifecycleStatus } from "@/lib/offers/status";
+import { getOfferLifecycleStatus, currentOfferTitle, currentOfferCopy } from "@/lib/offers/status";
 
 import OfferDetailHero from "@/components/offers/detail/OfferDetailHero";
 import OfferDetailHighlights from "@/components/offers/detail/OfferDetailHighlights";
@@ -14,9 +16,7 @@ import OfferDetailFeatures from "@/components/offers/detail/OfferDetailFeatures"
 import OfferDetailTerms from "@/components/offers/detail/OfferDetailTerms";
 import OfferDetailCTA from "@/components/offers/detail/OfferDetailCTA";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 export const revalidate = 300;
 
@@ -26,14 +26,23 @@ type PageProps = {
   }>;
 };
 
-async function getOffer(slug: string) {
+const getOffer = cache(async (slug: string) => {
   await connectDB();
 
-  return Offer.findOne({
-    slug,
-    published: true,
-  }).lean();
-}
+  const offer = await Offer.findOne({ slug, published: true }).lean();
+  if (!offer) return null;
+  return {
+    ...offer,
+    title: currentOfferTitle(slug, offer.title),
+    description: currentOfferCopy(slug, offer.description),
+    shortDescription: currentOfferCopy(slug, offer.shortDescription),
+    seoTitle: offer.seoTitle ? currentOfferCopy(slug, offer.seoTitle) : undefined,
+    seoDescription: offer.seoDescription ? currentOfferCopy(slug, offer.seoDescription) : undefined,
+    ogTitle: offer.ogTitle ? currentOfferCopy(slug, offer.ogTitle) : undefined,
+    ogDescription: offer.ogDescription ? currentOfferCopy(slug, offer.ogDescription) : undefined,
+    ctaLabel: !offer.ctaLabel || /claim/i.test(offer.ctaLabel) ? "Request Offer" : offer.ctaLabel,
+  };
+});
 
 function toISOStringSafe(value: Date | string) {
   const date = new Date(value);
@@ -68,13 +77,12 @@ export async function generateMetadata({
   const canonicalUrl =
     `${SITE_URL}/offers/${offer.slug}`;
 
+  const expired = getOfferLifecycleStatus(offer) === "expired";
   const title =
-    offer.seoTitle ||
+    (expired ? `${offer.title} — Campaign Ended | Aman Digital Solutions` : offer.seoTitle) ||
     `${offer.title} | Aman Digital Solutions`;
 
-  const description =
-    offer.seoDescription ||
-    offer.shortDescription;
+  const description = expired ? "This campaign has ended. Explore current offers and regular pricing." : currentOfferCopy(offer.slug, offer.seoDescription || offer.shortDescription);
 
   const ogImage =
     offer.ogImage?.url ||
@@ -90,16 +98,15 @@ export async function generateMetadata({
     },
 
     robots: {
-      index: true,
+      index: !expired,
       follow: true,
     },
 
     openGraph: {
       title:
-        offer.ogTitle || title,
+        expired ? title : currentOfferTitle(offer.slug, offer.ogTitle || title),
       description:
-        offer.ogDescription ||
-        description,
+        expired ? "This campaign has ended. Explore current offers and regular pricing." : currentOfferCopy(offer.slug, offer.ogDescription || description),
       url: canonicalUrl,
       siteName:
         "Aman Digital Solutions",
@@ -118,10 +125,9 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title:
-        offer.ogTitle || title,
+        expired ? title : currentOfferTitle(offer.slug, offer.ogTitle || title),
       description:
-        offer.ogDescription ||
-        description,
+        expired ? "This campaign has ended. Explore current offers and regular pricing." : currentOfferCopy(offer.slug, offer.ogDescription || description),
       images: [ogImage],
     },
   };
@@ -191,11 +197,13 @@ export default async function OfferDetailPage({
     "@id": `${canonicalUrl}#webpage`,
     url: canonicalUrl,
     name:
-      offer.seoTitle ||
-      `${offer.title} | Aman Digital Solutions`,
+      lifecycleStatus === "expired"
+        ? `${offer.title} — Campaign Ended | Aman Digital Solutions`
+        : offer.seoTitle || `${offer.title} | Aman Digital Solutions`,
     description:
-      offer.seoDescription ||
-      offer.shortDescription,
+      lifecycleStatus === "expired"
+        ? "This campaign has ended. Explore current offers and regular pricing."
+        : offer.seoDescription || offer.shortDescription,
 
     isPartOf: {
       "@type": "WebSite",
@@ -301,7 +309,7 @@ export default async function OfferDetailPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 webpageSchema,
               ),
           }}
@@ -311,7 +319,7 @@ export default async function OfferDetailPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 breadcrumbSchema,
               ),
           }}
@@ -321,7 +329,7 @@ export default async function OfferDetailPage({
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 offerSchema,
               ),
           }}

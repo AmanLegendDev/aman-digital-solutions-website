@@ -11,16 +11,15 @@ import Offer from "@/models/Offer";
 import Location from "@/models/Location";
 
 // Always use the preferred HTTPS + www domain.
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 // This URL is reported as a non-existent blog page in GSC.
 // Do not include it in the sitemap.
 const EXCLUDED_BLOG_SLUGS = new Set([
   "how-much-does-a-business-website-cost-in-shimla-in-2026-a-practical-guide",
 ]);
+
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connectDB();
@@ -43,7 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug updatedAt")
         .lean(),
 
-      Offer.find({ published: true })
+      Offer.find({ published: true, endDate: { $gt: new Date() } })
         .select("slug updatedAt")
         .lean(),
 

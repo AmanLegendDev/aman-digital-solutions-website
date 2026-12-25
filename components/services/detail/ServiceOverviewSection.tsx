@@ -8,11 +8,13 @@ import {
 type ServiceOverviewSectionProps = {
   description: string;
   title?: string;
+  ctaLink?: string;
 };
 
 export default function ServiceOverviewSection({
   description,
   title = "Built around your business.",
+  ctaLink = "/start-a-project",
 }: ServiceOverviewSectionProps) {
   const safeDescription = sanitizeBlogContent(description || "").html;
 
@@ -115,7 +117,7 @@ export default function ServiceOverviewSection({
               </div>
 
               <a
-                href="/booking"
+                href={ctaLink}
                 className="group inline-flex shrink-0 items-center gap-2 text-xs font-semibold text-[#FFC400] transition-colors hover:text-[#FFD43B]"
               >
                 Start a conversation

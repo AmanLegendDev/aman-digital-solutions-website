@@ -4,6 +4,7 @@ import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
+import { publicAnalyticsFilter } from "@/lib/analytics/privacy";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 
 export const dynamic = "force-dynamic";
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     const match = {
+      ...publicAnalyticsFilter,
       createdAt: {
         $gte: range.from,
         $lte: range.to,
@@ -115,6 +117,7 @@ export async function GET(request: NextRequest) {
     const comparisonAvailable = previousFrom >= retentionStart;
 
     const previousMatch = {
+      ...publicAnalyticsFilter,
       createdAt: {
         $gte: previousFrom,
         $lte: previousTo,

@@ -1,3 +1,5 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
+import { cache } from "react";
 import type { Metadata } from "next";
 
 import Link from "next/link";
@@ -21,9 +23,7 @@ import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
    SITE
 ========================================================= */
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 /* =========================================================
    CACHE
@@ -113,9 +113,9 @@ type PopulatedGallery = {
    FETCH GALLERY
 ========================================================= */
 
-async function getGalleryBySlug(
+const getGalleryBySlug = cache(async (
   slug: string
-): Promise<PopulatedGallery | null> {
+): Promise<PopulatedGallery | null> => {
   await connectDB();
 
   const gallery = await Gallery.findOne({
@@ -134,7 +134,7 @@ async function getGalleryBySlug(
   }
 
   return gallery as unknown as PopulatedGallery;
-}
+});
 
 /* =========================================================
    METADATA
@@ -697,7 +697,7 @@ export default async function GallerySlugPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               structuredData
             ),
         }}

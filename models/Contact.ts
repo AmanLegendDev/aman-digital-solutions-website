@@ -10,6 +10,9 @@ import mongoose, {
 
 export interface IContact extends Document {
   name: string;
+  submissionKey?: string;
+  notificationStatus?: "pending" | "accepted" | "failed";
+  notificationUpdatedAt?: Date;
   email: string;
   phone?: string;
   company?: string;
@@ -39,6 +42,9 @@ export interface IContact extends Document {
 
 const ContactSchema = new Schema<IContact>(
   {
+    submissionKey: { type: String, unique: true, sparse: true },
+    notificationStatus: { type: String, enum: ["pending", "accepted", "failed"] },
+    notificationUpdatedAt: { type: Date },
     name: {
       type: String,
       required: true,

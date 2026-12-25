@@ -1,7 +1,10 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
 import PricingPlan from "@/models/PricingPlan";
+import Service from "@/models/Service";
+import { serviceQuoteLink } from "@/lib/services/quote-link";
 
 import PricingPageClient from "@/components/pricing/PricingPageClient";
 import type { PricingPlanCardData } from "@/components/pricing/PricingPlanCard";
@@ -13,7 +16,7 @@ import Footer from "@/components/agency/footer/Footer";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.amandigitalsolutions.com").replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 /* =========================================================
    REVALIDATION
@@ -27,10 +30,10 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title:
-    "Website Development Pricing | Aman Digital Solutions",
+    "Website Pricing & Monthly Support | Aman Digital Solutions",
 
   description:
-    "Explore transparent pricing for professional websites, e-commerce stores, business systems and digital solutions from Aman Digital Solutions in Shimla, Himachal Pradesh and beyond.",
+    "Compare one-time website and e-commerce builds with monthly SEO and support plans. Review starting prices, included features and request a written quote.",
 
   alternates: {
     canonical:
@@ -39,7 +42,7 @@ export const metadata: Metadata = {
 
   openGraph: {
     title:
-      "Website Development Pricing | Aman Digital Solutions",
+      "Website Pricing & Monthly Support | Aman Digital Solutions",
 
     description:
       "Explore transparent pricing for websites, e-commerce, business systems and digital solutions.",
@@ -62,7 +65,7 @@ export const metadata: Metadata = {
       "summary_large_image",
 
     title:
-      "Website Development Pricing | Aman Digital Solutions",
+      "Website Pricing & Monthly Support | Aman Digital Solutions",
 
     description:
       "Transparent pricing for professional websites, e-commerce and digital solutions.",
@@ -95,7 +98,7 @@ async function getPricingPlans(): Promise<
     isPublished: true,
   })
     .select(
-      "_id name slug shortDescription price currency pricePrefix priceSuffix pricingType billingPeriod features ctaText ctaLink isFeatured featuredLabel displayOrder"
+      "_id name slug shortDescription price currency pricePrefix priceSuffix pricingType billingPeriod features serviceId ctaText ctaLink isFeatured featuredLabel displayOrder"
     )
     .sort({
       isFeatured: -1,
@@ -104,6 +107,8 @@ async function getPricingPlans(): Promise<
     })
     .lean();
 
+  const services = await Service.find({ _id: { $in: plans.flatMap(plan => plan.serviceId ? [plan.serviceId] : []) }, published: true }).select("_id slug").lean();
+  const slugs = new Map(services.map(service => [String(service._id), service.slug]));
   return plans.map((plan) => ({
     _id:
       String(plan._id),
@@ -148,7 +153,7 @@ async function getPricingPlans(): Promise<
       plan.ctaText,
 
     ctaLink:
-      plan.ctaLink,
+      serviceQuoteLink(plan.ctaLink, slugs.get(String(plan.serviceId))),
 
     isFeatured:
       Boolean(plan.isFeatured),
@@ -181,7 +186,7 @@ function createWebPageSchema() {
       `${SITE_URL}/pricing`,
 
     name:
-      "Website Development Pricing | Aman Digital Solutions",
+      "Website Pricing & Monthly Support | Aman Digital Solutions",
 
     description:
       "Transparent pricing for professional websites, e-commerce stores, business systems and digital solutions.",
@@ -282,7 +287,7 @@ function createCollectionPageSchema(
       `${SITE_URL}/pricing`,
 
     name:
-      "Website Development Pricing | Aman Digital Solutions",
+      "Website Pricing & Monthly Support | Aman Digital Solutions",
 
     description:
       "Explore pricing for website development, e-commerce, custom web applications, digital marketing, business automation and website support.",
@@ -352,7 +357,7 @@ export default async function PricingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               webPageSchema
             ),
         }}
@@ -366,7 +371,7 @@ export default async function PricingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               collectionPageSchema
             ),
         }}
@@ -380,7 +385,7 @@ export default async function PricingPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               breadcrumbSchema
             ),
         }}

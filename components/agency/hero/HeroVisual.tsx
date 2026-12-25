@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowUpRight, BarChart3, Globe2, Layers3, ShoppingBag, Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 
@@ -26,7 +27,7 @@ export default function HeroVisual({ siteName, tagline, city }: HeroVisualProps)
       <div aria-hidden="true" className="absolute -inset-8 rounded-[40px] bg-[#FFC400]/[0.055] blur-[85px]" />
 
       <motion.div
-        initial={{ opacity: 0, scale: 0.97, y: 18 }}
+        initial={false}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
         className="relative overflow-hidden rounded-[26px] border border-[#292929] bg-[#0A0A0A] shadow-[0_35px_110px_rgba(0,0,0,0.55)] sm:rounded-[34px]"
@@ -71,7 +72,7 @@ export default function HeroVisual({ siteName, tagline, city }: HeroVisualProps)
                     <p className="mt-2 text-lg font-semibold leading-[1.05] tracking-[-0.045em] text-white sm:mt-3 sm:text-3xl">Ideas into<br /><span className="text-[#FFC400]">experiences.</span></p>
                     <p className="mt-2 max-w-[190px] text-[8px] leading-4 text-white/45 sm:mt-3 sm:text-[10px] sm:leading-5">Thoughtful digital products, crafted around real business goals.</p>
                   </div>
-                  <div className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#FFC400] px-3 py-1.5 text-[8px] font-bold text-black sm:text-[9px]">Explore the work <ArrowUpRight size={11} /></div>
+                  <Link href="/projects" className="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-[#FFC400] px-3 py-1.5 text-[8px] font-bold text-black focus-visible:outline focus-visible:outline-2 sm:text-[9px]">Explore the work <ArrowUpRight size={11} /></Link>
                 </div>
                 <div className="relative min-h-[132px] overflow-hidden rounded-lg border border-white/10 bg-[linear-gradient(145deg,#1b2026,#0a0c0f_65%)] p-2 sm:min-h-[190px] sm:p-3">
                   <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[#FFC400]/15 blur-2xl" />

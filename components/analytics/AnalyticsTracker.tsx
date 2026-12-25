@@ -11,14 +11,9 @@ import {
 } from "@/lib/cookies/consent";
 import { trackEvent } from "@/lib/analytics/track";
 
-function isPublicPath(pathname: string) {
-  return !(
-    pathname === "/login" ||
-    pathname.startsWith("/admin/") ||
-    pathname === "/admin" ||
-    pathname === "/google-reviews-test"
-  );
-}
+import { safeAnalyticsPath, safeAnalyticsReferrer } from "@/lib/analytics/privacy";
+
+const isPublicPath = safeAnalyticsPath;
 
 function getClickLocation(anchor: HTMLAnchorElement) {
   if (anchor.closest("header")) return "header";
@@ -31,7 +26,7 @@ function getSafeReferrer() {
   try {
     if (!document.referrer) return "";
     const referrer = new URL(document.referrer);
-    return (referrer.origin + referrer.pathname).slice(0, 180);
+    return safeAnalyticsReferrer(referrer.href) || "";
   } catch {
     return "";
   }
@@ -113,7 +108,7 @@ function handleDocumentClick(event: MouseEvent) {
   }
 
   if (destination.origin === window.location.origin) {
-    if (destinationPath && destinationPath !== pagePath) {
+    if (safeAnalyticsPath(destinationPath) && destinationPath !== pagePath) {
       trackEvent("navigation_click", {
         destination_path: destinationPath,
         page_path: pagePath,
@@ -145,6 +140,7 @@ export default function AnalyticsTracker() {
           window.localStorage.removeItem("ads-analytics-visitor-id");
           window.sessionStorage.removeItem("ads-analytics-session-id");
           window.sessionStorage.removeItem("ads-analytics-session-activity");
+          window.sessionStorage.removeItem("ads-analytics-session-utm");
         }
       } catch {
         setConsent(null);

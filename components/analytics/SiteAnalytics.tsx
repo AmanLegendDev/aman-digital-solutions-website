@@ -1,6 +1,8 @@
 "use client";
 
 import Script from "next/script";
+import { usePathname } from "next/navigation";
+import { safeAnalyticsPath } from "@/lib/analytics/privacy";
 import { useEffect, useState } from "react";
 
 import {
@@ -53,6 +55,9 @@ function getGoogleAnalyticsScript(id: string) {
     "window.gtag('config', " +
       JSON.stringify(id) +
       ", {anonymize_ip:true,send_page_view:false});",
+    "window.__ADS_DIRECT_GA_READY = true;",
+    "var pendingEvents=window.__ADS_PENDING_GA_EVENTS || []; window.__ADS_PENDING_GA_EVENTS=[];",
+    "try { var selected=JSON.parse(window.localStorage.getItem('ads-cookie-consent')||'null'); if(selected && selected.version===1 && selected.necessary===true && selected.analytics===true && window.__ADS_DIRECT_GA_MODE) { pendingEvents.forEach(function(item){var params=Object.assign({},item); delete params.event; window.gtag('event',item.event,params);}); } } catch (_) {}",
     "var analyticsScript=document.createElement('script');",
     "analyticsScript.async=true;",
     "analyticsScript.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(" +
@@ -86,7 +91,38 @@ export default function SiteAnalytics({
   googleTagManagerId,
   facebookPixelId,
 }: SiteAnalyticsProps) {
+  const pathname = usePathname();
+  const publicPage = Boolean(pathname && safeAnalyticsPath(pathname));
   const [consent, setConsent] = useState<CookieConsent | null>(null);
+  const directGA = validGoogleAnalyticsId(googleAnalyticsId) && !validGoogleTagManagerId(googleTagManagerId);
+
+  useEffect(() => {
+    const target = window as Window & { __ADS_DIRECT_GA_MODE?: boolean };
+    target.__ADS_DIRECT_GA_MODE = publicPage && directGA;
+  }, [publicPage, directGA]);
+
+  useEffect(() => {
+    // Crossing the private billing boundary must load a fresh document. A
+    // soft Next.js navigation could retain third-party scripts from marketing
+    // pages; a full load applies the billing page's own enforced CSP.
+    const privatePath = (path: string) => /^\/bill(?:\/|$)/i.test(path);
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+      try {
+        const url = new URL(anchor.href, window.location.href);
+        if (url.origin !== window.location.origin || privatePath(url.pathname) === privatePath(window.location.pathname)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.assign(url.href);
+      } catch {
+        // Leave malformed/non-web destinations to the browser.
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   useEffect(() => {
     const readConsent = () => {
@@ -113,28 +149,28 @@ export default function SiteAnalytics({
   }, []);
 
   useEffect(() => {
-    if (!consent) return;
-
     const win = window as Window & {
       gtag?: (...args: unknown[]) => void;
       fbq?: (...args: unknown[]) => void;
+      __ADS_PENDING_GA_EVENTS?: unknown[];
     };
 
+    if (!publicPage || !consent?.analytics) win.__ADS_PENDING_GA_EVENTS = [];
     win.gtag?.("consent", "update", {
-      analytics_storage: consent.analytics ? "granted" : "denied",
-      ad_storage: consent.advertising ? "granted" : "denied",
-      ad_user_data: consent.advertising ? "granted" : "denied",
-      ad_personalization: consent.advertising ? "granted" : "denied",
+      analytics_storage: publicPage && consent?.analytics ? "granted" : "denied",
+      ad_storage: publicPage && consent?.advertising ? "granted" : "denied",
+      ad_user_data: publicPage && consent?.advertising ? "granted" : "denied",
+      ad_personalization: publicPage && consent?.advertising ? "granted" : "denied",
     });
 
     // Meta Pixel is controlled only by advertising consent. The global
     // pixel may remain loaded after revocation, but must stop tracking.
-    if (consent.advertising) {
+    if (publicPage && consent?.advertising) {
       win.fbq?.("consent", "grant");
     } else {
       win.fbq?.("consent", "revoke");
     }
-  }, [consent]);
+  }, [consent, publicPage]);
 
   const gaId = validGoogleAnalyticsId(googleAnalyticsId)
     ? googleAnalyticsId!.trim()
@@ -146,7 +182,7 @@ export default function SiteAnalytics({
     ? facebookPixelId!.trim()
     : undefined;
 
-  if (!consent) return null;
+  if (!consent || !publicPage) return null;
 
   const hasOptionalConsent = consent.analytics || consent.advertising;
   const shouldLoadDirectGA = Boolean(gaId) && !gtmId && consent.analytics;

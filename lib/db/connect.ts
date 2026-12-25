@@ -34,7 +34,13 @@ export async function connectDB(): Promise<typeof mongoose> {
     });
   }
 
-  cached.conn = await cached.promise;
-
-  return cached.conn;
+  const pending = cached.promise;
+  try {
+    cached.conn = await pending;
+    return cached.conn;
+  } catch (error) {
+    // A failed initial connection must not permanently poison this process.
+    if (cached.promise === pending) cached.promise = null;
+    throw error;
+  }
 }

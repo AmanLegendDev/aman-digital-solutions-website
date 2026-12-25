@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { getWebPageSchema } from "@/lib/seo/schema";
@@ -26,19 +27,16 @@ import { connectDB } from "@/lib/db/connect";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/+$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const SITE_NAME =
   "Aman Digital Solutions";
 
 const HOME_TITLE =
-  "Web Development Company in Shimla | Aman Digital Solutions";
+  "Aman Digital Solutions | Websites, Stores & Web Apps";
 
 const HOME_DESCRIPTION =
-  "Aman Digital Solutions is a web development company in Shimla building business websites, e-commerce stores and custom web applications for businesses in Himachal Pradesh, India and beyond.";
+  "Explore business websites, online stores and booking systems built by Aman Digital Solutions. See project examples, compare pricing and request a scoped quote.";
 
 /*
  * Homepage content is managed through the CMS.
@@ -221,7 +219,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               webPageSchema
             ),
         }}
@@ -239,7 +237,7 @@ export default async function HomePage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 faqSchema
               ),
           }}

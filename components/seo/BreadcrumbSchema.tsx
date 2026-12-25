@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 type BreadcrumbItem = {
   name: string;
   url: string;
@@ -7,9 +8,7 @@ type BreadcrumbSchemaProps = {
   items: BreadcrumbItem[];
 };
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 function toAbsoluteUrl(url: string) {
   if (/^https?:\/\//i.test(url)) {
@@ -44,7 +43,7 @@ export default function BreadcrumbSchema({
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(jsonLd),
+        __html: safeJsonLd(jsonLd),
       }}
     />
   );

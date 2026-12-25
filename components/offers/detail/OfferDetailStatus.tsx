@@ -22,6 +22,9 @@ function formatDate(value: string) {
     month: "long",
     year: "numeric",
     timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(new Date(value));
 }
 

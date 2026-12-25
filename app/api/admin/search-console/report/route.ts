@@ -35,6 +35,30 @@ function metricChange(current: number, previous: number) {
   return ((current - previous) / previous) * 100;
 }
 
+function analyzePairs(queryPageRows: Awaited<ReturnType<typeof queryGsc>>) {
+  const queryPagePairs = queryPageRows.map((row) => ({
+      query: row.keys?.[0] ?? "",
+      page: row.keys?.[1] ?? "",
+      clicks: Number(row.clicks ?? 0),
+      impressions: Number(row.impressions ?? 0),
+      ctr: Number(row.ctr ?? 0),
+      position: Number(row.position ?? 0),
+    }));
+    const queryPageCounts = new Map<string, Set<string>>();
+    for (const row of queryPagePairs) {
+      if (!row.query || !row.page || row.impressions < 5) continue;
+      const key = row.query.toLowerCase();
+      if (!queryPageCounts.has(key)) queryPageCounts.set(key, new Set());
+      queryPageCounts.get(key)?.add(row.page);
+    }
+    const cannibalizationCandidates = queryPagePairs
+      .filter((row) => row.impressions >= 10 && (queryPageCounts.get(row.query.toLowerCase())?.size ?? 0) > 1)
+      .sort((a, b) => b.impressions - a.impressions)
+      .slice(0, 30);
+
+  return cannibalizationCandidates;
+}
+
 export async function GET(request: NextRequest) {
   const session = await getServerSession(authOptions);
   if (!session?.user || session.user.role !== "admin") {
@@ -74,6 +98,20 @@ export async function GET(request: NextRequest) {
 
   try {
     const accessToken = await getGscAccessToken();
+    if (params.get("pairsOnly") === "1") {
+      const rows = await queryGsc(accessToken, startDate, endDate, ["query", "page"], filters, 25000);
+      return NextResponse.json({
+        success: true,
+        candidates: analyzePairs(rows),
+        coverage: { returned: rows.length, mayBeTruncated: rows.length >= 25000 },
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+    // Optional sections may fail independently. Never represent a failed
+    // comparison or appearance query as measured zero traffic.
+    const unavailable: string[] = [];
+    async function optional(name: string, work: ReturnType<typeof queryGsc>) {
+      try { return await work; } catch { unavailable.push(name); return []; }
+    }
     const periodDays = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1;
     const previousEnd = shiftDate(startDate, -1);
     const previousStart = shiftDate(previousEnd, -(periodDays - 1));
@@ -82,7 +120,7 @@ export async function GET(request: NextRequest) {
     const [
       totalRows, dailyRows, queryRows, pageRows, countryRows, deviceRows,
       appearanceRows, availableCountryRows, availableDeviceRows,
-      previousTotalRows, previousQueryRows, previousPageRows, queryPageRows,
+      previousTotalRows, previousQueryRows, previousPageRows,
     ] = await Promise.all([
       queryGsc(accessToken, startDate, endDate, [], filters, 1),
       queryGsc(accessToken, startDate, endDate, ["date"], filters, 1000),
@@ -90,17 +128,16 @@ export async function GET(request: NextRequest) {
       queryGsc(accessToken, startDate, endDate, ["page"], filters, 25000),
       queryGsc(accessToken, startDate, endDate, ["country"], filters, 25000),
       queryGsc(accessToken, startDate, endDate, ["device"], filters, 1000),
-      queryGsc(accessToken, startDate, endDate, ["searchAppearance"], filters, 1000),
+      optional("Search appearance", queryGsc(accessToken, startDate, endDate, ["searchAppearance"], filters, 1000)),
       queryGsc(accessToken, startDate, endDate, ["country"], [], 25000),
       queryGsc(accessToken, startDate, endDate, ["device"], [], 1000),
-      canCompare ? queryGsc(accessToken, previousStart, previousEnd, [], filters, 1) : Promise.resolve([]),
-      canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["query"], filters, 25000) : Promise.resolve([]),
-      canCompare ? queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000) : Promise.resolve([]),
-      queryGsc(accessToken, startDate, endDate, ["query", "page"], filters, 25000),
+      canCompare ? optional("Previous totals", queryGsc(accessToken, previousStart, previousEnd, [], filters, 1)) : Promise.resolve([]),
+      canCompare ? optional("Previous queries", queryGsc(accessToken, previousStart, previousEnd, ["query"], filters, 25000)) : Promise.resolve([]),
+      canCompare ? optional("Previous pages", queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000)) : Promise.resolve([]),
     ]);
 
     const totals = getMetricTotals(totalRows);
-    const previousTotals = canCompare ? getMetricTotals(previousTotalRows) : null;
+    const previousTotals = canCompare && !unavailable.includes("Previous totals") ? getMetricTotals(previousTotalRows) : null;
     const pages = rowsWithDimension(pageRows);
     const queries = rowsWithDimension(queryRows);
     const previousQueries = rowsWithDimension(previousQueryRows);
@@ -109,7 +146,7 @@ export async function GET(request: NextRequest) {
     const currentPageMap = new Map(pages.map((row) => [row.dimension, row]));
     const previousPageMap = new Map(previousPages.map((row) => [row.dimension, row]));
     const decliningPages = previousPages.flatMap((previous) => {
-      if (previous.clicks < 5) return [];
+      if (previous.clicks < 1) return [];
       const current = currentPageMap.get(previous.dimension);
       const currentClicks = current?.clicks ?? 0;
       const change = metricChange(currentClicks, previous.clicks);
@@ -137,26 +174,6 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => b.impressions - a.impressions)
       .slice(0, 25);
 
-    const queryPagePairs = queryPageRows.map((row) => ({
-      query: row.keys?.[0] ?? "",
-      page: row.keys?.[1] ?? "",
-      clicks: Number(row.clicks ?? 0),
-      impressions: Number(row.impressions ?? 0),
-      ctr: Number(row.ctr ?? 0),
-      position: Number(row.position ?? 0),
-    }));
-    const queryPageCounts = new Map<string, Set<string>>();
-    for (const row of queryPagePairs) {
-      if (!row.query || !row.page || row.impressions < 5) continue;
-      const key = row.query.toLowerCase();
-      if (!queryPageCounts.has(key)) queryPageCounts.set(key, new Set());
-      queryPageCounts.get(key)?.add(row.page);
-    }
-    const cannibalizationCandidates = queryPagePairs
-      .filter((row) => row.impressions >= 10 && (queryPageCounts.get(row.query.toLowerCase())?.size ?? 0) > 1)
-      .sort((a, b) => b.impressions - a.impressions)
-      .slice(0, 30);
-
     const daily = rowsWithDimension(dailyRows).map((row) => ({
       date: row.dimension,
       clicks: row.clicks,
@@ -169,14 +186,14 @@ export async function GET(request: NextRequest) {
     const rowCoverage = {
       queries: { returned: queryRows.length, mayBeTruncated: queryRows.length >= rowLimit },
       pages: { returned: pageRows.length, mayBeTruncated: pageRows.length >= rowLimit },
-      queryPagePairs: { returned: queryPageRows.length, mayBeTruncated: queryPageRows.length >= rowLimit },
+      queryPagePairs: { returned: 0, mayBeTruncated: false, loaded: false },
     };
 
     return NextResponse.json({
       success: true,
       property: "sc-domain:amandigitalsolutions.com",
       filters: { country: country ?? "", device: device ?? "" },
-      range: { startDate, endDate, previousStart, previousEnd, comparisonAvailable: canCompare },
+      range: { startDate, endDate, previousStart, previousEnd, comparisonAvailable: previousTotals !== null },
       totals,
       comparison: previousTotals ? {
         previousTotals,
@@ -195,8 +212,9 @@ export async function GET(request: NextRequest) {
         devices: rowsWithDimension(availableDeviceRows).map((row) => row.dimension),
       },
       searchAppearance: rowsWithDimension(appearanceRows),
-      insights: { keywordOpportunities, pageOpportunities, decliningPages, cannibalizationCandidates },
+      insights: { keywordOpportunities, pageOpportunities, decliningPages, cannibalizationCandidates: [] },
       rowCoverage,
+      unavailable,
       limitations: {
         rowLimit,
         dataState: "final",

@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -15,10 +16,7 @@ import TermsFAQSection from "@/components/terms/TermsFAQSection";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const SITE_NAME =
   "Aman Digital Solutions";
@@ -204,7 +202,7 @@ export default function TermsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               structuredData
             ),
         }}

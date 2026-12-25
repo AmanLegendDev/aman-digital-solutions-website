@@ -24,7 +24,8 @@ export type SanitizedBlogContent = {
 };
 
 export function sanitizeBlogContent(
-  rawHtml: string
+  rawHtml: string,
+  options: { article?: boolean } = {}
 ): SanitizedBlogContent {
   const jsonLd: string[] = [];
 
@@ -94,21 +95,36 @@ export function sanitizeBlogContent(
       "player.vimeo.com",
     ],
     transformTags: {
+      ...(options.article ? { h1: "h2" } : {}),
       a: (tagName, attribs) => {
-        const external = /^https?:\/\//i.test(attribs.href ?? "");
-        const isOwnSite = /^https?:\/\/(www\.)?amandigitalsolutions\.com/i.test(
-          attribs.href ?? ""
-        );
-
-        if (external && !isOwnSite) {
-          return {
-            tagName,
-            attribs: {
-              ...attribs,
-              rel: "noopener noreferrer",
-              target: attribs.target ?? "_blank",
-            },
-          };
+        const href = attribs.href || "";
+        if (!href || (!href.startsWith("/") && !/^https?:\/\//i.test(href))) return { tagName, attribs };
+        const site = "https://www.amandigitalsolutions.com";
+        try {
+          const url = new URL(href, site);
+          const web = url.protocol === "https:" || url.protocol === "http:";
+          const own = web && ["amandigitalsolutions.com", "www.amandigitalsolutions.com"].includes(url.hostname);
+          const rel = new Set((attribs.rel || "").split(/\s+/).filter(Boolean));
+          if (own && !href.startsWith("#")) {
+            const redirects: Record<string, string> = {
+              "/projects/the-musafir-diaries": "/projects/the-musafir-diaries-travel-website",
+              "/projects/gr-pest-control": "/projects/gr-pests-control",
+            };
+            const path = url.pathname.replace(/\/+$/, "") || "/";
+            if (redirects[path]) url.pathname = redirects[path];
+            // Preserve sponsored/UGC qualifiers when present.
+            if (options.article && !rel.has("sponsored") && !rel.has("ugc")) rel.delete("nofollow");
+            const attrs: Record<string, string> = { ...attribs, href: url.pathname + url.search + url.hash };
+            if (rel.size) attrs.rel = [...rel].join(" ");
+            else delete attrs.rel;
+            return { tagName, attribs: attrs };
+          }
+          if (web && !own) {
+            rel.add("noopener"); rel.add("noreferrer");
+            return { tagName, attribs: { ...attribs, rel: [...rel].join(" "), target: attribs.target ?? "_blank" } };
+          }
+        } catch {
+          // The sanitizer's scheme checks still run for malformed URLs.
         }
 
         return { tagName, attribs };

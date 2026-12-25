@@ -1,7 +1,9 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
 import Offer from "@/models/Offer";
+import { currentOfferTitle, currentOfferCopy } from "@/lib/offers/status";
 
 import OffersHero from "@/components/offers/OffersHero";
 import OffersGrid from "@/components/offers/OffersGrid";
@@ -9,9 +11,7 @@ import OffersCTA from "@/components/offers/OffersCTA";
 import Navbar from "@/components/agency/navbar/Navbar";
 import Footer from "@/components/agency/footer/Footer";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 export const revalidate = 300;
 
@@ -65,11 +65,11 @@ async function getOffers() {
   return offers.map((offer) => ({
     id: offer._id.toString(),
 
-    title: offer.title,
+    title: currentOfferTitle(offer.slug, offer.title),
     slug: offer.slug,
 
     badge: offer.badge ?? null,
-    shortDescription: offer.shortDescription,
+    shortDescription: currentOfferCopy(offer.slug, offer.shortDescription),
 
     offerType: offer.offerType,
 
@@ -181,7 +181,7 @@ export default async function OffersPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 collectionPageSchema,
               ),
           }}
@@ -191,7 +191,7 @@ export default async function OffersPage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html:
-              JSON.stringify(
+              safeJsonLd(
                 breadcrumbSchema,
               ),
           }}

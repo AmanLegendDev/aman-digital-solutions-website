@@ -37,15 +37,15 @@ export default function HeroContent({
 
       <motion.h1
         id="hero-heading"
-        initial={{ opacity: 0, y: 22 }}
+        initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.65, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
         className="max-w-[680px] text-[clamp(2.9rem,6.5vw,6.15rem)] font-semibold leading-[0.94] tracking-[-0.06em] text-[#F5F5F5] lg:max-w-[610px] lg:text-[4.65rem] xl:text-[5.05rem]"
       >
-        We build
-        <span className="block text-[#FFC400]">digital experiences</span>
-        that move
-        <span className="block">business forward.</span>
+        Websites that
+        <span className="block text-[#FFC400]">connect businesses</span>
+        with their
+        <span className="block">customers.</span>
       </motion.h1>
 
       <motion.p
@@ -67,14 +67,14 @@ export default function HeroContent({
           href="/start-a-project"
           className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#FFC400] px-6 text-sm font-semibold text-black transition-all duration-200 hover:bg-[#FFD43B] hover:shadow-[0_0_32px_rgba(255,196,0,0.16)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
         >
-          Start a project
+          Get a scoped quote
           <ArrowUpRight size={17} className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </Link>
         <Link
           href="/projects"
           className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#292929] bg-[#0D0D0D]/70 px-6 text-sm font-medium text-[#E5E5E5] backdrop-blur-sm transition-all duration-200 hover:border-[#FFC400]/30 hover:bg-[#111111] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
         >
-          Explore our work
+          Explore client projects
           <ArrowDown size={16} className="transition-transform duration-200 group-hover:translate-y-0.5" />
         </Link>
       </motion.div>

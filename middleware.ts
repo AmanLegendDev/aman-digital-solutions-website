@@ -54,7 +54,7 @@ export async function middleware(request: NextRequest) {
     maintenanceUrl.pathname = "/maintenance";
     maintenanceUrl.search = "";
 
-    return NextResponse.rewrite(maintenanceUrl);
+    return NextResponse.rewrite(maintenanceUrl, { status: 503, headers: { "Retry-After": "300", "Cache-Control": "no-store" } });
   }
 
   return NextResponse.next();

@@ -22,6 +22,9 @@ function formatDate(value: string) {
     month: "short",
     year: "numeric",
     timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(new Date(value));
 }
 
@@ -148,7 +151,7 @@ export default function OfferCard({
         {isActive && isFullyClaimed && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
             <div className="rounded-full border border-white/15 bg-black/75 px-5 py-3 text-xs font-bold tracking-[0.16em] text-white uppercase backdrop-blur-md">
-              All slots claimed
+              All slots confirmed
             </div>
           </div>
         )}
@@ -242,7 +245,7 @@ export default function OfferCard({
                 <div>
                   <p className="text-xs font-semibold text-[#F8FAFC]">
                     {isFullyClaimed
-                      ? "All slots claimed"
+                      ? "All slots confirmed"
                       : isScheduled
                         ? "Limited availability"
                         : isLastSlot
@@ -252,8 +255,8 @@ export default function OfferCard({
 
                   <p className="mt-0.5 text-[11px] text-[#71717A]">
                     {isFullyClaimed
-                      ? `${claimLimit}/${claimLimit} claimed`
-                      : `${claimedCount}/${claimLimit} claimed`}
+                      ? `${claimLimit}/${claimLimit} confirmed`
+                      : `${claimedCount}/${claimLimit} confirmed`}
                   </p>
                 </div>
               </div>
@@ -329,7 +332,7 @@ export default function OfferCard({
             ].join(" ")}
           >
             {isActive && !isFullyClaimed
-              ? "View & Claim Offer"
+              ? "View & Request Offer"
               : isFullyClaimed
                 ? "View Offer"
                 : isScheduled

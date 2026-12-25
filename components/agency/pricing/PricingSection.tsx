@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 
 import { connectDB } from "@/lib/db/connect";
 import PricingPlan from "@/models/PricingPlan";
+import Service from "@/models/Service";
+import { serviceQuoteLink } from "@/lib/services/quote-link";
 
 import PricingIntro from "./PricingIntro";
 import PricingCard from "./PricingCard";
@@ -40,6 +42,8 @@ async function getPricingPlans() {
     )
     .lean();
 
+  const services = await Service.find({ _id: { $in: plans.flatMap(plan => plan.serviceId ? [plan.serviceId] : []) }, published: true }).select("_id slug").lean();
+  const slugs = new Map(services.map(service => [String(service._id), service.slug]));
   return plans.map((plan) => ({
     id: plan._id.toString(),
     name: plan.name,
@@ -61,7 +65,7 @@ async function getPricingPlans() {
       : null,
 
     ctaText: plan.ctaText,
-    ctaLink: plan.ctaLink,
+    ctaLink: serviceQuoteLink(plan.ctaLink, slugs.get(String(plan.serviceId))),
     isFeatured: plan.isFeatured,
     featuredLabel: plan.featuredLabel ?? null,
   }));

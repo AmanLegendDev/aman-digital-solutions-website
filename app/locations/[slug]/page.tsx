@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
@@ -21,9 +22,7 @@ import BreadcrumbSchema from "@/components/seo/BreadcrumbSchema";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
 
 /* =========================================================
    PARAMS
@@ -167,7 +166,9 @@ export async function generateMetadata({
   }
 
   const title =
-    location.seoTitle?.trim() ||
+    (location.seoTitle?.trim() === "Website Development Company in Shimla, Himachal | Aman Digital Solutions"
+      ? "Website Development in Shimla | Aman Digital Solutions"
+      : location.seoTitle?.trim()) ||
     `Web Development in ${location.name} | Aman Digital Solutions`;
 
   const description =
@@ -297,7 +298,9 @@ export default async function LocationPage({
   ======================================================== */
 
   const seoTitle =
-    location.seoTitle?.trim() ||
+    (location.seoTitle?.trim() === "Website Development Company in Shimla, Himachal | Aman Digital Solutions"
+      ? "Website Development in Shimla | Aman Digital Solutions"
+      : location.seoTitle?.trim()) ||
     `Web Development in ${location.name} | Aman Digital Solutions`;
 
   const seoDescription =
@@ -716,7 +719,7 @@ export default async function LocationPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               structuredData
             ),
         }}

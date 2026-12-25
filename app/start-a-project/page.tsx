@@ -1,3 +1,5 @@
+import { isOfferActive, currentOfferTitle, currentOfferCopy } from "@/lib/offers/status";
+import { offerHasCapacity } from "@/lib/offers/capacity";
 import type { Metadata } from "next";
 
 import { connectDB } from "@/lib/db/connect";
@@ -13,10 +15,7 @@ import StartProjectClient from "@/components/start-project/StartProjectClient";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const PAGE_URL =
   `${SITE_URL}/start-a-project`;
@@ -169,6 +168,7 @@ async function getOfferContext(
         [
           "_id",
           "title",
+          "published",
           "slug",
           "badge",
           "shortDescription",
@@ -186,7 +186,7 @@ async function getOfferContext(
       )
       .lean();
 
-  if (!offer) {
+  if (!offer || !isOfferActive(offer) || !offerHasCapacity(offer)) {
     return null;
   }
 
@@ -194,7 +194,7 @@ async function getOfferContext(
     _id: String(offer._id),
 
     title:
-      offer.title,
+      currentOfferTitle(offer.slug, offer.title),
 
     slug:
       offer.slug,
@@ -203,7 +203,7 @@ async function getOfferContext(
       offer.badge || "",
 
     shortDescription:
-      offer.shortDescription || "",
+      currentOfferCopy(offer.slug, offer.shortDescription || ""),
 
     discountLabel:
       offer.discountLabel || "",
@@ -285,6 +285,7 @@ export default async function StartProjectPage({
         id="main-content"
         className="mt-16 min-h-screen bg-[#050505] text-white"
       >
+        {params.offer && !offer && <p role="status" className="mx-auto max-w-3xl px-5 pt-8 text-sm text-[#FFDA54]">This offer is unavailable. You can still send a regular project enquiry.</p>}
         <StartProjectClient
           services={services}
           offer={offer}

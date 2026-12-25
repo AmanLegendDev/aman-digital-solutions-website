@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { safeAnalyticsPath } from "@/lib/analytics/privacy";
 import AnalyticsEvent from "@/models/AnalyticsEvent";
 import { connectDB } from "@/lib/db/connect";
 import { checkRateLimit, getClientIp } from "@/lib/security/rate-limit";
@@ -74,6 +75,10 @@ export async function POST(request: NextRequest) {
 
   const event = parsed.data;
   const properties = event.properties ?? {};
+  const pagePath = safeAnalyticsPath(event.pagePath);
+  if (!pagePath || (typeof properties.destination_path === "string" && !safeAnalyticsPath(properties.destination_path))) {
+    return NextResponse.json({ success: false, error: "Private or unknown analytics path." }, { status: 422 });
+  }
 
   // Refuse URL-like values in arbitrary dimensions. Only compact, allow-listed
   // metadata is accepted; no form values, message bodies, emails or phone data.
@@ -92,7 +97,7 @@ export async function POST(request: NextRequest) {
       visitorId: event.visitorId,
       sessionId: event.sessionId,
       eventName: event.eventName,
-      pagePath: event.pagePath,
+      pagePath,
       referrer: safeReferrer(event.referrer),
       utm: event.utm ? {
         source: cleanUtm(event.utm.source),

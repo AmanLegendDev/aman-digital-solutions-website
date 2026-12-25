@@ -1,3 +1,4 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -18,10 +19,7 @@ import PrivacyFAQSection from "@/components/PrivacyPage/PrivacyFAQSection";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const SITE_NAME =
   "Aman Digital Solutions";
@@ -208,7 +206,7 @@ export default function PrivacyPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               structuredData
             ),
         }}

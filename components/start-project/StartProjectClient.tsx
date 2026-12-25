@@ -144,7 +144,7 @@ function OfferAppliedBanner({
                   <span className="font-semibold text-neutral-300">
                     {offer.claimedCount} / {offer.claimLimit}
                   </span>{" "}
-                  claimed
+                  confirmed
                 </span>
               )}
           </div>
@@ -172,6 +172,8 @@ export default function StartProjectClient({
 
     const formTopRef = useRef<HTMLDivElement>(null);
     const honeypotRef = useRef<HTMLInputElement>(null);
+    const submissionKey = useRef<string | null>(null);
+    const submittingRef = useRef(false);
 
   const [data, setData] =
     useState<FormData>({
@@ -455,6 +457,7 @@ useEffect(() => {
 }
 
   async function handleSubmit() {
+    if (submittingRef.current) return;
     setSubmitError("");
 
     if (!data.privacyConsent) {
@@ -466,14 +469,10 @@ useEffect(() => {
     }
 
     try {
+      submittingRef.current = true;
+      submissionKey.current ??= window.crypto.randomUUID();
       setSubmitting(true);
 
-      console.log("FINAL OFFER SUBMIT:", {
-  offerProp: offer,
-  offerSlugFromProp: offer?.slug,
-  offerSlugFromUrl:
-    new URLSearchParams(window.location.search).get("offer"),
-});
 
       const response = await fetch(
         "/api/project-requests",
@@ -486,10 +485,9 @@ useEffect(() => {
  body: JSON.stringify({
   ...data,
   hp_website: honeypotRef.current?.value ?? "",
+  submissionKey: submissionKey.current,
   offerSlug:
-    offer?.slug ||
-    new URLSearchParams(window.location.search).get("offer") ||
-    "",
+    offer?.slug || "",
 }),
         },
       );
@@ -520,13 +518,13 @@ useEffect(() => {
         trackEvent("project_request_submitted", {
           form_type: "project_request",
           page_path: window.location.pathname,
-          offer_claimed: Boolean(result.offerClaimed),
+          offer_requested: Boolean(result.offerRequested),
         });
       }
 
       setRequestId(result.requestId);
 
-if (result.offerClaimed && offer) {
+if (result.offerRequested && offer) {
   setOfferClaimed(true);
 
   setClaimedOffer({
@@ -550,6 +548,7 @@ setStep(4);
           : "Something went wrong.",
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   }

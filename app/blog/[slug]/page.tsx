@@ -1,3 +1,5 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
+import { cache } from "react";
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -20,10 +22,7 @@ import { getWebPageSchema } from "@/lib/seo/schema";
    SITE CONFIG
 ========================================================= */
 
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com"
-).replace(/\/$/, "");
+import { SITE_URL } from "@/lib/seo/site-url";
 
 const SITE_NAME = "Aman Digital Solutions";
 
@@ -43,14 +42,14 @@ type BlogPageProps = {
    FETCH BLOG
 ========================================================= */
 
-async function getBlogBySlug(slug: string) {
+const getBlogBySlug = cache(async (slug: string) => {
   await connectDB();
 
   return Blog.findOne({
     slug: slug.toLowerCase(),
     published: true,
   }).lean();
-}
+});
 
 /* =========================================================
    FAQ EXTRACTION FROM BLOG HTML
@@ -583,7 +582,7 @@ export default async function BlogPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
+          __html: safeJsonLd({
             "@context": "https://schema.org",
             ...articleSchema,
           }).replace(/</g, "\\u003c"),
@@ -597,7 +596,7 @@ export default async function BlogPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(webPageSchema).replace(
+          __html: safeJsonLd(webPageSchema).replace(
             /</g,
             "\\u003c"
           ),
@@ -612,7 +611,7 @@ export default async function BlogPage({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(faqSchema).replace(
+            __html: safeJsonLd(faqSchema).replace(
               /</g,
               "\\u003c"
             ),

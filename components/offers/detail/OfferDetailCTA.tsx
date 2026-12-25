@@ -35,6 +35,9 @@ function formatDate(value: string) {
     month: "long",
     year: "numeric",
     timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
   }).format(new Date(value));
 }
 
@@ -135,7 +138,7 @@ export default function OfferDetailCTA({
               {isActive && !isFullyClaimed
                 ? "Limited availability"
                 : isActive && isFullyClaimed
-                  ? "Offer fully claimed"
+                  ? "Offer fully booked"
                   : isScheduled
                     ? "Coming soon"
                     : "Offer ended"}
@@ -146,7 +149,7 @@ export default function OfferDetailCTA({
               className="mt-4 text-balance text-3xl font-semibold leading-tight tracking-[-0.045em] text-[#F8FAFC] sm:text-4xl lg:text-5xl"
             >
               {isActive && !isFullyClaimed
-                ? "Ready to claim this offer?"
+                ? "Interested in this offer?"
                 : isActive && isFullyClaimed
                   ? "This offer has reached its limit."
                   : isScheduled
@@ -156,9 +159,9 @@ export default function OfferDetailCTA({
 
             <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#71717A] sm:text-base sm:leading-8">
               {isActive && !isFullyClaimed
-                ? `Claim ${title} and tell us what you want to build. Your offer context will be carried into the project form.`
+                ? `Request ${title} and tell us what you want to build. An enquiry does not reserve a slot; written approval and the required advance are needed, subject to availability.`
                 : isActive && isFullyClaimed
-                  ? `All ${claimLimit} available claims have already been used. The promotional price is no longer available for new claims.`
+                  ? `All ${claimLimit} slots have been confirmed. The promotional price is no longer available for new bookings.`
                   : isScheduled
                     ? `This offer starts on ${formatDate(startDate)}. You can review everything now and return when it goes live.`
                     : `${title} ended on ${formatDate(endDate)}. The promotional price is no longer available, but we can still discuss your project.`}
@@ -171,12 +174,12 @@ export default function OfferDetailCTA({
                   <div>
                     <p className="text-xs font-semibold text-[#F8FAFC]">
                       {isFullyClaimed
-                        ? "All slots claimed"
-                        : "Limited claim slots"}
+                        ? "All slots confirmed"
+                        : "Limited confirmed slots"}
                     </p>
 
                     <p className="mt-1 text-[11px] text-[#52525B]">
-                      {claimedCount}/{claimLimit} claimed
+                      {claimedCount}/{claimLimit} confirmed
                     </p>
                   </div>
 
@@ -226,14 +229,14 @@ export default function OfferDetailCTA({
                   href={claimUrl}
                   className="group inline-flex min-w-[220px] items-center justify-center gap-2 rounded-full bg-[#FFD400] px-6 py-3.5 text-sm font-semibold text-black transition-all duration-300 hover:bg-[#F5C800]"
                 >
-                  {ctaLabel || "Claim Offer"}
+                  {ctaLabel || "Request Offer"}
 
                   <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>
               ) : isActive && isFullyClaimed ? (
                 <span className="inline-flex min-w-[220px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#27272A] bg-[#111111] px-6 py-3.5 text-sm font-semibold text-[#52525B]">
                   <CheckCircle2 className="h-4 w-4" />
-                  Offer Fully Claimed
+                  Offer Fully Booked
                 </span>
               ) : isScheduled ? (
                 <span className="inline-flex min-w-[220px] cursor-not-allowed items-center justify-center gap-2 rounded-full border border-[#27272A] bg-[#111111] px-6 py-3.5 text-sm font-semibold text-[#52525B]">
@@ -263,7 +266,7 @@ export default function OfferDetailCTA({
               {isActive && !isFullyClaimed
                 ? `Offer currently active · Ends ${formatDate(endDate)}`
                 : isActive && isFullyClaimed
-                  ? `Offer fully claimed · ${claimedCount}/${claimLimit} used`
+                  ? `Offer fully booked · ${claimedCount}/${claimLimit} used`
                   : isScheduled
                     ? `Offer starts ${formatDate(startDate)}`
                     : `Offer ended ${formatDate(endDate)}`}

@@ -1,3 +1,5 @@
+import { safeJsonLd } from "@/lib/seo/site-url";
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -17,9 +19,9 @@ import Footer from "@/components/agency/footer/Footer";
 
 import { getWebPageSchema } from "@/lib/seo/schema";
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.amandigitalsolutions.com";
+import { SITE_URL } from "@/lib/seo/site-url";
+
+export const revalidate = 3600;
 
 type PageProps = {
   params: Promise<{
@@ -27,9 +29,9 @@ type PageProps = {
   }>;
 };
 
-async function getServiceBySlug(
+const getServiceBySlug = cache(async (
   slug: string
-): Promise<IService | null> {
+): Promise<IService | null> => {
   await connectDB();
 
   const service = await Service.findOne({
@@ -38,6 +40,19 @@ async function getServiceBySlug(
   }).lean<IService>();
 
   return service;
+});
+
+function getServiceSeo(service: IService) {
+  const storedTitle = service.seoTitle?.trim();
+  const title = storedTitle === "Website Development Company in Shimla | Aman Digital"
+    ? "Business Website Development | Aman Digital Solutions"
+    : (storedTitle || service.title).replace(/\| Aman Digital$/, "| Aman Digital Solutions");
+
+  const description = storedTitle === "Website Development Company in Shimla | Aman Digital"
+    ? "Explore website development scope, CMS options, enquiry forms, pricing and handover. Discuss a tailored business website and request a written quote."
+    : service.seoDescription?.trim() || service.shortDescription;
+
+  return { title, description };
 }
 
 export async function generateMetadata({
@@ -59,28 +74,19 @@ export async function generateMetadata({
     };
   }
 
-  const title =
-    service.seoTitle?.trim() ||
-    service.title;
-
-  const description =
-    service.seoDescription?.trim() ||
-    service.shortDescription;
+  const { title, description } = getServiceSeo(service);
+  const storedTitle = service.seoTitle?.trim();
 
   const canonical =
     `${SITE_URL}/services/${service.slug}`;
 
-  const ogTitle =
-    service.ogTitle?.trim() ||
-    title;
+  const ogTitle = storedTitle === "Website Development Company in Shimla | Aman Digital" ? title : service.ogTitle?.trim() || title;
 
-  const ogDescription =
-    service.ogDescription?.trim() ||
-    description;
+  const ogDescription = storedTitle === "Website Development Company in Shimla | Aman Digital" ? description : service.ogDescription?.trim() || description;
 
   const ogImage =
     service.ogImage?.url ||
-    service.image?.url;
+    service.image?.url || SITE_URL + "/og-image.png";
 
   return {
     title,
@@ -344,13 +350,7 @@ export default async function ServicePage({
   const serviceUrl =
     `${SITE_URL}/services/${service.slug}`;
 
-  const serviceTitle =
-    service.seoTitle?.trim() ||
-    service.title;
-
-  const serviceDescription =
-    service.seoDescription?.trim() ||
-    service.shortDescription;
+  const { title: serviceTitle, description: serviceDescription } = getServiceSeo(service);
 
   /*
    * =========================================================
@@ -417,7 +417,7 @@ export default async function ServicePage({
       : {}),
 
     ...(typeof service.startingPrice ===
-    "number"
+    "number" && !/month|year|week/i.test(service.priceLabel || "")
       ? {
           offers: {
             "@type":
@@ -515,7 +515,7 @@ const faqSchema =
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               serviceSchema
             ),
         }}
@@ -527,7 +527,7 @@ const faqSchema =
   <script
     type="application/ld+json"
     dangerouslySetInnerHTML={{
-      __html: JSON.stringify(faqSchema),
+      __html: safeJsonLd(faqSchema),
     }}
   />
 )}
@@ -538,7 +538,7 @@ const faqSchema =
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html:
-            JSON.stringify(
+            safeJsonLd(
               webPageSchema
             ),
         }}

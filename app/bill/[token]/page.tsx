@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connectDB } from "@/lib/db/connect";
@@ -5,6 +6,15 @@ import Invoice from "@/models/Invoice";
 import PaymentQrViewer from "@/components/admin/billing/PaymentQrViewer";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  title: "Shared invoice | Aman Digital Solutions",
+  description: "Private shared billing document.",
+  robots: { index: false, follow: false, nocache: true },
+  alternates: { canonical: null },
+  openGraph: null,
+  twitter: null,
+  referrer: "no-referrer",
+};
 
 const money = (value: number, currency: "INR" | "USD") => new Intl.NumberFormat("en-IN", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value || 0));
 const dateLabel = (value?: Date | string) => value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "—";
@@ -16,7 +26,7 @@ export default async function SharedBillPage({ params }: { params: Promise<{ tok
   const invoice = await Invoice.findOne({ shareToken: token }).select("+shareToken").lean() as any;
   if (!invoice || invoice.status === "cancelled") notFound();
 
-  return <main className="min-h-screen bg-slate-100 px-3 py-6 text-slate-900 sm:px-6 sm:py-10">
+  return <main id="main-content" className="min-h-screen bg-slate-100 px-3 py-6 text-slate-900 sm:px-6 sm:py-10">
     <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl bg-white shadow-xl">
       <header className="flex flex-col justify-between gap-5 border-b-2 border-[#10243A] p-5 sm:flex-row sm:items-start sm:p-9">
         <div className="flex items-center gap-3">

@@ -36,11 +36,6 @@ export async function PATCH(
       "===== ADMIN PROJECT PATCH =====",
     );
 
-    console.log(
-      "USER:",
-      session?.user,
-    );
-
     if (
       !session?.user ||
       session.user.role !== "admin"

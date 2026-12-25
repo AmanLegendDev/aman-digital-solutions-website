@@ -104,7 +104,7 @@ export default function SuccessScreen({
 
                 <div className="min-w-0">
                   <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#FFC400]">
-                    Offer successfully claimed
+                    Offer enquiry received
                   </p>
 
                   <h2 className="mt-1 text-sm font-semibold text-white sm:text-base">
@@ -113,7 +113,7 @@ export default function SuccessScreen({
 
                   <p className="mt-1 text-xs leading-5 text-neutral-500">
                     Your special offer has been attached to this
-                    project request and is now reserved for you.
+                    project request. A slot is confirmed only after written approval and the required advance, subject to availability.
                   </p>
                 </div>
               </div>
