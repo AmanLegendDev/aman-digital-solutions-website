@@ -2,6 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -88,6 +89,8 @@ export async function createBlog(
 
     const blog =
       await Blog.create(data);
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/blog");
     revalidatePath("/blog");

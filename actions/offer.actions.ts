@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 import { getServerSession } from "next-auth";
 
 import { authOptions } from "@/lib/auth/auth";
@@ -216,6 +217,8 @@ export async function createOffer(
     /* =====================================================
        08. CACHE REVALIDATION
     ===================================================== */
+
+    invalidatePublicContent();
 
     revalidatePath("/offers");
 

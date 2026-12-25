@@ -1,10 +1,11 @@
+import { cachePublicContent } from "@/lib/content/public-cache";
 import { connectDB } from "@/lib/db/connect";
 import Location from "@/models/Location";
 
 import LocationsIntro from "./LocationsIntro";
 import LocationCard from "./LocationCard";
 
-async function getLocations() {
+const getLocations = cachePublicContent("home-locations", async () => {
   await connectDB();
 
   const locations = await Location.find({
@@ -78,7 +79,7 @@ async function getLocations() {
       featured: location.featured,
     };
   });
-}
+});
 
 export default async function LocationsSection() {
   const locations = await getLocations();

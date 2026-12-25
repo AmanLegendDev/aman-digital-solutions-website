@@ -1,3 +1,5 @@
+import { resolveProjectClassification } from "@/lib/ami/classification";
+import { cachePublicContent } from "@/lib/content/public-cache";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -7,7 +9,7 @@ import Project from "@/models/Project";
 import ProjectsIntro from "./ProjectsIntro";
 import ProjectCard from "./ProjectCard";
 
-async function getProjects() {
+const getProjects = cachePublicContent("home-projects", async () => {
   await connectDB();
 
   const projects = await Project.find({
@@ -22,6 +24,7 @@ async function getProjects() {
     .select(
       [
         "title",
+        "classification",
         "slug",
         "client",
         "industry",
@@ -38,6 +41,7 @@ async function getProjects() {
     id: project._id.toString(),
 
     title: project.title,
+    classificationLabel: resolveProjectClassification(project).label,
 
     slug: project.slug,
 
@@ -62,7 +66,7 @@ async function getProjects() {
 
     featured: project.featured,
   }));
-}
+});
 
 export default async function ProjectsSection() {
   const projects = await getProjects();

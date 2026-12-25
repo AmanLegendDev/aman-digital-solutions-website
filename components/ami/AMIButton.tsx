@@ -65,7 +65,7 @@ export default function AMIButton({ onClick }: Props) {
       <span className="relative block h-12 w-12 shrink-0">
         <span className="absolute inset-0 rounded-full bg-[#FFC400]/20 blur-md" />
         <span className="relative block h-12 w-12 overflow-hidden rounded-full border border-[#FFC400]/50 bg-[#15110A]">
-          <Image src="/ami.png" alt="AMI AI assistant" fill sizes="48px" className="object-cover" priority />
+          <Image src="/ami.png" alt="AMI AI assistant" fill sizes="48px" className="object-cover" />
         </span>
         <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#090909] bg-emerald-400" />
         <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full border border-[#FFC400]/30 bg-[#17130A] text-[#FFC400] shadow-lg" aria-hidden="true">

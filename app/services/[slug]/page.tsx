@@ -1,3 +1,4 @@
+import { resolveProjectClassification } from "@/lib/ami/classification";
 import { safeJsonLd } from "@/lib/seo/site-url";
 import { cache } from "react";
 import type { Metadata } from "next";
@@ -235,7 +236,7 @@ export default async function ServicePage({
           published: true,
         })
           .select(
-            "_id title slug shortDescription industry coverImage displayOrder"
+            "_id title slug shortDescription industry coverImage displayOrder classification"
           )
           .sort({
             displayOrder: 1,
@@ -327,6 +328,7 @@ export default async function ServicePage({
 
         industry:
           project.industry,
+        classificationLabel: resolveProjectClassification(project).label,
 
         coverImage:
           project.coverImage

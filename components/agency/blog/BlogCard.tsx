@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -7,7 +5,6 @@ import {
   Clock3,
   Tag,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type BlogPostData = {
   id: string;
@@ -46,29 +43,11 @@ function formatDate(date: string | null) {
 export default function BlogCard({
   post,
   featured = false,
-  index = 0,
 }: BlogCardProps) {
   const blogHref = `/blog/${post.slug}`;
 
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 22,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.12,
-      }}
-      transition={{
-        duration: 0.5,
-        delay: Math.min(index * 0.07, 0.18),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className={[
         "group relative w-full min-w-0 max-w-full overflow-hidden rounded-[26px] border transition-all duration-300",
         featured
@@ -100,12 +79,7 @@ export default function BlogCard({
                   ? "(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 70vw"
                   : "(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 60vw"
               }
-              priority={featured && index === 0}
-              loading={
-                featured && index === 0
-                  ? undefined
-                  : "lazy"
-              }
+              loading="lazy"
               className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
             />
           ) : (
@@ -261,6 +235,6 @@ export default function BlogCard({
           </Link>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

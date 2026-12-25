@@ -1,3 +1,4 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -89,16 +90,7 @@ export default async function Footer() {
     settings?.contact?.email?.trim() ||
     "";
 
-  const whatsappNumber =
-    settings?.whatsappNumber?.trim() ||
-    settings?.contact?.whatsapp?.trim() ||
-    "";
-
-  const whatsappDigits = whatsappNumber.replace(/\D/g, "");
-
-  const whatsappHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits}`
-    : "";
+  const whatsappHref = settingsWhatsApp(settings);
 
   const instagram =
     settings?.socialLinks?.instagram?.trim() || "";

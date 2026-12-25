@@ -187,9 +187,9 @@ export default function AMIChat() {
         VIEW_FAQ: "/faq",
         VIEW_OFFER: "/offers",
         CONTACT: "/contact",
-        WHATSAPP: "https://wa.me/918219174058",
-        CALL: "tel:+918219174058",
-        EMAIL: "mailto:hello@amandigitalsolutions.com",
+        WHATSAPP: "/contact",
+        CALL: "/contact",
+        EMAIL: "/contact",
       };
 
       const href = action.href || routes[action.type];

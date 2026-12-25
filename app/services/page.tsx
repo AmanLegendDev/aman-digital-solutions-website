@@ -1,8 +1,9 @@
+import { settingsWhatsApp } from "@/lib/contact/links";
+import { getSiteSettings } from "@/lib/site-settings/getSiteSettings";
 import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
-import { connectDB } from "@/lib/db/connect";
-import Service from "@/models/Service";
+import { getPublicServices } from "@/lib/content/services";
 
 import {
   getCollectionPageSchema,
@@ -55,18 +56,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function ServicesPage() {
-  await connectDB();
+export const revalidate = 300;
 
-  const services = await Service.find({
-    published: true,
-  })
-    .sort({
-      featured: -1,
-      displayOrder: 1,
-      createdAt: -1,
-    })
-    .lean();
+export default async function ServicesPage() {
+  const services = await getPublicServices();
+  const whatsappUrl = settingsWhatsApp(await getSiteSettings(), "Hi Aman, I would like to discuss a project.");
 
   const mapService = (
     service: (typeof services)[number]
@@ -183,6 +177,7 @@ const servicesCollection = getCollectionPageSchema({
 
       <main id="main-content">
         <ServicesPageClient
+          whatsappUrl={whatsappUrl}
           servicesCount={
             services.length
           }

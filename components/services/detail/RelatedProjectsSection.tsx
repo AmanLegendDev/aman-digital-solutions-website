@@ -12,6 +12,7 @@ export type RelatedProjectData = {
   slug: string;
   shortDescription: string;
   industry?: string;
+  classificationLabel: string;
   coverImage?: {
     url: string;
     alt?: string;
@@ -61,9 +62,7 @@ export default function RelatedProjectsSection({
             </h2>
 
             <p className="mt-4 max-w-xl text-sm leading-7 text-neutral-500">
-              Explore selected projects where we used this
-              service to solve real business problems and
-              create useful digital experiences.
+              Explore client work, demos and concepts that illustrate how this service can be used.
             </p>
           </div>
 
@@ -136,7 +135,7 @@ export default function RelatedProjectsSection({
                   )}
 
                   <span className="text-[9px] tabular-nums text-neutral-700">
-                    View case study
+                    {project.classificationLabel}
                   </span>
                 </div>
 

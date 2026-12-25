@@ -1,41 +1,13 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-import { connectDB } from "@/lib/db/connect";
-import Service from "@/models/Service";
+import { getPublicServices } from "@/lib/content/services";
 
 import ServicesIntro from "./ServicesIntro";
 import ServiceCard from "./ServiceCard";
 
 async function getServices() {
-  await connectDB();
-
-  const services = await Service.find({
-    published: true,
-  })
-    .sort({
-      featured: -1,
-      displayOrder: 1,
-      createdAt: -1,
-    })
-    .limit(3)
-    .select(
-      [
-        "title",
-        "slug",
-        "shortDescription",
-        "description",
-        "icon",
-        "image",
-        "startingPrice",
-        "priceLabel",
-        "ctaLabel",
-        "ctaLink",
-        "featured",
-        "displayOrder",
-      ].join(" ")
-    )
-    .lean();
+  const services = (await getPublicServices()).slice(0, 3);
 
   return services.map((service) => ({
     id: service._id.toString(),
@@ -46,7 +18,7 @@ async function getServices() {
 
     shortDescription: service.shortDescription,
 
-    description: service.description,
+    description: service.shortDescription,
 
     icon: service.icon ?? null,
 

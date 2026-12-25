@@ -1,3 +1,4 @@
+import { cachePublicContent } from "@/lib/content/public-cache";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -11,7 +12,7 @@ import ReviewCard from "./ReviewCard";
    REVIEW DATA
 ========================================================= */
 
-async function getReviews() {
+const getReviews = cachePublicContent("home-reviews", async () => {
   await connectDB();
 
   const reviews = await Testimonial.find({
@@ -66,7 +67,7 @@ async function getReviews() {
 
     rating: review.rating ?? 5,
 
-    project: review.project ?? null,
+    project: review.project ? String(review.project) : null,
 
     featured: review.featured,
     published: review.published,
@@ -74,7 +75,7 @@ async function getReviews() {
     displayOrder:
       review.displayOrder ?? 0,
   }));
-}
+});
 
 /* =========================================================
    SECTION

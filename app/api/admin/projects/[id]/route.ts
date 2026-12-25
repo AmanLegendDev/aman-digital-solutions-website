@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -175,6 +176,8 @@ export async function PATCH(
 
     await project.save();
 
+    invalidatePublicContent();
+
     revalidatePath("/admin/projects");
     revalidatePath("/projects");
     revalidatePath("/");
@@ -320,6 +323,8 @@ export async function DELETE(
       .lean();
 
     await project.deleteOne();
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/projects");
     revalidatePath("/projects");

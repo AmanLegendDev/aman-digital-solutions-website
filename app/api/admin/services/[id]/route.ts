@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -384,6 +385,8 @@ existingService.ogImage =
     ]);
 
     await existingService.save();
+
+    invalidatePublicContent();
 
     revalidatePath("/admin/services");
     revalidatePath("/services");

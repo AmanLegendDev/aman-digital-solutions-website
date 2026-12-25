@@ -9,7 +9,7 @@ import {
    COMPONENT
 ========================================================= */
 
-export default function FAQFinalCtaSection() {
+export default function FAQFinalCtaSection({ whatsappUrl }: { whatsappUrl?: string }) {
   return (
     <section
       aria-labelledby="faq-cta-heading"
@@ -72,10 +72,10 @@ export default function FAQFinalCtaSection() {
 
         <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
           <a
-            href="https://wa.me/918219174058?text=Hi%20Aman%2C%20I%20want%20to%20discuss%20a%20project."
-            target="_blank"
+            href={whatsappUrl || "/contact"}
+            target={whatsappUrl ? "_blank" : undefined}
             rel="noopener noreferrer"
-            aria-label="Ask Aman Digital Solutions a question on WhatsApp"
+            aria-label="Ask Aman Digital Solutions a question"
             className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#FFC400] px-6 py-3.5 text-xs font-semibold text-black transition-all duration-300 hover:bg-[#FFD23D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400]"
           >
             Ask us directly

@@ -1,3 +1,4 @@
+import { cachePublicContent } from "@/lib/content/public-cache";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
@@ -7,7 +8,7 @@ import Blog from "@/models/Blog";
 import BlogIntro from "./BlogIntro";
 import BlogCard from "./BlogCard";
 
-async function getBlogPosts() {
+const getBlogPosts = cachePublicContent("home-blog", async () => {
   await connectDB();
 
   const posts = await Blog.find({
@@ -73,7 +74,7 @@ async function getBlogPosts() {
       ? post.publishedAt.toISOString()
       : null,
   }));
-}
+});
 
 export default async function BlogSection() {
   const posts = await getBlogPosts();

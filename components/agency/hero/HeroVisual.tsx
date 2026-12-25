@@ -1,9 +1,6 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, BarChart3, Globe2, Layers3, ShoppingBag, Sparkles } from "lucide-react";
-import { motion, useReducedMotion } from "framer-motion";
 
 type HeroVisualProps = {
   siteName: string;
@@ -12,24 +9,14 @@ type HeroVisualProps = {
 };
 
 export default function HeroVisual({ siteName, tagline, city }: HeroVisualProps) {
-  const reduceMotion = useReducedMotion();
-
-  const floatTransition = (duration: number, delay: number) => ({
-    duration: reduceMotion ? 0 : duration,
-    delay: reduceMotion ? 0 : delay,
-    repeat: reduceMotion ? 0 : Infinity,
-    repeatType: "mirror" as const,
-    ease: "easeInOut" as const,
-  });
-
   return (
     <div className="relative mx-auto w-full max-w-[700px] pb-5 sm:pb-7">
       <div aria-hidden="true" className="absolute -inset-8 rounded-[40px] bg-[#FFC400]/[0.055] blur-[85px]" />
 
-      <motion.div
-        initial={false}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+      <div
+
+
+
         className="relative overflow-hidden rounded-[26px] border border-[#292929] bg-[#0A0A0A] shadow-[0_35px_110px_rgba(0,0,0,0.55)] sm:rounded-[34px]"
       >
         <div className="relative aspect-[5/4] overflow-hidden sm:aspect-[5/4] lg:aspect-[1/1]">
@@ -48,14 +35,14 @@ export default function HeroVisual({ siteName, tagline, city }: HeroVisualProps)
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 px-3 py-2 backdrop-blur-xl">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#FFC400] shadow-[0_0_12px_rgba(255,196,0,.8)]" />
-                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/80">Digital studio / 01</span>
+                <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-white/80">Digital studio</span>
               </div>
               <span className="hidden rounded-full border border-white/10 bg-black/35 px-3 py-2 text-[9px] uppercase tracking-[0.16em] text-white/60 backdrop-blur-xl sm:inline-flex">Design · Build · Grow</span>
             </div>
 
-            <motion.div
-              animate={reduceMotion ? undefined : { y: [0, -7, 0] }}
-              transition={floatTransition(6, 0.2)}
+            <div
+
+
               className="mx-auto w-[92%] max-w-[480px] overflow-hidden rounded-xl border border-white/15 bg-[#0B0D10]/90 shadow-[0_24px_80px_rgba(0,0,0,.55)] backdrop-blur-2xl sm:rounded-2xl"
             >
               <div className="flex h-8 items-center gap-1.5 border-b border-white/10 bg-white/[0.035] px-3">
@@ -101,47 +88,47 @@ export default function HeroVisual({ siteName, tagline, city }: HeroVisualProps)
                 <span className="text-[7px] uppercase tracking-[0.16em] text-white/35 sm:text-[8px]">{siteName}</span>
                 <span className="text-[7px] text-white/35 sm:text-[8px]">{tagline}</span>
               </div>
-            </motion.div>
+            </div>
 
             <div className="flex items-end justify-between gap-3">
-              <motion.div
-                animate={reduceMotion ? undefined : { y: [0, 6, 0] }}
-                transition={floatTransition(5.2, 0.7)}
+              <div
+
+
                 className="flex items-center gap-2 rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 backdrop-blur-xl sm:gap-3 sm:px-4 sm:py-3"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFC400]/10 text-[#FFC400]"><Layers3 size={15} /></span>
                 <span><span className="block text-[8px] uppercase tracking-[0.13em] text-white/40">What we create</span><span className="mt-0.5 block text-[10px] font-semibold text-white sm:text-xs">Websites & systems</span></span>
-              </motion.div>
-              <motion.div
-                animate={reduceMotion ? undefined : { y: [0, -5, 0] }}
-                transition={floatTransition(5.8, 0.4)}
+              </div>
+              <div
+
+
                 className="hidden items-center gap-2 rounded-xl border border-white/10 bg-black/50 px-3 py-2.5 backdrop-blur-xl sm:flex sm:gap-3 sm:px-4 sm:py-3"
               >
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFC400]/10 text-[#FFC400]"><ShoppingBag size={15} /></span>
                 <span><span className="block text-[8px] uppercase tracking-[0.13em] text-white/40">Built around</span><span className="mt-0.5 block text-xs font-semibold text-white">Your business</span></span>
-              </motion.div>
+              </div>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
 
-      <motion.div
+      <div
         aria-hidden="true"
-        animate={reduceMotion ? undefined : { y: [0, -8, 0], rotate: [0, 4, 0] }}
-        transition={floatTransition(6.5, 0.3)}
+
+
         className="absolute -bottom-1 -left-2 z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#FFC400]/25 bg-[#0B0B0B] text-[#FFC400] shadow-[0_16px_45px_rgba(0,0,0,.5)] sm:-bottom-2 sm:-left-4 sm:h-16 sm:w-16"
       >
         <Sparkles size={21} />
-      </motion.div>
+      </div>
 
-      <motion.div
+      <div
         aria-hidden="true"
-        animate={reduceMotion ? undefined : { y: [0, 7, 0] }}
-        transition={floatTransition(5.5, 0.9)}
+
+
         className="absolute -right-1 top-[18%] z-10 hidden rounded-2xl border border-white/10 bg-[#0B0B0B]/90 p-3 shadow-xl backdrop-blur-xl sm:block"
       >
         <div className="flex items-center gap-2"><BarChart3 size={15} className="text-[#FFC400]" /><span className="text-[9px] font-medium text-white/75">Digital, made useful.</span></div>
-      </motion.div>
+      </div>
     </div>
   );
 }

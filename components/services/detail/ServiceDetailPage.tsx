@@ -1,3 +1,4 @@
+import RelatedGuidesSection from "./RelatedGuidesSection";
 import { serviceQuoteLink } from "@/lib/services/quote-link";
 import Image from "next/image";
 import Link from "next/link";
@@ -328,6 +329,8 @@ export default function ServiceDetailPage({
       {/* =====================================================
           RELATED FAQS
       ====================================================== */}
+      <RelatedGuidesSection slug={service.slug} />
+
       <RelatedFaqsSection
         faqs={relatedFaqs}
       />

@@ -2,6 +2,7 @@
 
 import { getServerSession } from "next-auth";
 import { revalidatePath } from "next/cache";
+import { invalidatePublicContent } from "@/lib/content/public-cache";
 
 import { authOptions } from "@/lib/auth/auth";
 import { connectDB } from "@/lib/db/connect";
@@ -180,6 +181,7 @@ export async function createService(
       `/services/${service.slug}`
     );
 
+    invalidatePublicContent();
     revalidatePath("/");
     revalidatePath("/sitemap.xml");
 
@@ -339,6 +341,7 @@ export async function deleteService(serviceId: string): Promise<{ success: boole
 
     const deleted = await Service.deleteOne({ _id: serviceId });
     if (!deleted.deletedCount) return { success: false, error: "Service not found." };
+    invalidatePublicContent();
     revalidatePath("/admin/services");
     revalidatePath("/services");
     revalidatePath("/");

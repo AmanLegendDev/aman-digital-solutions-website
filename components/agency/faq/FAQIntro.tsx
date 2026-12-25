@@ -1,31 +1,12 @@
-"use client";
-
 import Link from "next/link";
 import {
   ArrowUpRight,
   CircleHelp,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 export default function FAQIntro() {
   return (
-    <motion.div
-      initial={{
-        opacity: 0,
-        y: 20,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.25,
-      }}
-      transition={{
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <div
       className="max-w-xl"
     >
       {/* EYEBROW */}
@@ -124,6 +105,6 @@ export default function FAQIntro() {
           />
         </span>
       </Link>
-    </motion.div>
+    </div>
   );
 }

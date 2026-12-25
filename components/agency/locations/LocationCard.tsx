@@ -1,12 +1,9 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
   MapPin,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type LocationData = {
   id: string;
@@ -32,29 +29,11 @@ type LocationCardProps = {
 
 export default function LocationCard({
   location,
-  index,
 }: LocationCardProps) {
   const locationHref = `/locations/${location.slug}`;
 
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 22,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-      }}
-      transition={{
-        duration: 0.5,
-        delay: Math.min(index * 0.07, 0.2),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className="group relative min-w-0 w-full overflow-hidden rounded-[24px] border border-[#202020] bg-[#0A0A0A] transition-colors duration-300 hover:border-[#303030]"
     >
       {/* IMAGE */}
@@ -211,6 +190,6 @@ export default function LocationCard({
           </Link>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

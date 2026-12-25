@@ -1,12 +1,9 @@
-"use client";
-
 import Image from "next/image";
 import {
   CheckCircle2,
   MapPin,
   Star,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 type ReviewImage = {
   url: string;
@@ -44,7 +41,6 @@ type ReviewCardProps = {
 
 export default function ReviewCard({
   review,
-  index = 0,
 }: ReviewCardProps) {
   const rating = Math.min(
     5,
@@ -52,24 +48,7 @@ export default function ReviewCard({
   );
 
   return (
-    <motion.article
-      initial={{
-        opacity: 0,
-        y: 22,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.15,
-      }}
-      transition={{
-        duration: 0.5,
-        delay: Math.min(index * 0.07, 0.18),
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <article
       className="group relative w-full min-w-0 overflow-hidden rounded-[26px] border border-[#202020] bg-[#0B0B0B] p-6 transition-all duration-300 hover:border-[#333] hover:bg-[#0D0D0D] sm:p-7 lg:p-8"
     >
       {/* =====================================================
@@ -212,6 +191,6 @@ export default function ReviewCard({
         aria-hidden="true"
         className="pointer-events-none absolute bottom-0 left-8 right-8 h-px bg-[#FFC400]/0 transition-colors duration-300 group-hover:bg-[#FFC400]/30"
       />
-    </motion.article>
+    </article>
   );
 }

@@ -1,28 +1,9 @@
-"use client";
-
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 
 export default function PricingIntro() {
   return (
-    <motion.div
-      initial={{
-        opacity: 0,
-        y: 18,
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-      }}
-      viewport={{
-        once: true,
-        amount: 0.25,
-      }}
-      transition={{
-        duration: 0.55,
-        ease: [0.22, 1, 0.36, 1],
-      }}
+    <div
       className="mx-auto max-w-3xl text-center"
     >
       {/* EYEBROW */}
@@ -89,6 +70,6 @@ export default function PricingIntro() {
           Talk about your project
         </Link>
       </div>
-    </motion.div>
+    </div>
   );
 }
