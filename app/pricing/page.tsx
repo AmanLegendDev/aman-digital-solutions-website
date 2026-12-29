@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { safeJsonLd } from "@/lib/seo/site-url";
 import type { Metadata } from "next";
 
@@ -401,9 +402,9 @@ export default async function PricingPage() {
       >
         <ol>
           <li>
-            <a href="/">
+            <Link href="/">
               Home
-            </a>
+            </Link>
           </li>
 
           <li aria-current="page">
