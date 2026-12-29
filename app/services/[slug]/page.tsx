@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { resolveProjectClassification } from "@/lib/ami/classification";
 import { safeJsonLd } from "@/lib/seo/site-url";
 import { cache } from "react";
@@ -554,15 +555,15 @@ const faqSchema =
       >
         <ol>
           <li>
-            <a href="/">
+            <Link href="/">
               Home
-            </a>
+            </Link>
           </li>
 
           <li>
-            <a href="/services">
+            <Link href="/services">
               Services
-            </a>
+            </Link>
           </li>
 
           <li aria-current="page">
