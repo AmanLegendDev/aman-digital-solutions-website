@@ -1015,7 +1015,6 @@ serviceNames =
 
 try {
   const {
-    data: emailData,
     error: emailError,
   } = await sendEmail({
     from: EMAIL_FROM,
@@ -1105,7 +1104,6 @@ try {
     $set: { notificationStatus: emailError ? "failed" : "accepted", notificationUpdatedAt: new Date() },
   }).catch(() => undefined);
   if (emailError) console.error("PROJECT_REQUEST_EMAIL_NOTIFICATION_FAILED", createdRequest.requestId);
-  else console.log("PROJECT_REQUEST_EMAIL_ACCEPTED", createdRequest.requestId, emailData?.id);
 } catch {
   await ProjectRequest.updateOne({ _id: createdRequest._id }, {
     $set: { notificationStatus: "failed", notificationUpdatedAt: new Date() },
