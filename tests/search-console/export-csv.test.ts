@@ -85,3 +85,17 @@ test("neutralizes spreadsheet formulas and preserves query/page candidate column
   assert.match(csv, /"5","-100"/);
   assert.match(csv, /"example","https:\/\/example.com\//);
 });
+
+test("CSV distinguishes unavailable data, unrequested analysis and missing comparison", () => {
+  const partial: SearchConsoleExportReport = {
+    ...report,
+    unavailable: ["Pages", "Previous pages"],
+    insights: { ...report.insights, decliningPages: [], cannibalizationCandidates: [], keywordOpportunities: [{ dimension: "new", clicks: 1, impressions: 100, ctr: 0.01, position: 8, previousClicks: null }] },
+    rowCoverage: { ...report.rowCoverage, queryPagePairs: { returned: 0, mayBeTruncated: false, loaded: false } },
+  };
+  const rows = buildSearchConsoleCsv(partial, { country: "", device: "" }).replace(/^\uFEFF/, "").trimEnd().split("\r\n").map(parseCsvLine);
+  assert.ok(rows.some(r => r[0] === "unavailable_section" && r[1] === "pages"));
+  assert.ok(rows.some(r => r[0] === "unavailable_section" && r[1] === "declining_pages"));
+  assert.ok(rows.some(r => r[0] === "not_loaded_section" && r[1] === "query_page_candidates"));
+  assert.equal(rows.find(r => r[1] === "keyword_opportunities")?.[9], "");
+});
