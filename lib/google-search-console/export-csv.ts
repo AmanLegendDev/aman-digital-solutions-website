@@ -20,8 +20,8 @@ export type SearchConsoleExportReport = {
     previousTotals: { clicks: number; impressions: number; ctr: number; position: number };
     clicksChangePercent: number | null;
     impressionsChangePercent: number | null;
-    ctrChangePoints: number;
-    positionChange: number;
+    ctrChangePoints: number | null;
+    positionChange: number | null;
   };
   daily: Array<{ date: string; clicks: number; impressions: number; ctr: number; position: number }>;
   queries: SearchConsoleMetricRow[];
@@ -30,17 +30,18 @@ export type SearchConsoleExportReport = {
   devices: SearchConsoleMetricRow[];
   searchAppearance: SearchConsoleMetricRow[];
   insights: {
-    keywordOpportunities: Array<SearchConsoleMetricRow & { previousClicks?: number; clicksChangePercent?: number | null }>;
-    pageOpportunities: Array<SearchConsoleMetricRow & { previousClicks?: number; clicksChangePercent?: number | null }>;
+    keywordOpportunities: Array<SearchConsoleMetricRow & { previousClicks?: number | null; clicksChangePercent?: number | null }>;
+    pageOpportunities: Array<SearchConsoleMetricRow & { previousClicks?: number | null; clicksChangePercent?: number | null }>;
     decliningPages: Array<SearchConsoleMetricRow & { previousClicks: number; changePercent: number }>;
     cannibalizationCandidates: Array<{ query: string; page: string; clicks: number; impressions: number; ctr: number; position: number }>;
   };
   rowCoverage: {
     queries: { returned: number; mayBeTruncated: boolean };
     pages: { returned: number; mayBeTruncated: boolean };
-    queryPagePairs: { returned: number; mayBeTruncated: boolean };
+    queryPagePairs: { returned: number; mayBeTruncated: boolean; loaded?: boolean };
   };
   filterOptions: { countries: string[]; devices: string[] };
+  unavailable?: string[];
   limitations: { rowLimit: number; dataState: string; note: string };
 };
 
@@ -103,11 +104,26 @@ export function buildSearchConsoleCsv(
       impressions: number;
       ctr: number;
       position: number;
-      previousClicks?: number;
+      previousClicks?: number | null;
       changePercent?: number | null;
       clicksChangePercent?: number | null;
     }>
   ) => {
+    const dependencies: Record<string, string[]> = {
+      daily_performance: ["Daily performance"],
+      queries: ["Queries"],
+      pages: ["Pages"],
+      countries: ["Countries"],
+      devices: ["Devices"],
+      search_appearance: ["Search appearance"],
+      keyword_opportunities: ["Queries"],
+      page_ctr_opportunities: ["Pages"],
+      declining_pages: ["Pages", "Previous pages"],
+    };
+    if (dependencies[section]?.some((name) => report.unavailable?.includes(name))) {
+      addRow(["unavailable_section", section, "", "", "", "", "", "", "", "", "", "Report section unavailable; missing data is not zero traffic."]);
+      return;
+    }
     if (!items.length) {
       addRow(["empty_section", section, "", "", "", "", "", "", "", "", "", "No rows returned for this date range."]);
       return;
@@ -143,6 +159,8 @@ export function buildSearchConsoleCsv(
   addMetadata("data_state", report.limitations.dataState);
   addMetadata("api_row_limit_per_dimension", report.limitations.rowLimit);
   addMetadata("api_limitations", report.limitations.note);
+  addMetadata("unavailable_sections", report.unavailable ?? []);
+  addMetadata("query_page_pairs_loaded", report.rowCoverage.queryPagePairs.loaded ?? null);
   addMetadata("available_country_filters", report.filterOptions.countries);
   addMetadata("available_device_filters", report.filterOptions.devices);
 
@@ -198,7 +216,9 @@ export function buildSearchConsoleCsv(
   addMetricSection("page_ctr_opportunities", report.insights.pageOpportunities);
   addMetricSection("declining_pages", report.insights.decliningPages);
 
-  if (report.insights.cannibalizationCandidates.length) {
+  if (report.rowCoverage.queryPagePairs.loaded === false) {
+    addRow(["not_loaded_section", "query_page_candidates", "", "", "", "", "", "", "", "", "", "Detailed analysis was not requested."]);
+  } else if (report.insights.cannibalizationCandidates.length) {
     for (const row of report.insights.cannibalizationCandidates) {
       addRow([
         "data",
@@ -219,11 +239,11 @@ export function buildSearchConsoleCsv(
     addRow(["empty_section", "query_page_candidates", "", "", "", "", "", "", "", "", "", "No candidates returned for this date range."]);
   }
 
-  addMetadata("query_rows_returned", report.rowCoverage.queries.returned);
+  addMetadata("query_rows_returned", report.unavailable?.includes("Queries") ? null : report.rowCoverage.queries.returned);
   addMetadata("query_rows_may_be_truncated", report.rowCoverage.queries.mayBeTruncated);
-  addMetadata("page_rows_returned", report.rowCoverage.pages.returned);
+  addMetadata("page_rows_returned", report.unavailable?.includes("Pages") ? null : report.rowCoverage.pages.returned);
   addMetadata("page_rows_may_be_truncated", report.rowCoverage.pages.mayBeTruncated);
-  addMetadata("query_page_pairs_returned", report.rowCoverage.queryPagePairs.returned);
+  addMetadata("query_page_pairs_returned", report.rowCoverage.queryPagePairs.loaded === false ? null : report.rowCoverage.queryPagePairs.returned);
   addMetadata("query_page_pairs_may_be_truncated", report.rowCoverage.queryPagePairs.mayBeTruncated);
 
   return (
