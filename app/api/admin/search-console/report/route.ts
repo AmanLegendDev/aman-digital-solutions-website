@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/auth";
-import { getGscAccessToken, getMetricTotals, queryGsc, type GscApiRow } from "@/lib/google-search-console";
+import { getGscAccessToken, getMetricTotals, queryGsc, GSC_PROPERTY } from "@/lib/google-search-console";
+
+import { buildOpportunityInsights, metricChange, optionalRows, rowsWithDimension } from "@/lib/google-search-console/report-analysis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,21 +20,6 @@ function shiftDate(value: string, days: number) {
   const date = new Date(value + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-function rowsWithDimension(rows: GscApiRow[]) {
-  return rows.map((row) => ({
-    dimension: row.keys?.[0] ?? "(not set)",
-    clicks: Number(row.clicks ?? 0),
-    impressions: Number(row.impressions ?? 0),
-    ctr: Number(row.ctr ?? 0),
-    position: Number(row.position ?? 0),
-  }));
-}
-
-function metricChange(current: number, previous: number) {
-  if (previous === 0) return current === 0 ? 0 : null;
-  return ((current - previous) / previous) * 100;
 }
 
 function analyzePairs(queryPageRows: Awaited<ReturnType<typeof queryGsc>>) {
@@ -109,9 +96,9 @@ export async function GET(request: NextRequest) {
     // Optional sections may fail independently. Never represent a failed
     // comparison or appearance query as measured zero traffic.
     const unavailable: string[] = [];
-    async function optional(name: string, work: ReturnType<typeof queryGsc>) {
-      try { return await work; } catch { unavailable.push(name); return []; }
-    }
+    const optional = (name: string, work: ReturnType<typeof queryGsc>) => optionalRows(name, work, unavailable);
+    const countries = optional("Countries", queryGsc(accessToken, startDate, endDate, ["country"], filters, 1000));
+    const devices = optional("Devices", queryGsc(accessToken, startDate, endDate, ["device"], filters, 10));
     const periodDays = Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1;
     const previousEnd = shiftDate(startDate, -1);
     const previousStart = shiftDate(previousEnd, -(periodDays - 1));
@@ -123,14 +110,14 @@ export async function GET(request: NextRequest) {
       previousTotalRows, previousQueryRows, previousPageRows,
     ] = await Promise.all([
       queryGsc(accessToken, startDate, endDate, [], filters, 1),
-      queryGsc(accessToken, startDate, endDate, ["date"], filters, 1000),
-      queryGsc(accessToken, startDate, endDate, ["query"], filters, 25000),
-      queryGsc(accessToken, startDate, endDate, ["page"], filters, 25000),
-      queryGsc(accessToken, startDate, endDate, ["country"], filters, 25000),
-      queryGsc(accessToken, startDate, endDate, ["device"], filters, 1000),
+      optional("Daily performance", queryGsc(accessToken, startDate, endDate, ["date"], filters, 1000)),
+      optional("Queries", queryGsc(accessToken, startDate, endDate, ["query"], filters, 25000)),
+      optional("Pages", queryGsc(accessToken, startDate, endDate, ["page"], filters, 25000)),
+      countries,
+      devices,
       optional("Search appearance", queryGsc(accessToken, startDate, endDate, ["searchAppearance"], filters, 1000)),
-      queryGsc(accessToken, startDate, endDate, ["country"], [], 25000),
-      queryGsc(accessToken, startDate, endDate, ["device"], [], 1000),
+      filters.length ? optional("Country filter options", queryGsc(accessToken, startDate, endDate, ["country"], [], 1000)) : countries,
+      filters.length ? optional("Device filter options", queryGsc(accessToken, startDate, endDate, ["device"], [], 10)) : devices,
       canCompare ? optional("Previous totals", queryGsc(accessToken, previousStart, previousEnd, [], filters, 1)) : Promise.resolve([]),
       canCompare ? optional("Previous queries", queryGsc(accessToken, previousStart, previousEnd, ["query"], filters, 25000)) : Promise.resolve([]),
       canCompare ? optional("Previous pages", queryGsc(accessToken, previousStart, previousEnd, ["page"], filters, 25000)) : Promise.resolve([]),
@@ -143,37 +130,8 @@ export async function GET(request: NextRequest) {
     const previousQueries = rowsWithDimension(previousQueryRows);
     const previousPages = rowsWithDimension(previousPageRows);
 
-    const currentPageMap = new Map(pages.map((row) => [row.dimension, row]));
-    const previousPageMap = new Map(previousPages.map((row) => [row.dimension, row]));
-    const decliningPages = previousPages.flatMap((previous) => {
-      if (previous.clicks < 1) return [];
-      const current = currentPageMap.get(previous.dimension);
-      const currentClicks = current?.clicks ?? 0;
-      const change = metricChange(currentClicks, previous.clicks);
-      return change !== null && change <= -30
-        ? [{ ...(current ?? { dimension: previous.dimension, clicks: 0, impressions: 0, ctr: 0, position: 0 }), previousClicks: previous.clicks, changePercent: change }]
-        : [];
-    }).sort((a, b) => a.changePercent - b.changePercent).slice(0, 20);
-
-    const previousQueryMap = new Map(previousQueries.map((row) => [row.dimension.toLowerCase(), row]));
-    const keywordOpportunities = queries
-      .filter((row) => row.impressions >= 20 && row.position >= 4 && row.position <= 20 && row.ctr < 0.03)
-      .map((row) => {
-        const previous = previousQueryMap.get(row.dimension.toLowerCase());
-        return { ...row, previousClicks: previous?.clicks ?? 0, clicksChangePercent: previous ? metricChange(row.clicks, previous.clicks) : null };
-      })
-      .sort((a, b) => b.impressions - a.impressions)
-      .slice(0, 25);
-
-    const pageOpportunities = pages
-      .filter((row) => row.impressions >= 30 && row.position >= 5 && row.position <= 25 && row.ctr < 0.025)
-      .map((row) => {
-        const previous = previousPageMap.get(row.dimension);
-        return { ...row, previousClicks: previous?.clicks ?? 0, clicksChangePercent: previous ? metricChange(row.clicks, previous.clicks) : null };
-      })
-      .sort((a, b) => b.impressions - a.impressions)
-      .slice(0, 25);
-
+    const insights = buildOpportunityInsights(queries, pages, previousQueries, previousPages);
+    if (!canCompare) unavailable.push("Previous queries", "Previous pages");
     const daily = rowsWithDimension(dailyRows).map((row) => ({
       date: row.dimension,
       clicks: row.clicks,
@@ -191,7 +149,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      property: "sc-domain:amandigitalsolutions.com",
+      property: GSC_PROPERTY,
       filters: { country: country ?? "", device: device ?? "" },
       range: { startDate, endDate, previousStart, previousEnd, comparisonAvailable: previousTotals !== null },
       totals,
@@ -199,8 +157,8 @@ export async function GET(request: NextRequest) {
         previousTotals,
         clicksChangePercent: metricChange(totals.clicks, previousTotals.clicks),
         impressionsChangePercent: metricChange(totals.impressions, previousTotals.impressions),
-        ctrChangePoints: (totals.ctr - previousTotals.ctr) * 100,
-        positionChange: totals.position - previousTotals.position,
+        ctrChangePoints: totals.impressions && previousTotals.impressions ? (totals.ctr - previousTotals.ctr) * 100 : null,
+        positionChange: totals.impressions && previousTotals.impressions ? totals.position - previousTotals.position : null,
       } : null,
       daily,
       queries,
@@ -212,13 +170,13 @@ export async function GET(request: NextRequest) {
         devices: rowsWithDimension(availableDeviceRows).map((row) => row.dimension),
       },
       searchAppearance: rowsWithDimension(appearanceRows),
-      insights: { keywordOpportunities, pageOpportunities, decliningPages, cannibalizationCandidates: [] },
+      insights: { ...insights, cannibalizationCandidates: [] },
       rowCoverage,
-      unavailable,
+      unavailable: unavailable.sort(),
       limitations: {
         rowLimit,
         dataState: "final",
-        note: "Search Console may omit anonymized or low-volume queries. The API returns a bounded, relevance-ordered sample rather than every possible search term. A full row count does not prove completeness.",
+        note: "Search Console may omit anonymized or low-volume queries. The API returns a bounded, relevance-ordered sample rather than every possible search term. A full row count does not prove completeness. Declines compare only pages observed in both periods; missing rows are not zero traffic.",
       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
