@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 
 import Navbar from "@/components/agency/navbar/Navbar";
@@ -85,26 +86,26 @@ export default function NotFound() {
 
             {/* Actions */}
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a
+              <Link
                 href="/"
                 className="inline-flex min-w-[160px] items-center justify-center rounded-xl bg-[#FFC400] px-6 py-3.5 text-sm font-semibold text-black transition-all duration-300 hover:bg-[#FFD23D] hover:shadow-[0_0_35px_rgba(255,196,0,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC400] focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
               >
                 Back to Home
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/services"
                 className="inline-flex min-w-[160px] items-center justify-center rounded-xl border border-white/[0.1] bg-white/[0.025] px-6 py-3.5 text-sm font-medium text-neutral-300 transition-all duration-300 hover:border-white/[0.18] hover:bg-white/[0.05] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
               >
                 Explore Services
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/projects"
                 className="inline-flex min-w-[160px] items-center justify-center rounded-xl border border-white/[0.08] px-6 py-3.5 text-sm font-medium text-neutral-500 transition-all duration-300 hover:border-white/[0.15] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
               >
                 View Projects
-              </a>
+              </Link>
             </div>
 
             {/* Recovery links */}
@@ -114,33 +115,33 @@ export default function NotFound() {
               </p>
 
               <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
-                <a
+                <Link
                   href="/about"
                   className="text-neutral-500 transition-colors hover:text-[#FFC400]"
                 >
                   About
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="/pricing"
                   className="text-neutral-500 transition-colors hover:text-[#FFC400]"
                 >
                   Pricing
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="/blog"
                   className="text-neutral-500 transition-colors hover:text-[#FFC400]"
                 >
                   Blog
-                </a>
+                </Link>
 
-                <a
+                <Link
                   href="/contact"
                   className="text-neutral-500 transition-colors hover:text-[#FFC400]"
                 >
                   Contact
-                </a>
+                </Link>
               </div>
             </div>
           </div>
