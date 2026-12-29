@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { getServerSession } from "next-auth";
 
@@ -286,12 +287,12 @@ updatedAt:
                   : "Projects"}
               </div>
 
-              <a
+              <Link
                 href="/admin/projects/new"
                 className="rounded-xl bg-[#FFC400] px-4 py-2.5 text-xs font-semibold text-black transition hover:bg-[#FFD43D]"
               >
                 + New Project
-              </a>
+              </Link>
             </div>
           </div>
         </header>
@@ -311,12 +312,12 @@ updatedAt:
                 Create your first portfolio project.
               </p>
 
-              <a
+              <Link
                 href="/admin/projects/new"
                 className="mt-6 inline-flex rounded-xl bg-[#FFC400] px-5 py-3 text-xs font-semibold text-black"
               >
                 Create project
-              </a>
+              </Link>
             </div>
           ) : (
             <ProjectAdminList projects={projectData}/>

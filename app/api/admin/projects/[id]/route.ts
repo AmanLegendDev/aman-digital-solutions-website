@@ -33,10 +33,6 @@ export async function PATCH(
     const session =
       await getServerSession(authOptions);
 
-    console.log(
-      "===== ADMIN PROJECT PATCH =====",
-    );
-
     if (
       !session?.user ||
       session.user.role !== "admin"
@@ -196,11 +192,6 @@ export async function PATCH(
         revalidatePath(`/gallery/${gallery.slug}`);
       }
     }
-
-    console.log(
-      "PROJECT UPDATED:",
-      String(project._id),
-    );
 
     /* =====================================================
        RESPONSE

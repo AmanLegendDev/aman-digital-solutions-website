@@ -83,6 +83,7 @@ export async function getGscAccessToken() {
       grant_type: "refresh_token",
     }),
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   });
   const payload = await response.json() as { access_token?: string; error?: string };
   if (!response.ok || !payload.access_token) {
@@ -134,6 +135,7 @@ export async function queryGsc(
         ...(dimensionFilterGroups ? { dimensionFilterGroups } : {}),
       }),
       cache: "no-store",
+      signal: AbortSignal.timeout(15000),
     }
   );
   const payload = await response.json() as {
