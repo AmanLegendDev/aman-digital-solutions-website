@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
@@ -731,12 +732,12 @@ if (step === 4) {
           {step !== 3 && (
             <div className="flex items-center justify-between border-t border-white/[0.07] px-5 py-5 sm:px-8">
               {step === 1 ? (
-                <a
+                <Link
                   href="/"
                   className="text-xs font-medium text-neutral-500 transition hover:text-white"
                 >
                   Cancel
-                </a>
+                </Link>
               ) : (
                 <button
                   type="button"
